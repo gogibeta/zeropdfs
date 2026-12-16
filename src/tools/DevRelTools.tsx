@@ -50075,6 +50075,252 @@ function RecipeScalerTool192() {
 }
 
 
+
+/* ============================================================
+   Batch 193 — toffeekit gaps (watchdog resume 2026-12-16).
+   Dedupe by function against our 1412 tools: bingo cards exist
+   but no caller draws the numbers, team-picker splits teams but
+   nothing pairs secret-santa givers with exclusions, the plain
+   temperature converter knows no fan/gas-mark oven scales, no
+   shoe-size conversion at all, percentage-change is not percent
+   error against an accepted value, and text-diff compares lines
+   in order rather than set membership of two lists. Six
+   genuinely missing tools, all on-device with a built-in sample.
+   ============================================================ */
+
+const BINGOCALL_EX193 = { seed: 193, drawn: 12 };
+function BingoCallerTool193() {
+  const [st, setSt] = useLocal120('zp-bingo-caller-193', BINGOCALL_EX193);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  let seed193 = (Number(st.seed) || 193) >>> 0;
+  const rand193 = () => { seed193 = (seed193 + 0x6d2b79f5) >>> 0; let t = seed193; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const deck193: number[] = [];
+  for (let n = 1; n <= 75; n++) deck193.push(n);
+  for (let i = deck193.length - 1; i > 0; i--) { const j = Math.floor(rand193() * (i + 1)); const tmp = deck193[i]; deck193[i] = deck193[j]; deck193[j] = tmp; }
+  const drawn193 = Math.min(75, Math.max(0, Math.round(Number(st.drawn) || 0)));
+  const called193 = deck193.slice(0, drawn193);
+  const letter193 = (n: number) => 'BINGO'.charAt(Math.floor((n - 1) / 15));
+  const last193 = drawn193 > 0 ? letter193(called193[drawn193 - 1]) + '-' + called193[drawn193 - 1] : 'none yet';
+  const board193 = 'BINGO'.split('').map((L, col) => {
+    const cells193: string[] = [];
+    for (let n = col * 15 + 1; n <= col * 15 + 15; n++) cells193.push(called193.includes(n) ? '[' + n + ']' : String(n));
+    return L + ': ' + cells193.join(' ');
+  }).join('\n');
+  const text193 = 'Called in order (' + drawn193 + ' of 75):\n' + (called193.map((n) => letter193(n) + '-' + n).join(', ') || 'nothing called yet') + '\n\nBoard — [called]:\n' + board193;
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Call a 1–75 bingo game without a cage of balls: each call is drawn once, never repeats, and the board shows every number already out under its B, I, N, G or O column. The seed replays the same game.</p>
+      <p className="text-sm" role="status"><strong>Bingo caller ready — {drawn193} of 75 called, last call {last193}, seed {Number(st.seed) || 193}</strong>.</p>
+      <Field label="Seed (same seed, same order)"><input type="number" className={inputCls} value={String(st.seed ?? '')} onChange={(e) => setSt({ seed: e.target.value, drawn: 0 })} /></Field>
+      <Output label="Calls and board" text={text193} />
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" onClick={() => set('drawn', Math.min(75, drawn193 + 1))}>Call the next number</button>
+        <CopyBtn text={text193} label="Copy calls" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(BINGOCALL_EX193)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Pairs with the Bingo Card Generator. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const SANTA_EX193 = {
+  seed: 193,
+  names: 'Aarav\nMeera\nKabir\nPriya\nRohan\nSana\nVikram\nTara',
+  exclusions: 'Aarav - Meera',
+};
+function SecretSantaTool193() {
+  const [st, setSt] = useLocal120('zp-secret-santa-193', SANTA_EX193);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const names193 = String(st.names || '').split('\n').map((s) => s.trim()).filter(Boolean);
+  const banned193 = new Set<string>();
+  String(st.exclusions || '').split('\n').forEach((line) => {
+    const parts193 = line.split(/\s*[-,]\s*/).map((s) => s.trim()).filter(Boolean);
+    if (parts193.length >= 2) { banned193.add(parts193[0].toLowerCase() + '>' + parts193[1].toLowerCase()); banned193.add(parts193[1].toLowerCase() + '>' + parts193[0].toLowerCase()); }
+  });
+  let seed193 = (Number(st.seed) || 193) >>> 0;
+  const rand193 = () => { seed193 = (seed193 + 0x6d2b79f5) >>> 0; let t = seed193; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  let pairs193: string[] = [];
+  let ok193 = names193.length >= 3;
+  if (ok193) {
+    ok193 = false;
+    for (let attempt = 0; attempt < 500 && !ok193; attempt++) {
+      const receivers193 = names193.slice();
+      for (let i = receivers193.length - 1; i > 0; i--) { const j = Math.floor(rand193() * (i + 1)); const tmp = receivers193[i]; receivers193[i] = receivers193[j]; receivers193[j] = tmp; }
+      ok193 = names193.every((giver, i) => giver !== receivers193[i] && !banned193.has(giver.toLowerCase() + '>' + receivers193[i].toLowerCase()));
+      if (ok193) pairs193 = names193.map((giver, i) => giver + ' gives to ' + receivers193[i]);
+    }
+  }
+  const text193 = ok193 ? pairs193.join('\n') : 'No valid pairing found — add at least 3 names or loosen the exclusions.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Pair everyone with someone to buy for: nobody draws themselves, and couples or housemates you list as exclusions never draw each other. Change the seed for a fresh draw; copy one line per person so nobody sees the rest.</p>
+      <p className="text-sm" role="status"><strong>{ok193 ? 'Secret Santa ready — ' + names193.length + ' people paired, nobody draws themselves or an excluded partner' : 'Secret Santa stuck — no valid pairing with these names and exclusions'}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label={'Names — one per line (' + names193.length + ')'}><textarea className="input-field text-sm" rows={8} value={String(st.names || '')} onChange={(e) => set('names', e.target.value)} /></Field>
+        <Field label="Exclusions — one pair per line, A - B"><textarea className="input-field text-sm" rows={8} value={String(st.exclusions || '')} onChange={(e) => set('exclusions', e.target.value)} /></Field>
+      </div>
+      <Field label="Seed (same seed, same pairing)"><input type="number" className={inputCls} value={String(st.seed ?? '')} onChange={(e) => set('seed', e.target.value)} /></Field>
+      <Output label="Pairings — send each line privately" text={text193} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text193} label="Copy pairings" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('seed', (Number(st.seed) || 193) + 1)}>Draw again</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(SANTA_EX193)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Names never leave this browser.</p>
+    </div>
+  );
+}
+
+const GASMARK193: [number, number][] = [[1, 140], [2, 150], [3, 165], [4, 180], [5, 190], [6, 200], [7, 220], [8, 230], [9, 240]];
+const OVEN_EX193 = { celsius: 180 };
+function OvenTempTool193() {
+  const [st, setSt] = useLocal120('zp-oven-temp-193', OVEN_EX193);
+  const c193 = Math.min(300, Math.max(50, Number(st.celsius) || 180));
+  const f193 = Math.round(c193 * 9 / 5 + 32);
+  const fan193 = c193 - 20;
+  let gas193 = GASMARK193[0][0];
+  let best193 = Infinity;
+  GASMARK193.forEach(([g, gc]) => { const d = Math.abs(gc - c193); if (d < best193) { best193 = d; gas193 = g; } });
+  const text193 = c193 + '°C conventional = ' + f193 + '°F = ' + fan193 + '°C fan = gas mark ' + gas193 + '\n\n' +
+    GASMARK193.map(([g, gc]) => 'Gas mark ' + g + ' — ' + gc + '°C / ' + Math.round(gc * 9 / 5 + 32) + '°F, fan ' + (gc - 20) + '°C').join('\n');
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Recipe says gas mark 4, your oven speaks Celsius, the other book says Fahrenheit? Convert between conventional °C, °F, fan-oven °C (20 degrees lower) and gas mark in one place.</p>
+      <p className="text-sm" role="status"><strong>Oven ready — {c193}°C = {f193}°F, fan {fan193}°C, gas mark {gas193}</strong>.</p>
+      <Field label="Conventional oven temperature (°C)"><input type="number" min="50" max="300" className={inputCls} value={String(st.celsius ?? '')} onChange={(e) => setSt({ celsius: e.target.value })} /></Field>
+      <Output label="Conversion and full gas-mark chart" text={text193} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text193} label="Copy chart" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(OVEN_EX193)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Gas mark is the nearest chart step; fan ovens run about 20°C cooler for the same result.</p>
+    </div>
+  );
+}
+
+const SHOE193: Record<string, { us: number; uk: number; eu: number; cm: number }[]> = {
+  men: [
+    { us: 6, uk: 5.5, eu: 38.5, cm: 24.1 }, { us: 6.5, uk: 6, eu: 39, cm: 24.5 },
+    { us: 7, uk: 6.5, eu: 40, cm: 25.0 }, { us: 7.5, uk: 7, eu: 40.5, cm: 25.4 },
+    { us: 8, uk: 7.5, eu: 41, cm: 25.7 }, { us: 8.5, uk: 8, eu: 42, cm: 26.0 },
+    { us: 9, uk: 8.5, eu: 42.5, cm: 27.1 }, { us: 9.5, uk: 9, eu: 43, cm: 27.4 },
+    { us: 10, uk: 9.5, eu: 44, cm: 27.9 }, { us: 10.5, uk: 10, eu: 44.5, cm: 28.3 },
+    { us: 11, uk: 10.5, eu: 45, cm: 28.7 }, { us: 12, uk: 11.5, eu: 46, cm: 29.5 },
+    { us: 13, uk: 12.5, eu: 47.5, cm: 30.3 },
+  ],
+  women: [
+    { us: 5, uk: 3, eu: 35.5, cm: 22.0 }, { us: 5.5, uk: 3.5, eu: 36, cm: 22.4 },
+    { us: 6, uk: 4, eu: 36.5, cm: 22.8 }, { us: 6.5, uk: 4.5, eu: 37.5, cm: 23.2 },
+    { us: 7, uk: 5, eu: 38, cm: 23.6 }, { us: 7.5, uk: 5.5, eu: 38.5, cm: 24.0 },
+    { us: 8, uk: 6, eu: 39, cm: 24.4 }, { us: 8.5, uk: 6.5, eu: 40, cm: 24.8 },
+    { us: 9, uk: 7, eu: 40.5, cm: 25.2 }, { us: 9.5, uk: 7.5, eu: 41, cm: 25.6 },
+    { us: 10, uk: 8, eu: 42, cm: 26.0 }, { us: 11, uk: 9, eu: 43, cm: 26.8 },
+  ],
+};
+const SHOE_EX193 = { who: 'men', us: 9 };
+function ShoeSizeTool193() {
+  const [st, setSt] = useLocal120('zp-shoe-size-193', SHOE_EX193);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const who193 = st.who === 'women' ? 'women' : 'men';
+  const rows193 = SHOE193[who193];
+  const us193 = Number(st.us) || 9;
+  let row193 = rows193[0];
+  let best193 = Infinity;
+  rows193.forEach((r) => { const d = Math.abs(r.us - us193); if (d < best193) { best193 = d; row193 = r; } });
+  const text193 = (who193 === 'men' ? 'Men' : 'Women') + ' US ' + row193.us + ' = UK ' + row193.uk + ' = EU ' + row193.eu + ', foot about ' + row193.cm.toFixed(1) + ' cm\n\n' +
+    rows193.map((r) => 'US ' + r.us + ' — UK ' + r.uk + ', EU ' + r.eu + ', ' + r.cm.toFixed(1) + ' cm').join('\n');
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Buying shoes from another country&apos;s size chart? Convert a US size to UK and EU with the foot length in centimetres, for men&apos;s and women&apos;s charts, and see the full table.</p>
+      <p className="text-sm" role="status"><strong>Shoe size ready — {who193} US {row193.us} = UK {row193.uk}, EU {row193.eu}, foot about {row193.cm.toFixed(1)} cm</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Chart">
+          <select className={inputCls} value={who193} onChange={(e) => set('who', e.target.value)}>
+            <option value="men">Men</option>
+            <option value="women">Women</option>
+          </select>
+        </Field>
+        <Field label="US size"><input type="number" step="0.5" className={inputCls} value={String(st.us ?? '')} onChange={(e) => set('us', e.target.value)} /></Field>
+      </div>
+      <Output label="Conversion and full chart" text={text193} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text193} label="Copy chart" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(SHOE_EX193)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Brands vary by up to half a size — when between sizes, the centimetre foot length is the safest check.</p>
+    </div>
+  );
+}
+
+const PCTERR_EX193 = { experimental: 48.5, accepted: 50 };
+function PercentErrorTool193() {
+  const [st, setSt] = useLocal120('zp-percent-error-193', PCTERR_EX193);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const exp193 = Number(st.experimental);
+  const acc193 = Number(st.accepted);
+  const valid193 = Number.isFinite(exp193) && Number.isFinite(acc193) && acc193 !== 0;
+  const abs193 = valid193 ? Math.abs(exp193 - acc193) : 0;
+  const pct193 = valid193 ? abs193 / Math.abs(acc193) * 100 : 0;
+  const dir193 = !valid193 ? '' : exp193 < acc193 ? 'below' : exp193 > acc193 ? 'above' : 'exactly on';
+  const text193 = valid193
+    ? 'Experimental value: ' + exp193 + '\nAccepted value: ' + acc193 + '\nAbsolute error: ' + abs193.toFixed(4).replace(/0+$/, '').replace(/\.$/, '') + '\nPercent error: |' + exp193 + ' - ' + acc193 + '| / |' + acc193 + '| x 100 = ' + pct193.toFixed(2) + '%\nDirection: ' + dir193 + ' the accepted value'
+    : 'Enter both values; the accepted value cannot be zero.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">How far was the measurement from the known value? Percent error divides the absolute error by the accepted value — the lab-report number, with the working shown and whether you came in high or low.</p>
+      <p className="text-sm" role="status"><strong>{valid193 ? 'Percent error ready — ' + pct193.toFixed(2) + '% error, ' + dir193 + ' the accepted value of ' + acc193 : 'Percent error needs an accepted value that is not zero'}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Experimental (measured) value"><input type="number" step="any" className={inputCls} value={String(st.experimental ?? '')} onChange={(e) => set('experimental', e.target.value)} /></Field>
+        <Field label="Accepted (known) value"><input type="number" step="any" className={inputCls} value={String(st.accepted ?? '')} onChange={(e) => set('accepted', e.target.value)} /></Field>
+      </div>
+      <Output label="Working" text={text193} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text193} label="Copy working" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(PCTERR_EX193)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Percent error is always positive; the direction line tells you high or low.</p>
+    </div>
+  );
+}
+
+const COMPARE_EX193 = {
+  a: 'apple\nbanana\ncherry\ndate\nelderberry',
+  b: 'banana\ndate\nfig\ngrape\ncherry',
+};
+function CompareListsTool193() {
+  const [st, setSt] = useLocal120('zp-compare-lists-193', COMPARE_EX193);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const parse193 = (s: string) => {
+    const seen193 = new Map<string, string>();
+    String(s || '').split('\n').map((x) => x.trim()).filter(Boolean).forEach((x) => { if (!seen193.has(x.toLowerCase())) seen193.set(x.toLowerCase(), x); });
+    return seen193;
+  };
+  const mapA193 = parse193(String(st.a || ''));
+  const mapB193 = parse193(String(st.b || ''));
+  const both193 = [...mapA193.keys()].filter((k) => mapB193.has(k)).map((k) => mapA193.get(k) as string);
+  const onlyA193 = [...mapA193.keys()].filter((k) => !mapB193.has(k)).map((k) => mapA193.get(k) as string);
+  const onlyB193 = [...mapB193.keys()].filter((k) => !mapA193.has(k)).map((k) => mapB193.get(k) as string);
+  const text193 = 'In both (' + both193.length + '):\n' + (both193.join('\n') || '(none)') +
+    '\n\nOnly in list A (' + onlyA193.length + '):\n' + (onlyA193.join('\n') || '(none)') +
+    '\n\nOnly in list B (' + onlyB193.length + '):\n' + (onlyB193.join('\n') || '(none)');
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Two lists, one question: what is in both, and what is only in one? Matching ignores case and duplicates, and order does not matter — built for guest lists, stock lists, email lists and inventories.</p>
+      <p className="text-sm" role="status"><strong>Lists compared — {both193.length} in both, {onlyA193.length} only in A, {onlyB193.length} only in B</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label={'List A — one per line (' + mapA193.size + ' unique)'}><textarea className="input-field text-sm" rows={8} value={String(st.a || '')} onChange={(e) => set('a', e.target.value)} /></Field>
+        <Field label={'List B — one per line (' + mapB193.size + ' unique)'}><textarea className="input-field text-sm" rows={8} value={String(st.b || '')} onChange={(e) => set('b', e.target.value)} /></Field>
+      </div>
+      <Output label="Comparison" text={text193} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text193} label="Copy comparison" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(COMPARE_EX193)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Lists stay in this browser; nothing is uploaded.</p>
+    </div>
+  );
+}
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -50605,6 +50851,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'css-loader-generator': return <CssLoaderTool192 />;
     case 'late-fee-calculator': return <LateFeeTool192 />;
     case 'recipe-scaler': return <RecipeScalerTool192 />;
+    case 'bingo-caller': return <BingoCallerTool193 />;
+    case 'secret-santa-generator': return <SecretSantaTool193 />;
+    case 'oven-temperature-converter': return <OvenTempTool193 />;
+    case 'shoe-size-converter': return <ShoeSizeTool193 />;
+    case 'percent-error-calculator': return <PercentErrorTool193 />;
+    case 'compare-two-lists': return <CompareListsTool193 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
