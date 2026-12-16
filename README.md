@@ -1570,3 +1570,7 @@ railway-config-generator, render-yaml-generator, procfile-generator, helm-chart-
 ## Batch 212 (2026-12-16) — competitor gaps: 6 new tools
 
 circleci-config-generator, travis-ci-generator, azure-pipelines-generator, bitbucket-pipelines-generator, jenkinsfile-generator, drone-ci-generator — all on-device with built-in samples, saved in the browser only. Genuinely missing by function (no CircleCI, Travis CI, Azure Pipelines, Bitbucket Pipelines, Jenkinsfile or Drone CI config generator existed). 1532 tools, sitemap 1679. Production 75050d04, live-verified PASS 6/6. See `muse changes/212th-changes.md`.
+
+## Batch 213 (2026-12-16) — competitor gaps: 6 new tools
+
+buildkite-pipeline-generator, appveyor-config-generator, woodpecker-ci-generator, concourse-pipeline-generator, gitpod-config-generator, devcontainer-generator — all on-device with built-in samples, saved in the browser only. Genuinely missing by function (no Buildkite, AppVeyor, Woodpecker, Concourse, Gitpod or devcontainer config generator existed). 1538 tools, sitemap 1685. Production a4b61ae5, live-verified PASS 6/6. See `muse changes/213th-changes.md`.
