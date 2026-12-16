@@ -1,54 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ToolDef } from '../data/tools';
 import { downloadBlob } from '../lib/sanitize';
+import { CopyBtn, DlBtn, Field, Output, inputCls, useLocal120 } from './DevRelPrimitives';
 
 // Batch 101 — DevRel pack (8-site competitor program, devrel.tools).
 // Six tools that were genuinely missing by function, implemented natively:
 // changelog-generator, readme-builder, secret-scrubber, cfp-helper,
 // meetup-agenda-builder, badge-generator. Everything runs on-device.
-
-function CopyBtn({ text, label }: { text: string; label: string }) {
-  const [done, setDone] = useState(false);
-  return (
-    <button
-      type="button"
-      className="btn-primary min-h-[44px]"
-      onClick={async () => {
-        try { await navigator.clipboard.writeText(text); } catch { /* clipboard may be blocked */ }
-        setDone(true);
-        setTimeout(() => setDone(false), 1600);
-      }}
-    >
-      {done ? 'Copied' : label}
-    </button>
-  );
-}
-
-function DlBtn({ text, filename, label, type = 'text/plain' }: { text: string; filename: string; label: string; type?: string }) {
-  return (
-    <button type="button" className="btn-secondary min-h-[44px]" onClick={() => downloadBlob(new Blob([text], { type }), filename)}>
-      {label}
-    </button>
-  );
-}
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <label className="block">
-      <span className="mb-1.5 block text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">{label}</span>
-      {children}
-    </label>
-  );
-}
-
-function Output({ label, text }: { label: string; text: string }) {
-  return (
-    <div>
-      <span className="mb-1.5 block text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">{label}</span>
-      <pre className="max-h-[480px] overflow-auto whitespace-pre-wrap break-words rounded-xl border border-[#e6e7ea] bg-[#f8f9fb] p-4 font-mono text-xs leading-relaxed text-[#14161c] dark:border-[#323238] dark:bg-[#161618] dark:text-[#f2f2f4]">{text}</pre>
-    </div>
-  );
-}
 
 /* ---------------- Changelog Generator ---------------- */
 
@@ -4245,7 +4203,6 @@ function csvNum(v: string): number {
   const n = parseFloat(s);
   return Number.isFinite(n) ? (neg ? -n : n) : NaN;
 }
-const inputCls = 'input-field min-h-[44px] w-full';
 const tableWrapCls = 'overflow-auto rounded-xl border border-[#e6e7ea] dark:border-[#323238]';
 const thCls = 'p-3 text-left text-xs font-semibold';
 const tdCls = 'p-3 tabular-nums';
@@ -12453,24 +12410,6 @@ const csvEsc120 = (v: any) => {
   const s = String(v ?? '');
   return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 };
-function useLocal120(key: string, initial: any) {
-  const [value, setValue] = useState<any>(initial);
-  const loaded = useRef(false);
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(key);
-      if (raw) setValue(JSON.parse(raw));
-    } catch { /* storage unavailable */ }
-    loaded.current = true;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  useEffect(() => {
-    if (loaded.current) {
-      try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage unavailable */ }
-    }
-  }, [key, value]);
-  return [value, setValue] as const;
-}
 function Stat120({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <div className="rounded-xl border border-[#e6e7ea] p-3 text-center dark:border-[#323238]">
@@ -44586,52 +44525,6 @@ function QuoteEstimateTool175() {
 
 /* ===== Batch 176 — utils.sbs pack part 26 ===== */
 
-/* ---- Subtitle Case Converter ---- */
-const SRT_EX176 = '1\n00:00:01,000 --> 00:00:03,500\nWELCOME BACK TO THE CHANNEL.\n\n2\n00:00:04,000 --> 00:00:06,250\ntoday we FIX the audio sync.\n\n3\n00:00:07,000 --> 00:00:09,000\nEVERY CUE KEEPS ITS TIMING.\n';
-function subtitleCase176(text: string, mode: string) {
-  let cues = 0;
-  const conv = (line: string) => {
-    if (mode === 'upper') return line.toUpperCase();
-    if (mode === 'lower') return line.toLowerCase();
-    if (mode === 'title') return line.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
-    return line.toLowerCase().replace(/(^\s*[a-z])|([.!?]\s+[a-z])/g, (m) => m.toUpperCase()).replace(/\bi\b/g, 'I');
-  };
-  const out = text.split('\n').map((line) => {
-    const t = line.trim();
-    if (!t || /^\d+$/.test(t) || t.includes('-->') || /^WEBVTT/i.test(t)) { if (t.includes('-->')) cues++; return line; }
-    return conv(line);
-  }).join('\n');
-  return { out, cues };
-}
-function SubtitleCaseTool176() {
-  const [st, setSt] = useLocal120('zp-subtitle-case-176', { text: SRT_EX176, mode: 'sentence' });
-  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
-  const { out, cues } = subtitleCase176(String(st.text || ''), String(st.mode || 'sentence'));
-  const isVtt = /^\s*WEBVTT/.test(String(st.text || ''));
-  return (
-    <div className="space-y-4">
-      <p className="text-sm">Fix SHOUTING or all-lowercase subtitles: convert only the cue text to sentence, title, upper or lower case — timestamps and numbering are never touched.</p>
-      <p className="text-sm" role="status"><strong>Converted — {cues} cues to {st.mode} case</strong>.</p>
-      <Field label="Case style">
-        <select className={inputCls} value={st.mode} onChange={(e) => set('mode', e.target.value)}>
-          <option value="sentence">Sentence case</option>
-          <option value="title">Title Case</option>
-          <option value="upper">UPPERCASE</option>
-          <option value="lower">lowercase</option>
-        </select>
-      </Field>
-      <Field label="Subtitles (SRT or WebVTT)"><textarea className={inputCls} rows={9} value={st.text} onChange={(e) => set('text', e.target.value)} /></Field>
-      <Output label="Converted subtitles" text={out} />
-      <div className="flex flex-wrap gap-2">
-        <CopyBtn text={out} label="Copy converted subtitles" />
-        <DlBtn text={out} filename={isVtt ? 'subtitles-case.vtt' : 'subtitles-case.srt'} label="Download converted file" />
-        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ text: SRT_EX176, mode: 'sentence' })}>Reset with the example</button>
-      </div>
-      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Saved in this browser only; nothing is uploaded.</p>
-    </div>
-  );
-}
-
 /* ---- Text Encoding Converter ---- */
 const ENC_EX176 = { text: 'Café — ₹500 · naïve façade', from: 'utf-8' };
 function encodeBytes176(text: string, enc: string): Uint8Array {
@@ -55401,7 +55294,6 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'xlsx-to-json': return <XlsxToJsonTool175 />;
     case 'file-info': return <FileInfoTool175 />;
     case 'quote-estimate-generator': return <QuoteEstimateTool175 />;
-    case 'subtitle-case-converter': return <SubtitleCaseTool176 />;
     case 'text-encoding-converter': return <TextEncodingTool176 />;
     case 'secret-scanner': return <SecretScannerTool176 />;
     case 'essay-outline-generator': return <EssayOutlineTool176 />;
