@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1418 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1430 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1418 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1430 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -579,6 +579,7 @@
 - [Bingo Card Generator](https://zeropdf.cv/bingo-card-generator/): Printable 5x5 bingo cards from your own word list or classic 1-75 numbers, every card different, free centre.
 - [Bingo Caller](https://zeropdf.cv/bingo-caller/): Call a 1-75 bingo game: seeded draws that never repeat, last call announced, full B-I-N-G-O board of called numbers.
 - [Compare Two Lists](https://zeropdf.cv/compare-two-lists/): What is in both lists and what is only in one - case-insensitive, duplicates and order ignored.
+- [Rock Paper Scissors](https://zeropdf.cv/rock-paper-scissors/): Play rock paper scissors against the computer with queued throws, a running score and a seed that replays the same game.
 
 ## Business & Collab (https://zeropdf.cv/category/business-and-collab/)
 
@@ -1314,6 +1315,17 @@
 - [Oven Temperature Converter](https://zeropdf.cv/oven-temperature-converter/): Convert oven temperatures between Celsius, Fahrenheit, fan oven and gas mark, with the full gas-mark chart.
 - [Shoe Size Converter](https://zeropdf.cv/shoe-size-converter/): Convert US shoe sizes to UK and EU with foot length in centimetres, men's and women's charts included.
 - [Percent Error Calculator](https://zeropdf.cv/percent-error-calculator/): Percent error of a measured value against the accepted value, absolute error and high/low direction with working.
+- [Determinant Calculator](https://zeropdf.cv/determinant-calculator/): Determinant of a 2x2 to 5x5 square matrix by cofactor expansion, with the singular-matrix check.
+- [Significant Figures Calculator](https://zeropdf.cv/sig-fig-calculator/): Count significant figures exactly as written and round a measurement to the number of figures you need.
+- [Scientific Notation Converter](https://zeropdf.cv/scientific-notation-converter/): Convert between decimal, scientific, E and engineering notation, in both directions.
+- [Rounding Calculator](https://zeropdf.cv/rounding-calculator/): Round to decimal places or the nearest ten, hundred or thousand in half-up, half-to-even, floor, ceiling and truncation modes.
+- [System of Equations Calculator](https://zeropdf.cv/system-of-equations-calculator/): Solve two or three linear equations at once by elimination, with the no-unique-solution check.
+- [APR Calculator](https://zeropdf.cv/apr-calculator/): True APR of a loan with upfront fees included, monthly payment and total cost of credit.
+- [Capital Gains Tax Calculator](https://zeropdf.cv/capital-gains-tax-calculator/): Gain on a sale with short-term and long-term tax rates, tax owed and after-tax proceeds.
+- [Decimal to Fraction](https://zeropdf.cv/decimal-to-fraction/): Exact fraction in lowest terms from a decimal, mixed-number form, repeating decimals included.
+- [Derivative Calculator](https://zeropdf.cv/derivative-calculator/): Differentiate a polynomial with the power rule and read the tangent slope at any x.
+- [Engagement Rate Calculator](https://zeropdf.cv/engagement-rate-calculator/): Social engagement rate by followers and by reach from likes, comments, shares and saves.
+- [Stock Average Calculator](https://zeropdf.cv/stock-average-calculator/): Weighted average cost per share across multiple buys, with profit or loss at the current price.
 
 ## CSS & Color Design (https://zeropdf.cv/category/css-and-color-design/)
 
