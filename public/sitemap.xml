@@ -1697,4 +1697,10 @@
   <url><loc>https://zeropdf.cv/earthfile-generator/</loc><lastmod>2026-12-16</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://zeropdf.cv/dagger-pipeline-generator/</loc><lastmod>2026-12-16</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://zeropdf.cv/bazel-build-generator/</loc><lastmod>2026-12-16</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://zeropdf.cv/packer-template-generator/</loc><lastmod>2026-12-16</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://zeropdf.cv/nomad-job-generator/</loc><lastmod>2026-12-16</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://zeropdf.cv/keda-scaledobject-generator/</loc><lastmod>2026-12-16</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://zeropdf.cv/cert-manager-certificate-generator/</loc><lastmod>2026-12-16</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://zeropdf.cv/prometheus-config-generator/</loc><lastmod>2026-12-16</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://zeropdf.cv/grafana-dashboard-generator/</loc><lastmod>2026-12-16</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
 </urlset>
