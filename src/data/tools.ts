@@ -10414,6 +10414,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "Make a clean pay stub with gross, withholding, deductions, net and year-to-date totals.",
     "category": "Calculators & Time",
     "module": "zp-devrel"
+  },
+  {
+    "slug": "matrix-calculator",
+    "name": "Matrix Calculator",
+    "desc": "Add, subtract and multiply matrices, plus transpose, determinant and inverse up to 3x3.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "graphing-calculator",
+    "name": "Graphing Calculator",
+    "desc": "Plot y as a function of x with trig, log and power functions, over any x range.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "cube-root-calculator",
+    "name": "Cube Root Calculator",
+    "desc": "Cube root of any number including negatives, with perfect-cube check and nearest cubes.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "square-root-calculator",
+    "name": "Square Root Calculator",
+    "desc": "Square root with simplified radical form and the nearest perfect squares.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "equation-solver",
+    "name": "Equation Solver",
+    "desc": "Solve a linear equation a x + b = c x + d step by step with the check.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "volume-calculator",
+    "name": "Volume Calculator",
+    "desc": "Volume of a box, sphere, cylinder, cone, pyramid or capsule, also in litres and gallons.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
   }
 ];
 
