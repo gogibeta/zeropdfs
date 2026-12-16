@@ -10498,6 +10498,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "A simple to-do list in your browser: add, tick off, delete and copy tasks as plain text.",
     "category": "Business & Collab",
     "module": "zp-devrel"
+  },
+  {
+    "slug": "habit-tracker",
+    "name": "Habit Tracker",
+    "desc": "Tick daily habits across the week, see streaks and copy the week as text. Saved in your browser.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "goal-tracker",
+    "name": "Goal Tracker",
+    "desc": "Set a target, log progress and see the daily pace needed to finish each goal on time.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "daily-planner",
+    "name": "Daily Planner",
+    "desc": "Plan the day in time blocks, tick them off as you go and copy the plan as plain text.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "weekly-planner",
+    "name": "Weekly Planner",
+    "desc": "One focus per day for the week ahead plus your top priority, copyable as plain text.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "checklist-maker",
+    "name": "Checklist Maker",
+    "desc": "Build a checklist from a packing, moving, grocery or launch template and export it as Markdown.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "online-sticky-notes",
+    "name": "Online Sticky Notes",
+    "desc": "A board of colour-coded sticky notes in your browser for quick reminders, copyable as text.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
   }
 ];
 
