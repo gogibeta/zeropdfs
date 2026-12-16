@@ -10120,6 +10120,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "Clean a list in one pipeline: trim, remove empties and duplicates, sort, reverse and number lines.",
     "category": "Text & Markdown",
     "module": "zp-devrel"
+  },
+  {
+    "slug": "enps-calculator",
+    "name": "eNPS Calculator",
+    "desc": "Employee Net Promoter Score by team from promoters, passives and detractors, with response rates and CSV export.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "bootstrapped-vs-vc-outcome",
+    "name": "Bootstrapped vs VC Outcome",
+    "desc": "Compare founder take-home bootstrapping at 100% against a VC exit at diluted ownership, with the break-even exit.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "avatar-maker",
+    "name": "Avatar Maker",
+    "desc": "Make a clean initials avatar in circle, rounded or square shape and download it as a sharp SVG at any size.",
+    "category": "Image & Design",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "remove-empty-rows",
+    "name": "Remove Empty Rows",
+    "desc": "Remove fully empty rows and columns from a CSV, keeping every row and column that holds even one value.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "html-to-text",
+    "name": "HTML to Text",
+    "desc": "Convert HTML to readable plain text keeping paragraphs, list dashes and link URLs, with scripts and styles dropped.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "toggle-case-converter",
+    "name": "Toggle Case Converter",
+    "desc": "Convert text to alternating toggle case or flip every letter's case, keeping spaces and punctuation in place.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
   }
 ];
 
