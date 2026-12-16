@@ -54,7 +54,7 @@ export const CATEGORIES: ToolCategory[] = [
   'Developer & Data',
   'Text & Markdown',
   'Audio & Video',
-  'Calculators & Time',
+  'Calculators & Time'
 ];
 
 export const TOOLS: ToolDef[] = [
@@ -10706,6 +10706,48 @@ export const TOOLS: ToolDef[] = [
     "slug": "tsconfig-generator",
     "name": "tsconfig Generator",
     "desc": "Generate a tsconfig.json with strict mode, bundler module resolution, JSON imports and an optional @/ path alias.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "makefile-generator",
+    "name": "Makefile Generator",
+    "desc": "Generate a Makefile with install, dev, build, test and lint targets for Node, Python, Go or Rust, with real tab indentation.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "prettier-config-generator",
+    "name": "Prettier Config Generator",
+    "desc": "Generate a .prettierrc.json with print width, indentation, quotes, semicolons and trailing-comma style.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "eslint-config-generator",
+    "name": "ESLint Config Generator",
+    "desc": "Generate a modern flat eslint.config.js for React, Vue, Next.js or plain JavaScript, with TypeScript and Prettier support.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "gitattributes-generator",
+    "name": ".gitattributes Generator",
+    "desc": "Generate a .gitattributes that normalizes line endings, marks binary files and adds LFS and Linguist rules.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "kubernetes-deployment-generator",
+    "name": "Kubernetes Deployment Generator",
+    "desc": "Generate a Kubernetes Deployment, Service and Ingress manifest with health probes, replicas and resource limits.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "gitlab-ci-generator",
+    "name": "GitLab CI Generator",
+    "desc": "Generate a .gitlab-ci.yml pipeline for Node, Python or Go with test, build and deploy stages and dependency caching.",
     "category": "Developer & Data",
     "module": "zp-devrel"
   }
