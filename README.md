@@ -1546,3 +1546,7 @@ apache-config-generator, caddyfile-generator, vite-config-generator, tailwind-co
 ## Batch 206 (2026-12-16) — competitor gaps: 6 new tools
 
 webpack-config-generator, babel-config-generator, jest-config-generator, playwright-config-generator, rollup-config-generator, pm2-config-generator — all on-device with built-in samples, saved in the browser only. Genuinely missing by function (no webpack, Babel, Jest, Playwright, Rollup or PM2 config generator existed). 1496 tools, sitemap 1643. Production 723913b9, live-verified PASS 6/6. See `muse changes/206th-changes.md`.
+
+## Batch 207 (2026-12-16) — competitor gaps: 6 new tools
+
+cypress-config-generator, vitest-config-generator, storybook-config-generator, nextjs-config-generator, nuxt-config-generator, svelte-config-generator — all on-device with built-in samples, saved in the browser only. Genuinely missing by function (no Cypress, Vitest, Storybook, Next.js, Nuxt or SvelteKit config generator existed). 1502 tools, sitemap 1649. Production 3c614fb8, live-verified PASS 6/6. See `muse changes/207th-changes.md`.
