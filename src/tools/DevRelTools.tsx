@@ -49752,6 +49752,329 @@ function ReadabilityImproverTool191() {
 }
 
 
+
+/* ============================================================
+   Batch 192 — toffeekit gaps (watchdog resume).
+   Dedupe by function against our 1406 tools: no bingo card
+   maker at all (dice-roller only rolls), no clip-path or CSS
+   grid or CSS loader generator (css-pattern/shadow/button are
+   different CSS), invoice tools do not work out a late fee
+   from days late + grace + monthly rate, and no tool scales
+   recipe quantities between serving counts. Six genuinely
+   missing tools, all on-device with a built-in sample.
+   ============================================================ */
+
+const BINGO_EX192 = {
+  title: 'Classroom bingo', mode: 'words', cards: 4, seed: 192,
+  words: 'apple\nbanana\ncat\ndog\nelephant\nfish\ngrape\nhorse\nigloo\njam\nkite\nlion\nmoon\nnose\nocean\npiano\nqueen\nrain\nsun\ntree\numbrella\nviolin\nwhale\nxylophone\nyellow\nzebra\ncloud\nriver\nstone\ntiger',
+};
+function BingoCardTool192() {
+  const [st, setSt] = useLocal120('zp-bingo-192', BINGO_EX192);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const cardCount192 = Math.min(30, Math.max(1, Math.round(Number(st.cards) || 1)));
+  const mode192 = st.mode === 'numbers' ? 'numbers' : 'words';
+  let seed192 = (Number(st.seed) || 192) >>> 0;
+  const rand192 = () => { seed192 = (seed192 + 0x6d2b79f5) >>> 0; let t = seed192; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const shuffle192 = (arr: string[]) => { const a192 = arr.slice(); for (let i = a192.length - 1; i > 0; i--) { const j = Math.floor(rand192() * (i + 1)); const tmp = a192[i]; a192[i] = a192[j]; a192[j] = tmp; } return a192; };
+  const wordList192 = String(st.words || '').split('\n').map((w) => w.trim()).filter(Boolean);
+  const cards192: string[][] = [];
+  for (let c = 0; c < cardCount192; c++) {
+    let cells192: string[] = [];
+    if (mode192 === 'numbers') {
+      const cols192: string[][] = [];
+      for (let col = 0; col < 5; col++) {
+        const pool192: string[] = [];
+        for (let n = col * 15 + 1; n <= col * 15 + 15; n++) pool192.push(String(n));
+        cols192.push(shuffle192(pool192).slice(0, 5));
+      }
+      for (let row = 0; row < 5; row++) for (let col = 0; col < 5; col++) cells192.push(cols192[col][row]);
+    } else {
+      const pool192 = wordList192.length >= 24 ? wordList192 : BINGO_EX192.words.split('\n');
+      cells192 = shuffle192(pool192).slice(0, 24);
+      cells192.splice(12, 0, 'FREE');
+    }
+    if (mode192 === 'numbers') cells192[12] = 'FREE';
+    cards192.push(cells192);
+  }
+  const text192 = cards192.map((cells192, idx) => {
+    const width192 = Math.max(...cells192.map((c) => c.length), 4);
+    const rows192: string[] = [];
+    for (let row = 0; row < 5; row++) rows192.push(cells192.slice(row * 5, row * 5 + 5).map((c) => c.padEnd(width192)).join(' | '));
+    return String(st.title || 'Bingo') + ' — card ' + (idx + 1) + '\n' + rows192.join('\n');
+  }).join('\n\n');
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Printable 5 × 5 bingo cards from your own word list — classroom vocabulary, baby-shower predictions, meeting bingo — or classic 1–75 number cards with the proper B/I/N/G/O column ranges. Every card is different; the seed brings the same set back.</p>
+      <p className="text-sm" role="status"><strong>Bingo ready — {cardCount192} cards, 5 × 5, free centre, seed {Number(st.seed) || 192}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Card title"><input className={inputCls} value={String(st.title || '')} onChange={(e) => set('title', e.target.value)} /></Field>
+        <Field label="Card type">
+          <select className={inputCls} value={mode192} onChange={(e) => set('mode', e.target.value)}>
+            <option value="words">Words from my list</option>
+            <option value="numbers">Numbers 1–75 (B I N G O)</option>
+          </select>
+        </Field>
+        <Field label="How many cards"><input type="number" min="1" max="30" className={inputCls} value={String(st.cards ?? '')} onChange={(e) => set('cards', e.target.value)} /></Field>
+        <Field label="Seed (same seed, same cards)"><input type="number" className={inputCls} value={String(st.seed ?? '')} onChange={(e) => set('seed', e.target.value)} /></Field>
+      </div>
+      {mode192 === 'words' && (
+        <Field label={'Words — one per line, at least 24 (you have ' + wordList192.length + ')'}>
+          <textarea className="input-field text-sm" rows={8} value={String(st.words || '')} onChange={(e) => set('words', e.target.value)} />
+        </Field>
+      )}
+      <Output label="Cards — copy or download and print" text={text192} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text192} label="Copy cards" />
+        <DlBtn text={text192 + '\n'} filename="bingo-cards.txt" label="Download cards" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('seed', (Number(st.seed) || 192) + 1)}>Shuffle a new set</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(BINGO_EX192)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">The centre square is always FREE. With fewer than 24 words the example list fills in. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const CLIP_SHAPES192: Record<string, string> = {
+  hexagon: 'polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%)',
+  triangle: 'polygon(50% 0%, 100% 100%, 0% 100%)',
+  arrow: 'polygon(0% 20%, 60% 20%, 60% 0%, 100% 50%, 60% 100%, 60% 80%, 0% 80%)',
+  chevron: 'polygon(75% 0%, 100% 50%, 75% 100%, 0% 100%, 25% 50%, 0% 0%)',
+  star: 'polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%)',
+  diamond: 'polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%)',
+  circle: 'circle(50% at 50% 50%)',
+  ellipse: 'ellipse(50% 35% at 50% 50%)',
+  'rounded-inset': 'inset(0 round 24px)',
+};
+const CLIP_EX192 = { shape: 'hexagon', color: '#3a95f5', width: 320, height: 220 };
+function ClipPathTool192() {
+  const [st, setSt] = useLocal120('zp-clip-path-192', CLIP_EX192);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const shape192 = CLIP_SHAPES192[String(st.shape)] ? String(st.shape) : 'hexagon';
+  const clip192 = CLIP_SHAPES192[shape192];
+  const points192 = (clip192.match(/%/g) || []).length / 2;
+  const w192 = Math.min(1200, Math.max(40, Math.round(Number(st.width) || 320)));
+  const h192 = Math.min(1200, Math.max(40, Math.round(Number(st.height) || 220)));
+  const css192 = '.clipped {\n  width: ' + w192 + 'px;\n  height: ' + h192 + 'px;\n  background: ' + String(st.color || '#3a95f5') + ';\n  clip-path: ' + clip192 + ';\n}';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Cut an element into a hexagon, arrow, star or circle with one CSS <code>clip-path</code> line — no image editor, no SVG file. Pick a shape, check the preview, copy the CSS onto any div, image or video.</p>
+      <p className="text-sm" role="status"><strong>Clip-path ready — {shape192}{points192 >= 3 ? ', ' + points192 + ' points' : ''}, {w192} × {h192}px preview</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Shape">
+          <select className={inputCls} value={shape192} onChange={(e) => set('shape', e.target.value)}>
+            <option value="hexagon">Hexagon</option>
+            <option value="triangle">Triangle</option>
+            <option value="arrow">Arrow</option>
+            <option value="chevron">Chevron</option>
+            <option value="star">Star</option>
+            <option value="diamond">Diamond</option>
+            <option value="circle">Circle</option>
+            <option value="ellipse">Ellipse</option>
+            <option value="rounded-inset">Rounded inset</option>
+          </select>
+        </Field>
+        <Field label="Preview colour"><input type="color" className={inputCls} value={String(st.color || '#3a95f5')} onChange={(e) => set('color', e.target.value)} /></Field>
+        <Field label="Width (px)"><input type="number" min="40" max="1200" className={inputCls} value={String(st.width ?? '')} onChange={(e) => set('width', e.target.value)} /></Field>
+        <Field label="Height (px)"><input type="number" min="40" max="1200" className={inputCls} value={String(st.height ?? '')} onChange={(e) => set('height', e.target.value)} /></Field>
+      </div>
+      <div aria-hidden="true" style={{ width: '100%', maxWidth: w192 + 'px', height: h192 + 'px', background: String(st.color || '#3a95f5'), clipPath: clip192 }} />
+      <Output label="CSS — paste into your stylesheet" text={css192} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={css192} label="Copy CSS" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(CLIP_EX192)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Percentages scale with the element, so the same clip-path works at any size. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const GRID_EX192 = { columns: 3, rows: 2, gap: 16, minCell: 120, flow: 'row' };
+function CssGridTool192() {
+  const [st, setSt] = useLocal120('zp-css-grid-192', GRID_EX192);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const cols192 = Math.min(12, Math.max(1, Math.round(Number(st.columns) || 1)));
+  const rows192 = Math.min(12, Math.max(1, Math.round(Number(st.rows) || 1)));
+  const gap192 = Math.min(96, Math.max(0, Math.round(Number(st.gap) || 0)));
+  const min192 = Math.min(600, Math.max(0, Math.round(Number(st.minCell) || 0)));
+  const cells192 = cols192 * rows192;
+  const colRule192 = min192 > 0 ? 'repeat(auto-fit, minmax(' + min192 + 'px, 1fr))' : 'repeat(' + cols192 + ', 1fr)';
+  const css192 = '.grid {\n  display: grid;\n  grid-template-columns: ' + colRule192 + ';\n  grid-template-rows: repeat(' + rows192 + ', auto);\n  gap: ' + gap192 + 'px;\n}\n\n<div class="grid">\n' + Array.from({ length: cells192 }, (_, i) => '  <div>Cell ' + (i + 1) + '</div>').join('\n') + '\n</div>';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">A CSS grid layout without memorising the syntax: set columns, rows and gap, optionally make it responsive with a minimum cell width, then copy the CSS and the matching HTML cells.</p>
+      <p className="text-sm" role="status"><strong>Grid ready — {cols192} columns × {rows192} rows, {cells192} cells, {gap192}px gap{min192 > 0 ? ', cells at least ' + min192 + 'px' : ''}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Columns"><input type="number" min="1" max="12" className={inputCls} value={String(st.columns ?? '')} onChange={(e) => set('columns', e.target.value)} /></Field>
+        <Field label="Rows"><input type="number" min="1" max="12" className={inputCls} value={String(st.rows ?? '')} onChange={(e) => set('rows', e.target.value)} /></Field>
+        <Field label="Gap (px)"><input type="number" min="0" max="96" className={inputCls} value={String(st.gap ?? '')} onChange={(e) => set('gap', e.target.value)} /></Field>
+        <Field label="Minimum cell width (px, 0 = fixed columns)"><input type="number" min="0" max="600" className={inputCls} value={String(st.minCell ?? '')} onChange={(e) => set('minCell', e.target.value)} /></Field>
+      </div>
+      <div aria-hidden="true" style={{ display: 'grid', gridTemplateColumns: 'repeat(' + cols192 + ', 1fr)', gap: gap192 + 'px' }}>
+        {Array.from({ length: cells192 }, (_, i) => (
+          <div key={i} className="flex min-h-[44px] items-center justify-center rounded-lg bg-[#3a95f5] text-xs font-semibold text-white">{i + 1}</div>
+        ))}
+      </div>
+      <Output label="CSS + HTML — updates as you type" text={css192} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={css192} label="Copy CSS + HTML" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(GRID_EX192)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">With a minimum cell width the grid reflows on narrow screens by itself — no media queries. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const LOADER_EX192 = { style: 'ring', size: 48, color: '#3a95f5', speed: 1 };
+function CssLoaderTool192() {
+  const [st, setSt] = useLocal120('zp-css-loader-192', LOADER_EX192);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const style192 = ['ring', 'dots', 'bars', 'pulse'].includes(String(st.style)) ? String(st.style) : 'ring';
+  const size192 = Math.min(200, Math.max(12, Math.round(Number(st.size) || 48)));
+  const speed192 = Math.min(5, Math.max(0.2, Number(st.speed) || 1));
+  const color192 = String(st.color || '#3a95f5');
+  const cssByStyle192: Record<string, string> = {
+    ring: '.loader {\n  width: ' + size192 + 'px;\n  height: ' + size192 + 'px;\n  border-radius: 50%;\n  border: ' + Math.max(2, Math.round(size192 / 8)) + 'px solid ' + color192 + '33;\n  border-top-color: ' + color192 + ';\n  animation: loader-spin ' + speed192 + 's linear infinite;\n}\n@keyframes loader-spin { to { transform: rotate(360deg); } }',
+    dots: '.loader { display: flex; gap: ' + Math.round(size192 / 6) + 'px; }\n.loader span {\n  width: ' + Math.round(size192 / 3) + 'px;\n  height: ' + Math.round(size192 / 3) + 'px;\n  border-radius: 50%;\n  background: ' + color192 + ';\n  animation: loader-bounce ' + speed192 + 's ease-in-out infinite;\n}\n.loader span:nth-child(2) { animation-delay: ' + (speed192 / 6).toFixed(2) + 's; }\n.loader span:nth-child(3) { animation-delay: ' + (speed192 / 3).toFixed(2) + 's; }\n@keyframes loader-bounce {\n  0%, 100% { transform: translateY(0); opacity: 0.4; }\n  50% { transform: translateY(-' + Math.round(size192 / 3) + 'px); opacity: 1; }\n}',
+    bars: '.loader { display: flex; align-items: flex-end; gap: ' + Math.round(size192 / 8) + 'px; height: ' + size192 + 'px; }\n.loader span {\n  width: ' + Math.round(size192 / 5) + 'px;\n  height: 100%;\n  background: ' + color192 + ';\n  transform-origin: bottom;\n  animation: loader-bars ' + speed192 + 's ease-in-out infinite;\n}\n.loader span:nth-child(2) { animation-delay: ' + (speed192 / 6).toFixed(2) + 's; }\n.loader span:nth-child(3) { animation-delay: ' + (speed192 / 3).toFixed(2) + 's; }\n.loader span:nth-child(4) { animation-delay: ' + (speed192 / 2).toFixed(2) + 's; }\n@keyframes loader-bars {\n  0%, 100% { transform: scaleY(0.3); }\n  50% { transform: scaleY(1); }\n}',
+    pulse: '.loader {\n  width: ' + size192 + 'px;\n  height: ' + size192 + 'px;\n  border-radius: 50%;\n  background: ' + color192 + ';\n  animation: loader-pulse ' + speed192 + 's ease-in-out infinite;\n}\n@keyframes loader-pulse {\n  0%, 100% { transform: scale(0.6); opacity: 0.4; }\n  50% { transform: scale(1); opacity: 1; }\n}',
+  };
+  const html192 = style192 === 'dots' ? '<div class="loader"><span></span><span></span><span></span></div>'
+    : style192 === 'bars' ? '<div class="loader"><span></span><span></span><span></span><span></span></div>'
+    : '<div class="loader"></div>';
+  const code192 = cssByStyle192[style192] + '\n\n' + html192;
+  const previewCss192 = cssByStyle192[style192].split('.loader').join('.zp-loader192');
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">A loading spinner in pure CSS — ring, bouncing dots, equaliser bars or a pulse — sized and coloured to match your site, with the keyframes included. No GIF, no library.</p>
+      <p className="text-sm" role="status"><strong>Loader ready — {style192} spinner, {size192}px, {speed192}s per cycle</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Style">
+          <select className={inputCls} value={style192} onChange={(e) => set('style', e.target.value)}>
+            <option value="ring">Ring</option>
+            <option value="dots">Bouncing dots</option>
+            <option value="bars">Equaliser bars</option>
+            <option value="pulse">Pulse</option>
+          </select>
+        </Field>
+        <Field label="Colour"><input type="color" className={inputCls} value={color192} onChange={(e) => set('color', e.target.value)} /></Field>
+        <Field label="Size (px)"><input type="number" min="12" max="200" className={inputCls} value={String(st.size ?? '')} onChange={(e) => set('size', e.target.value)} /></Field>
+        <Field label="Seconds per cycle"><input type="number" min="0.2" max="5" step="0.1" className={inputCls} value={String(st.speed ?? '')} onChange={(e) => set('speed', e.target.value)} /></Field>
+      </div>
+      <style>{previewCss192}</style>
+      <div className="flex min-h-[64px] items-center" aria-hidden="true">
+        {style192 === 'dots' || style192 === 'bars'
+          ? <div className="zp-loader192"><span /><span /><span />{style192 === 'bars' ? <span /> : null}</div>
+          : <div className="zp-loader192" />}
+      </div>
+      <Output label="CSS + HTML — paste both" text={code192} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={code192} label="Copy CSS + HTML" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(LOADER_EX192)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Add role="status" and a visually hidden "Loading" label where you use it, so screen readers announce the wait. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const LATEFEE_EX192 = { amount: 2500, daysLate: 45, graceDays: 10, ratePerMonth: 1.5, flatFee: 25 };
+function LateFeeTool192() {
+  const [st, setSt] = useLocal120('zp-late-fee-192', LATEFEE_EX192);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const n192 = (k: string) => Math.max(0, Number(st[k]) || 0);
+  const money192 = (n: number) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const billable192 = Math.max(0, n192('daysLate') - n192('graceDays'));
+  const months192 = billable192 / 30;
+  const interest192 = n192('amount') * (n192('ratePerMonth') / 100) * months192;
+  const flat192 = billable192 > 0 ? n192('flatFee') : 0;
+  const fee192 = flat192 + interest192;
+  const total192 = n192('amount') + fee192;
+  const perDay192 = n192('amount') * (n192('ratePerMonth') / 100) / 30;
+  const report192 = [
+    'Late fee on ' + money192(n192('amount')),
+    n192('daysLate') + ' days late, ' + n192('graceDays') + ' grace days, ' + billable192 + ' billable days (' + months192.toFixed(2) + ' months)',
+    'Flat fee ' + money192(flat192) + ' + interest at ' + n192('ratePerMonth') + '%/month ' + money192(interest192) + ' = ' + money192(fee192) + ' late fee',
+    'Total due ' + money192(total192) + ' — growing by ' + money192(perDay192) + ' per extra day',
+  ].join('\n');
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">What a late invoice actually owes: a flat fee plus monthly interest, counted only after the grace period ends — and what each extra day of waiting adds.</p>
+      <p className="text-sm" role="status"><strong>Late fee ready — {money192(fee192)} fee on {money192(n192('amount'))} after {billable192} billable days, {money192(total192)} due</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Invoice amount ($)"><input type="number" min="0" className={inputCls} value={String(st.amount ?? '')} onChange={(e) => set('amount', e.target.value)} /></Field>
+        <Field label="Days late"><input type="number" min="0" className={inputCls} value={String(st.daysLate ?? '')} onChange={(e) => set('daysLate', e.target.value)} /></Field>
+        <Field label="Grace days (no fee)"><input type="number" min="0" className={inputCls} value={String(st.graceDays ?? '')} onChange={(e) => set('graceDays', e.target.value)} /></Field>
+        <Field label="Interest (% per month)"><input type="number" min="0" step="0.1" className={inputCls} value={String(st.ratePerMonth ?? '')} onChange={(e) => set('ratePerMonth', e.target.value)} /></Field>
+        <Field label="Flat late fee ($)"><input type="number" min="0" className={inputCls} value={String(st.flatFee ?? '')} onChange={(e) => set('flatFee', e.target.value)} /></Field>
+      </div>
+      <Output label="Fee breakdown — updates as you type" text={report192} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={report192} label="Copy breakdown" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(LATEFEE_EX192)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Simple interest on the original amount, 30-day months, flat fee only once the grace period passes. Check your contract and local caps before charging it. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const RECIPE_EX192 = {
+  fromServings: 4, toServings: 6,
+  ingredients: '2 cups flour\n1/2 tsp salt\n1 1/2 tbsp sugar\n3 eggs\n200 g butter\n1/4 cup milk\npinch of nutmeg',
+};
+function RecipeScalerTool192() {
+  const [st, setSt] = useLocal120('zp-recipe-scaler-192', RECIPE_EX192);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const from192 = Math.max(0.25, Number(st.fromServings) || 1);
+  const to192 = Math.max(0.25, Number(st.toServings) || 1);
+  const factor192 = to192 / from192;
+  const fmtQty192 = (n: number) => {
+    const whole192 = Math.floor(n);
+    const frac192 = n - whole192;
+    const dens192 = [2, 3, 4, 8];
+    for (const d of dens192) {
+      const num192 = Math.round(frac192 * d);
+      if (num192 > 0 && Math.abs(frac192 - num192 / d) < 0.02) {
+        return (whole192 > 0 ? whole192 + ' ' : '') + num192 + '/' + d;
+      }
+    }
+    if (frac192 < 0.02) return String(whole192);
+    return String(Math.round(n * 100) / 100);
+  };
+  const lines192 = String(st.ingredients || '').split('\n');
+  let scaled192 = 0;
+  const out192 = lines192.map((line) => {
+    const m192 = line.match(/^\s*(?:(\d+)\s+)?(\d+)\/(\d+)\s*(.*)$/) || line.match(/^\s*(\d+(?:\.\d+)?)\s*(.*)$/);
+    if (!m192 || !line.trim()) return line;
+    let qty192: number;
+    let rest192: string;
+    if (m192.length === 5) { qty192 = (Number(m192[1]) || 0) + Number(m192[2]) / Number(m192[3]); rest192 = m192[4]; }
+    else { qty192 = Number(m192[1]); rest192 = m192[2]; }
+    if (!isFinite(qty192)) return line;
+    scaled192++;
+    return fmtQty192(qty192 * factor192) + (rest192 ? ' ' + rest192 : '');
+  }).join('\n');
+  const total192 = lines192.filter((l) => l.trim()).length;
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Scale a recipe from the servings it was written for to the servings you need. Quantities at the start of each line — whole numbers, decimals, 1/2, 1 1/2 — are multiplied and written back as kitchen fractions; lines without a quantity pass through untouched.</p>
+      <p className="text-sm" role="status"><strong>Recipe scaled — {from192} servings to {to192}, {Math.round(factor192 * 100) / 100}×, {scaled192} of {total192} lines scaled</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Recipe serves"><input type="number" min="0.25" step="0.25" className={inputCls} value={String(st.fromServings ?? '')} onChange={(e) => set('fromServings', e.target.value)} /></Field>
+        <Field label="You need servings for"><input type="number" min="0.25" step="0.25" className={inputCls} value={String(st.toServings ?? '')} onChange={(e) => set('toServings', e.target.value)} /></Field>
+      </div>
+      <Field label="Ingredients — one per line, quantity first">
+        <textarea className="input-field text-sm" rows={8} value={String(st.ingredients || '')} onChange={(e) => set('ingredients', e.target.value)} />
+      </Field>
+      <Output label="Scaled ingredients" text={out192} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={out192} label="Copy scaled recipe" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(RECIPE_EX192)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Seasoning, leavening and pan size do not always scale linearly — taste as you go. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -50276,6 +50599,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'random-token-generator': return <RandomTokenTool191 />;
     case 'social-post-formatter': return <SocialPostFormatterTool191 />;
     case 'readability-improver': return <ReadabilityImproverTool191 />;
+    case 'bingo-card-generator': return <BingoCardTool192 />;
+    case 'clip-path-generator': return <ClipPathTool192 />;
+    case 'css-grid-generator': return <CssGridTool192 />;
+    case 'css-loader-generator': return <CssLoaderTool192 />;
+    case 'late-fee-calculator': return <LateFeeTool192 />;
+    case 'recipe-scaler': return <RecipeScalerTool192 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
