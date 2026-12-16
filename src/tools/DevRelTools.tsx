@@ -47454,6 +47454,474 @@ function TextToDocxTool185() {
   );
 }
 
+
+/* ============================================================
+   Batch 186 — devykit/utils.sbs/oddsockit pack (watchdog
+   resume). Dedupe by function against our 1370 tools AND the
+   slug-alias map: the oddsockit pdf-* set is already covered
+   (pdf-booklet/pdf-n-up inside multiple-pages-per-sheet incl.
+   booklet mode, pdf-interleave = alternate-mix-pdf, pdf-margins
+   inside crop-resize-pdf, pdf-fonts/pdf-attachments/
+   pdf-structure/pdf-version/pdf-word-counter inside
+   pdf-size-analyzer's full analysis, pdf-presentation aliased
+   to organize-pages, pdf-add-date inside headers-footers) —
+   all skipped, not duplicated. Six PARTIAL gaps, building
+   only the missing part: compress-image-to-size (custom KB
+   target; only 50/100/200 KB presets existed),
+   image-grid-splitter (any rows × cols; Instagram splitter is
+   fixed 3×3), code-playground (combined HTML+CSS+JS panes;
+   separate playgrounds existed), pdf-form-fields (inspect +
+   export field definitions; fill-pdf-form only fills),
+   string-escape (multi-language escape/unescape in one tool),
+   salary-converter (hourly/daily/weekly/monthly/annual
+   conversion). All on-device with a sample.
+   ============================================================ */
+
+function CompressImageToSizeTool186() {
+  const [name, setName] = useState('sample.jpg');
+  const [targetKb, setTargetKb] = useState(100);
+  const [info, setInfo] = useState<{ origKb: number; outKb: number; quality: number; w: number; h: number; url: string } | null>(null);
+  const [error, setError] = useState('');
+  const imgRef = useRef<HTMLImageElement | null>(null);
+  const origRef = useRef(0);
+  const compress186 = async (target: number) => {
+    const img = imgRef.current;
+    if (!img) return;
+    const targetBytes = Math.max(5, target) * 1024;
+    let scale = 1;
+    let best: { blob: Blob; quality: number; w: number; h: number } | null = null;
+    for (let attempt = 0; attempt < 6 && !best; attempt++) {
+      const w = Math.max(16, Math.round(img.naturalWidth * scale));
+      const h = Math.max(16, Math.round(img.naturalHeight * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      let lo = 0.05;
+      let hi = 0.95;
+      let fit: { blob: Blob; quality: number } | null = null;
+      for (let i = 0; i < 9; i++) {
+        const q = (lo + hi) / 2;
+        const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/jpeg', q));
+        if (!blob) break;
+        if (blob.size <= targetBytes) { fit = { blob, quality: q }; lo = q; } else { hi = q; }
+      }
+      if (fit) best = { blob: fit.blob, quality: fit.quality, w, h };
+      else scale *= 0.7;
+    }
+    if (!best) { setError('That target is too small for this image even after resizing — raise the KB target.'); return; }
+    setInfo({ origKb: Math.max(1, Math.round(origRef.current / 1024)), outKb: Math.max(1, Math.round(best.blob.size / 1024)), quality: Math.round(best.quality * 100), w: best.w, h: best.h, url: URL.createObjectURL(best.blob) });
+    setError('');
+  };
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = 1600; canvas.height = 1000;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        const grad = ctx.createLinearGradient(0, 0, 1600, 1000);
+        grad.addColorStop(0, '#3a95f5'); grad.addColorStop(0.5, '#7c5cff'); grad.addColorStop(1, '#e05299');
+        ctx.fillStyle = grad; ctx.fillRect(0, 0, 1600, 1000);
+        for (let i = 0; i < 900; i++) {
+          ctx.fillStyle = 'hsla(' + ((i * 37) % 360) + ',80%,' + (35 + (i % 40)) + '%,0.55)';
+          ctx.beginPath();
+          ctx.arc((i * 613) % 1600, (i * 389) % 1000, 6 + (i % 46), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 72px sans-serif';
+        ctx.fillText('ZeroPDF sample photo', 80, 520);
+        const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/jpeg', 0.95));
+        if (!blob || !alive) return;
+        origRef.current = blob.size;
+        const img = new Image();
+        img.onload = () => { if (alive) { imgRef.current = img; compress186(100); } };
+        img.src = URL.createObjectURL(blob);
+      } catch { if (alive) setError('The sample image could not be built — upload an image to compress it to size.'); }
+    })();
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const onFile186 = (f: File | null) => {
+    if (!f) return;
+    origRef.current = f.size;
+    const img = new Image();
+    img.onload = () => { imgRef.current = img; setName(f.name); compress186(targetKb); };
+    img.onerror = () => setError('That file could not be read as an image.');
+    img.src = URL.createObjectURL(f);
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Compress an image to an exact size limit — any KB target, not just presets — by searching JPEG quality first and resizing only if quality alone cannot reach it. The image never leaves this device.</p>
+      <p className="text-sm" role="status"><strong>{info ? 'Compressed ready — ' + name + ', ' + info.origKb + ' KB → ' + info.outKb + ' KB (target ' + targetKb + ' KB), quality ' + info.quality + ', ' + info.w + ' × ' + info.h : 'Compressing — loading the sample image'}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Image file">
+          <input type="file" accept="image/*" className={inputCls} onChange={(e) => onFile186(e.target.files && e.target.files[0] ? e.target.files[0] : null)} />
+        </Field>
+        <Field label="Target size (KB)">
+          <input type="number" min={5} max={10240} className={inputCls} value={targetKb} onChange={(e) => { const v = Math.max(5, Math.min(10240, Number(e.target.value) || 5)); setTargetKb(v); compress186(v); }} />
+        </Field>
+      </div>
+      {error ? <p className="text-xs text-[#b3261e] dark:text-[#f2b8b5]">{error}</p> : null}
+      {info ? <img src={info.url} alt="Compressed result preview" className="max-h-[320px] rounded-xl border border-[#e6e7ea] dark:border-[#323238]" /> : null}
+      <div className="flex flex-wrap gap-2">
+        {info ? <a className="btn-primary inline-flex min-h-[44px] items-center" href={info.url} download="compressed.jpg">Download compressed JPG</a> : null}
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Handy for upload limits like “photo under 100 KB”. Output is JPEG on a white background, so transparency is flattened.</p>
+    </div>
+  );
+}
+
+function ImageGridSplitterTool186() {
+  const [name, setName] = useState('sample.png');
+  const [rows, setRows] = useState(2);
+  const [cols, setCols] = useState(3);
+  const [info, setInfo] = useState<{ tiles: number; tileW: number; tileH: number } | null>(null);
+  const [error, setError] = useState('');
+  const imgRef = useRef<HTMLImageElement | null>(null);
+  const measure186 = (r: number, c: number) => {
+    const img = imgRef.current;
+    if (!img) return;
+    setInfo({ tiles: r * c, tileW: Math.floor(img.naturalWidth / c), tileH: Math.floor(img.naturalHeight / r) });
+  };
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = 1200; canvas.height = 800;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        const grad = ctx.createLinearGradient(0, 0, 1200, 800);
+        grad.addColorStop(0, '#f59e0b'); grad.addColorStop(1, '#dc2626');
+        ctx.fillStyle = grad; ctx.fillRect(0, 0, 1200, 800);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 64px sans-serif';
+        ctx.fillText('Split me into tiles', 70, 420);
+        const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/png'));
+        if (!blob || !alive) return;
+        const img = new Image();
+        img.onload = () => { if (alive) { imgRef.current = img; measure186(2, 3); } };
+        img.src = URL.createObjectURL(blob);
+      } catch { if (alive) setError('The sample image could not be built — upload an image to split it.'); }
+    })();
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const onFile186 = (f: File | null) => {
+    if (!f) return;
+    const img = new Image();
+    img.onload = () => { imgRef.current = img; setName(f.name); setError(''); measure186(rows, cols); };
+    img.onerror = () => setError('That file could not be read as an image.');
+    img.src = URL.createObjectURL(f);
+  };
+  const download186 = async () => {
+    const img = imgRef.current;
+    if (!img) return;
+    const JSZip = (await import('jszip')).default;
+    const zip = new JSZip();
+    const tileW = Math.floor(img.naturalWidth / cols);
+    const tileH = Math.floor(img.naturalHeight / rows);
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const canvas = document.createElement('canvas');
+        canvas.width = tileW; canvas.height = tileH;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) continue;
+        ctx.drawImage(img, c * tileW, r * tileH, tileW, tileH, 0, 0, tileW, tileH);
+        const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/png'));
+        if (blob) zip.file('tile-r' + (r + 1) + '-c' + (c + 1) + '.png', blob);
+      }
+    }
+    downloadBlob(await zip.generateAsync({ type: 'blob' }), 'grid-tiles.zip');
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Split an image into a grid of equal tiles — any rows × columns — downloaded as a ZIP of PNGs named by position. The image never leaves this device.</p>
+      <p className="text-sm" role="status"><strong>{info ? 'Grid ready — ' + name + ', ' + rows + ' × ' + cols + ' = ' + info.tiles + ' tiles of ' + info.tileW + ' × ' + info.tileH + ' px' : 'Grid — loading the sample image'}</strong>.</p>
+      <Field label="Image file">
+        <input type="file" accept="image/*" className={inputCls} onChange={(e) => onFile186(e.target.files && e.target.files[0] ? e.target.files[0] : null)} />
+      </Field>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Rows">
+          <input type="number" min={1} max={12} className={inputCls} value={rows} onChange={(e) => { const v = Math.max(1, Math.min(12, Number(e.target.value) || 1)); setRows(v); measure186(v, cols); }} />
+        </Field>
+        <Field label="Columns">
+          <input type="number" min={1} max={12} className={inputCls} value={cols} onChange={(e) => { const v = Math.max(1, Math.min(12, Number(e.target.value) || 1)); setCols(v); measure186(rows, v); }} />
+        </Field>
+      </div>
+      {error ? <p className="text-xs text-[#b3261e] dark:text-[#f2b8b5]">{error}</p> : null}
+      <div className="flex flex-wrap gap-2">
+        {info ? <button type="button" className="btn-primary min-h-[44px]" onClick={download186}>Download tiles ZIP</button> : null}
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Leftover pixels at the right and bottom edges are trimmed so every tile is exactly the same size. For a fixed Instagram 3×3 profile grid, use the Instagram Grid Splitter.</p>
+    </div>
+  );
+}
+
+const PLAYGROUND_EX186 = {
+  html: '<h1>Hello, playground</h1>\n<p>Edit the three panes — the preview updates as you type.</p>\n<button id="btn">Clicked 0 times</button>',
+  css: 'body { font-family: sans-serif; padding: 24px; }\nh1 { color: #3a95f5; }\nbutton { padding: 10px 18px; border-radius: 10px; border: 0; background: #3a95f5; color: #fff; cursor: pointer; }',
+  js: 'let n = 0;\ndocument.getElementById("btn").addEventListener("click", (e) => {\n  n += 1;\n  e.target.textContent = "Clicked " + n + (n === 1 ? " time" : " times");\n});',
+};
+function CodePlaygroundTool186() {
+  const [st, setSt] = useLocal120('zp-code-playground-186', PLAYGROUND_EX186);
+  const set = (k: string, v: string) => setSt({ ...st, [k]: v });
+  const srcDoc = '<!doctype html><html><head><meta charset="utf-8"><style>' + String(st.css || '') + '</style></head><body>' + String(st.html || '') + '<script>' + String(st.js || '') + '<\/script></body></html>';
+  const full = '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<title>Playground</title>\n<style>\n' + String(st.css || '') + '\n</style>\n</head>\n<body>\n' + String(st.html || '') + '\n<script>\n' + String(st.js || '') + '\n<\/script>\n</body>\n</html>\n';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">A combined HTML, CSS and JavaScript playground with a live sandboxed preview — prototype a snippet without creating files or an account. Code runs only in the preview frame on this device.</p>
+      <p className="text-sm" role="status"><strong>Playground ready — HTML {String(st.html || '').length} chars, CSS {String(st.css || '').length} chars, JavaScript {String(st.js || '').length} chars</strong>.</p>
+      <div className="grid gap-3 lg:grid-cols-3">
+        <Field label="HTML">
+          <textarea className="input-field font-mono text-xs" rows={8} value={String(st.html)} onChange={(e) => set('html', e.target.value)} spellCheck={false} />
+        </Field>
+        <Field label="CSS">
+          <textarea className="input-field font-mono text-xs" rows={8} value={String(st.css)} onChange={(e) => set('css', e.target.value)} spellCheck={false} />
+        </Field>
+        <Field label="JavaScript">
+          <textarea className="input-field font-mono text-xs" rows={8} value={String(st.js)} onChange={(e) => set('js', e.target.value)} spellCheck={false} />
+        </Field>
+      </div>
+      <div>
+        <span className="mb-1.5 block text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">Live preview</span>
+        <iframe title="Code playground preview" sandbox="allow-scripts" srcDoc={srcDoc} className="h-[320px] w-full rounded-xl border border-[#e6e7ea] bg-white dark:border-[#323238]" />
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={full} label="Copy single-file HTML" />
+        <DlBtn text={full} filename="playground.html" label="Download .html" type="text/html" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(PLAYGROUND_EX186)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">The preview is sandboxed (scripts only, no access to this page). Saved in this browser only.</p>
+    </div>
+  );
+}
+
+function PdfFormFieldsTool186() {
+  const [name, setName] = useState('sample-form.pdf');
+  const [fields, setFields] = useState<{ name: string; type: string; value: string }[]>([]);
+  const [error, setError] = useState('');
+  const read186 = async (bytes: Uint8Array, label: string) => {
+    const { PDFDocument } = await import('pdf-lib');
+    const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+    const form = doc.getForm();
+    const list = form.getFields().map((f: any) => {
+      let value = '';
+      try {
+        if (f.getText) value = f.getText() || '';
+        else if (f.isChecked) value = f.isChecked() ? 'checked' : 'unchecked';
+        else if (f.getSelected) value = (f.getSelected() || []).join(', ');
+        else if (f.getOptions) value = 'options: ' + f.getOptions().join(', ');
+      } catch { value = ''; }
+      return { name: f.getName(), type: f.constructor.name.replace(/^PDF/, '').replace(/Field$/, ''), value: String(value) };
+    });
+    setName(label);
+    setFields(list);
+    setError('');
+  };
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const { PDFDocument, StandardFonts } = await import('pdf-lib');
+        const doc = await PDFDocument.create();
+        doc.setTitle('ZeroPDF sample form');
+        const helv = await doc.embedFont(StandardFonts.Helvetica);
+        const page = doc.addPage([595, 842]);
+        page.drawText('Sample application form', { x: 56, y: 760, size: 20, font: helv });
+        const form = doc.getForm();
+        const nameField = form.createTextField('applicant.name');
+        nameField.setText('Ada Lovelace');
+        nameField.addToPage(page, { x: 56, y: 700, width: 280, height: 24 });
+        const emailField = form.createTextField('applicant.email');
+        emailField.setText('ada@example.com');
+        emailField.addToPage(page, { x: 56, y: 656, width: 280, height: 24 });
+        const agree = form.createCheckBox('terms.agreed');
+        agree.check();
+        agree.addToPage(page, { x: 56, y: 616, width: 18, height: 18 });
+        const plan = form.createDropdown('plan.choice');
+        plan.addOptions(['Free', 'Pro', 'Team']);
+        plan.select('Pro');
+        plan.addToPage(page, { x: 56, y: 566, width: 180, height: 24 });
+        const bytes = await doc.save();
+        if (alive) await read186(bytes, 'sample-form.pdf');
+      } catch { if (alive) setError('The sample form could not be built — upload a PDF form to inspect its fields.'); }
+    })();
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const onFile186 = async (f: File | null) => {
+    if (!f) return;
+    try { await read186(new Uint8Array(await f.arrayBuffer()), f.name); }
+    catch { setError('That file could not be read as a PDF — it may be damaged or password-protected.'); }
+  };
+  const report = fields.length
+    ? fields.map((f) => f.name + ' — ' + f.type + (f.value ? ' = ' + f.value : '')).join('\n')
+    : 'No AcroForm fields found in ' + name + ' (flat or scanned PDFs have none).';
+  const json = JSON.stringify({ file: name, fields }, null, 2);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Inspect a PDF form’s fields — every field name, type and current value — and export the definitions as JSON for developers and QA. To fill a form instead, use Fill PDF Form. The file never leaves this device.</p>
+      <p className="text-sm" role="status"><strong>Form fields ready — {name}, {fields.length} {fields.length === 1 ? 'field' : 'fields'}</strong>.</p>
+      <Field label="PDF form file">
+        <input type="file" accept="application/pdf,.pdf" className={inputCls} onChange={(e) => onFile186(e.target.files && e.target.files[0] ? e.target.files[0] : null)} />
+      </Field>
+      {error ? <p className="text-xs text-[#b3261e] dark:text-[#f2b8b5]">{error}</p> : null}
+      <Output label="Fields" text={report} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={json} label="Copy JSON" />
+        <DlBtn text={json + '\n'} filename="pdf-form-fields.json" label="Download .json" type="application/json" />
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Field names are the exact keys a form-filling script or API needs, including dotted group names like applicant.name.</p>
+    </div>
+  );
+}
+
+const ESCAPE_EX186 = { text: 'It\'s a "test" — 100% & <ready>\nLine two\twith a tab', lang: 'javascript', mode: 'escape' };
+function StringEscapeTool186() {
+  const [st, setSt] = useLocal120('zp-string-escape-186', ESCAPE_EX186);
+  const set = (k: string, v: string) => setSt({ ...st, [k]: v });
+  const text = String(st.text || '');
+  const lang = String(st.lang || 'javascript');
+  const mode = String(st.mode || 'escape');
+  const escape186 = (s: string) => {
+    switch (lang) {
+      case 'json': return JSON.stringify(s).slice(1, -1);
+      case 'sql': return s.replace(/'/g, "''").replace(/\\/g, '\\\\');
+      case 'html': return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      case 'url': return encodeURIComponent(s);
+      case 'regex': return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      case 'shell': return "'" + s.replace(/'/g, "'\\''") + "'";
+      default: return s.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '\\"').replace(/\n/g, '\\n').replace(/\r/g, '\\r').replace(/\t/g, '\\t');
+    }
+  };
+  const unescape186 = (s: string) => {
+    switch (lang) {
+      case 'json':
+      case 'javascript':
+        try { return JSON.parse('"' + s.replace(/\\'/g, "'") + '"'); } catch { return s; }
+      case 'sql': return s.replace(/''/g, "'").replace(/\\\\/g, '\\');
+      case 'html': {
+        const el = document.createElement('textarea');
+        el.innerHTML = s;
+        return el.value;
+      }
+      case 'url': try { return decodeURIComponent(s); } catch { return s; }
+      case 'regex': return s.replace(/\\([.*+?^${}()|[\]\\])/g, '$1');
+      case 'shell': return s.replace(/^'|'$/g, '').replace(/'\\''/g, "'");
+      default: return s;
+    }
+  };
+  const out = mode === 'escape' ? escape186(text) : unescape186(text);
+  const langLabel = { javascript: 'JavaScript', json: 'JSON', sql: 'SQL', html: 'HTML', url: 'URL', regex: 'Regex', shell: 'Shell' }[lang] || lang;
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Escape or unescape a string for JavaScript, JSON, SQL, HTML, URL, regex or shell — one tool instead of seven. Everything runs on this device.</p>
+      <p className="text-sm" role="status"><strong>String {mode === 'escape' ? 'escaped' : 'unescaped'} — {langLabel}, {text.length} → {out.length} characters</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Language">
+          <select className={inputCls} value={lang} onChange={(e) => set('lang', e.target.value)}>
+            <option value="javascript">JavaScript string</option>
+            <option value="json">JSON string</option>
+            <option value="sql">SQL string literal</option>
+            <option value="html">HTML entities</option>
+            <option value="url">URL component</option>
+            <option value="regex">Regex literal</option>
+            <option value="shell">Shell single-quoted</option>
+          </select>
+        </Field>
+        <Field label="Direction">
+          <select className={inputCls} value={mode} onChange={(e) => set('mode', e.target.value)}>
+            <option value="escape">Escape</option>
+            <option value="unescape">Unescape</option>
+          </select>
+        </Field>
+      </div>
+      <Field label="Input">
+        <textarea className="input-field font-mono text-xs" rows={4} value={text} onChange={(e) => set('text', e.target.value)} spellCheck={false} />
+      </Field>
+      <Output label="Output" text={out} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={out} label="Copy output" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ ...st, text: out, mode: mode === 'escape' ? 'unescape' : 'escape' })}>Swap direction with output</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(ESCAPE_EX186)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Escaping is not sanitising — for SQL, prefer parameterised queries; this is for literals you must inline. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const SALARY_EX186 = { amount: 600000, period: 'annual', hoursPerWeek: 40, daysPerWeek: 5, weeksPerYear: 52 };
+function SalaryConverterTool186() {
+  const [st, setSt] = useLocal120('zp-salary-converter-186', SALARY_EX186);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const amount = Number(st.amount) || 0;
+  const period = String(st.period || 'annual');
+  const hoursPerWeek = Math.max(1, Number(st.hoursPerWeek) || 40);
+  const daysPerWeek = Math.max(1, Number(st.daysPerWeek) || 5);
+  const weeksPerYear = Math.max(1, Number(st.weeksPerYear) || 52);
+  const perYear: Record<string, number> = {
+    hourly: hoursPerWeek * weeksPerYear,
+    daily: daysPerWeek * weeksPerYear,
+    weekly: weeksPerYear,
+    monthly: 12,
+    annual: 1,
+  };
+  const annual = amount * (perYear[period] || 1);
+  const fmt = (n: number) => n.toLocaleString('en-IN', { maximumFractionDigits: n < 1000 ? 2 : 0 });
+  const rows: [string, number][] = [
+    ['Hourly', annual / (hoursPerWeek * weeksPerYear)],
+    ['Daily', annual / (daysPerWeek * weeksPerYear)],
+    ['Weekly', annual / weeksPerYear],
+    ['Monthly', annual / 12],
+    ['Annual', annual],
+  ];
+  const report = rows.map(([label, v]) => label + ': ' + fmt(v)).join('\n');
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Convert a salary between hourly, daily, weekly, monthly and annual — with your real hours and weeks, not a fixed 2080-hour guess. Gross pay only, before tax.</p>
+      <p className="text-sm" role="status"><strong>Salary converted — {fmt(amount)} {period} = {fmt(annual)} per year, {fmt(annual / 12)} per month, {fmt(annual / (hoursPerWeek * weeksPerYear))} per hour</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Amount">
+          <input type="number" min={0} className={inputCls} value={String(st.amount)} onChange={(e) => set('amount', Number(e.target.value) || 0)} />
+        </Field>
+        <Field label="Paid">
+          <select className={inputCls} value={period} onChange={(e) => set('period', e.target.value)}>
+            <option value="hourly">per hour</option>
+            <option value="daily">per day</option>
+            <option value="weekly">per week</option>
+            <option value="monthly">per month</option>
+            <option value="annual">per year</option>
+          </select>
+        </Field>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Hours per week">
+          <input type="number" min={1} max={80} className={inputCls} value={String(st.hoursPerWeek)} onChange={(e) => set('hoursPerWeek', Number(e.target.value) || 40)} />
+        </Field>
+        <Field label="Days per week">
+          <input type="number" min={1} max={7} className={inputCls} value={String(st.daysPerWeek)} onChange={(e) => set('daysPerWeek', Number(e.target.value) || 5)} />
+        </Field>
+        <Field label="Paid weeks per year">
+          <input type="number" min={1} max={52} className={inputCls} value={String(st.weeksPerYear)} onChange={(e) => set('weeksPerYear', Number(e.target.value) || 52)} />
+        </Field>
+      </div>
+      <Output label="All periods" text={report} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={report} label="Copy conversions" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(SALARY_EX186)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Use paid weeks (52 minus unpaid leave) for contract and hourly comparisons. Saved in this browser only.</p>
+    </div>
+  );
+}
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -47942,6 +48410,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'images-to-video': return <ImagesToVideoTool185 />;
     case 'docx-to-text': return <DocxToTextTool185 />;
     case 'text-to-docx': return <TextToDocxTool185 />;
+    case 'compress-image-to-size': return <CompressImageToSizeTool186 />;
+    case 'image-grid-splitter': return <ImageGridSplitterTool186 />;
+    case 'code-playground': return <CodePlaygroundTool186 />;
+    case 'pdf-form-fields': return <PdfFormFieldsTool186 />;
+    case 'string-escape': return <StringEscapeTool186 />;
+    case 'salary-converter': return <SalaryConverterTool186 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
