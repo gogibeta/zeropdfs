@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1538 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1550 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1538 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1550 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -429,6 +429,18 @@
 - [Concourse Pipeline Generator](https://zeropdf.cv/concourse-pipeline-generator/): Generate a Concourse pipeline.yml with a git resource and a test task in a registry image.
 - [Gitpod Config Generator](https://zeropdf.cv/gitpod-config-generator/): Generate a .gitpod.yml with workspace image, init and start tasks, port and prebuilds.
 - [Devcontainer Generator](https://zeropdf.cv/devcontainer-generator/): Generate a devcontainer.json with image, forwarded port, post-create command and extensions.
+- [Tekton Pipeline Generator](https://zeropdf.cv/tekton-pipeline-generator/): Generate a Tekton Pipeline YAML with a source workspace and a test task in your image.
+- [Argo Workflows Generator](https://zeropdf.cv/argo-workflows-generator/): Generate an Argo Workflows Workflow YAML with a container install and test template.
+- [Skaffold Generator](https://zeropdf.cv/skaffold-generator/): Generate a skaffold.yaml with Docker build, kubectl deploy and port forwarding.
+- [Tiltfile Generator](https://zeropdf.cv/tiltfile-generator/): Generate a Tiltfile with docker_build, k8s_yaml and port forwarding.
+- [Garden Config Generator](https://zeropdf.cv/garden-config-generator/): Generate a garden.yml project with Kubernetes provider and container Deploy action.
+- [DevSpace Generator](https://zeropdf.cv/devspace-generator/): Generate a devspace.yaml with image build, sync, port forwarding and dev terminal.
+- [Flux Kustomization Generator](https://zeropdf.cv/flux-kustomization-generator/): Generate Flux GitRepository and Kustomization YAML with branch, path, namespace and prune.
+- [Argo CD Application Generator](https://zeropdf.cv/argocd-application-generator/): Generate an Argo CD Application YAML with repo, path, namespace and automated sync.
+- [Waypoint HCL Generator](https://zeropdf.cv/waypoint-hcl-generator/): Generate a waypoint.hcl with Docker build, registry image and Kubernetes deploy port.
+- [Earthfile Generator](https://zeropdf.cv/earthfile-generator/): Generate an Earthfile with base image, install, test and build targets.
+- [Dagger Pipeline Generator](https://zeropdf.cv/dagger-pipeline-generator/): Generate a Dagger Python pipeline that runs install and test in a container.
+- [Bazel BUILD Generator](https://zeropdf.cv/bazel-build-generator/): Generate a Bazel BUILD file with a Python binary, library and test targets.
 
 ## Security & Privacy (https://zeropdf.cv/category/security-and-privacy/)
 
