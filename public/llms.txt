@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1514 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1538 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1514 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1538 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -405,6 +405,30 @@
 - [Eleventy Config Generator](https://zeropdf.cv/eleventy-config-generator/): Generate an eleventy.config.js with folders, template formats, passthrough assets and dev server.
 - [Docusaurus Config Generator](https://zeropdf.cv/docusaurus-config-generator/): Generate a docusaurus.config.js with title, baseUrl, GitHub Pages names and the classic preset.
 - [MkDocs Config Generator](https://zeropdf.cv/mkdocs-config-generator/): Generate an mkdocs.yml with Material theme, palette, search plugin and Markdown extensions.
+- [Angular Config Generator](https://zeropdf.cv/angular-config-generator/): Generate an angular.json with application builder, budgets, dev-server targets and optional SSR.
+- [Remix Config Generator](https://zeropdf.cv/remix-config-generator/): Generate a Remix vite.config.ts with the Remix plugin, path aliases, Tailwind and SSR options.
+- [Terraform Config Generator](https://zeropdf.cv/terraform-config-generator/): Generate a Terraform main.tf with provider pins and a starter VM for AWS, Google Cloud or Azure.
+- [Ansible Playbook Generator](https://zeropdf.cv/ansible-playbook-generator/): Generate an Ansible playbook.yml with apt, nginx, Docker and UFW firewall tasks.
+- [Vagrantfile Generator](https://zeropdf.cv/vagrantfile-generator/): Generate a Vagrantfile with base box, port forwarding, VirtualBox resources and provisioning.
+- [Fly.io Config Generator](https://zeropdf.cv/fly-toml-generator/): Generate a fly.toml with HTTP service, health check, auto-stop machines and VM size.
+- [Railway Config Generator](https://zeropdf.cv/railway-config-generator/): Generate a railway.toml with builder, build and start commands, healthcheck and restart policy.
+- [Render YAML Generator](https://zeropdf.cv/render-yaml-generator/): Generate a render.yaml Blueprint web service with runtime, plan, region and health check.
+- [Procfile Generator](https://zeropdf.cv/procfile-generator/): Generate a Heroku-style Procfile with web, worker and release-phase processes.
+- [Helm Chart Generator](https://zeropdf.cv/helm-chart-generator/): Generate a Helm Chart.yaml with version, app version, kube constraint and optional Redis dependency.
+- [Kustomize Generator](https://zeropdf.cv/kustomize-generator/): Generate a kustomization.yaml with namespace, name prefix, image tag, replicas and ConfigMap.
+- [Pulumi Config Generator](https://zeropdf.cv/pulumi-config-generator/): Generate a Pulumi.yaml with project name, language runtime and default cloud region.
+- [CircleCI Config Generator](https://zeropdf.cv/circleci-config-generator/): Generate a CircleCI 2.1 config with Docker executor, dependency cache and test results.
+- [Travis CI Generator](https://zeropdf.cv/travis-ci-generator/): Generate a .travis.yml with language version, cache, install and test commands.
+- [Azure Pipelines Generator](https://zeropdf.cv/azure-pipelines-generator/): Generate an azure-pipelines.yml with Node setup, install, test, build and artifacts.
+- [Bitbucket Pipelines Generator](https://zeropdf.cv/bitbucket-pipelines-generator/): Generate a bitbucket-pipelines.yml with Docker image, cache, test and build steps.
+- [Jenkinsfile Generator](https://zeropdf.cv/jenkinsfile-generator/): Generate a declarative Jenkinsfile with Node tool, install, test and build stages.
+- [Drone CI Generator](https://zeropdf.cv/drone-ci-generator/): Generate a .drone.yml Docker pipeline with branch trigger, cache, install and test steps.
+- [Buildkite Pipeline Generator](https://zeropdf.cv/buildkite-pipeline-generator/): Generate a Buildkite pipeline.yml with Docker plugin step, branch filter and artifacts.
+- [AppVeyor Config Generator](https://zeropdf.cv/appveyor-config-generator/): Generate an appveyor.yml with build image, Node version, cache, install and test scripts.
+- [Woodpecker CI Generator](https://zeropdf.cv/woodpecker-ci-generator/): Generate a .woodpecker.yml with event and branch conditions plus install and test steps.
+- [Concourse Pipeline Generator](https://zeropdf.cv/concourse-pipeline-generator/): Generate a Concourse pipeline.yml with a git resource and a test task in a registry image.
+- [Gitpod Config Generator](https://zeropdf.cv/gitpod-config-generator/): Generate a .gitpod.yml with workspace image, init and start tasks, port and prebuilds.
+- [Devcontainer Generator](https://zeropdf.cv/devcontainer-generator/): Generate a devcontainer.json with image, forwarded port, post-create command and extensions.
 
 ## Security & Privacy (https://zeropdf.cv/category/security-and-privacy/)
 
