@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1376 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1382 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1376 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1382 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -354,6 +354,7 @@
 - [CSV Column Stats](https://zeropdf.cv/csv-column-stats/): Profile each CSV column with filled, empty and unique counts plus min, max, average and sum for numbers.
 - [Code Playground](https://zeropdf.cv/code-playground/): Combined HTML, CSS and JavaScript playground with a live sandboxed preview and single-file export.
 - [String Escape](https://zeropdf.cv/string-escape/): Escape or unescape strings for JavaScript, JSON, SQL, HTML, URL, regex or shell in one tool.
+- [CSV Viewer](https://zeropdf.cv/csv-viewer/): Open a CSV as a searchable, sortable table, filter rows and download just the rows you see.
 
 ## Security & Privacy (https://zeropdf.cv/category/security-and-privacy/)
 
@@ -566,6 +567,7 @@
 - [DOCX to HTML](https://zeropdf.cv/docx-to-html/): Convert a Word .docx to clean semantic HTML with headings, lists and links kept, entirely on your device.
 - [DOCX to Text](https://zeropdf.cv/docx-to-text/): Extract plain text from a Word .docx with paragraphs and line breaks kept, entirely on your device.
 - [Text to DOCX](https://zeropdf.cv/text-to-docx/): Turn plain text into a real Word .docx with headings from # lines, generated on your device.
+- [Bulk Find and Replace](https://zeropdf.cv/bulk-find-and-replace/): Apply many find-and-replace pairs in one pass, with a replacement count for every pair.
 
 ## Business & Collab (https://zeropdf.cv/category/business-and-collab/)
 
@@ -803,6 +805,9 @@
 - [French SIREN / TVA Intracommunautaire / NIR Validator](https://zeropdf.cv/verificateur-siren-tva-nir/): Compute French intra-EU VAT (TVA) from a 9-digit SIREN or validate 15-digit NIR Sécurité Sociale check keys.
 - [India GSTIN Validator & State/PAN Decoder](https://zeropdf.cv/india-gstin-validator-decoder/): Validate 15-character Indian GSTIN numbers locally and decode the state code, PAN, and entity number.
 - [Team Picker](https://zeropdf.cv/team-picker/): Split a roster into balanced teams with a snake-style deal, then reshuffle, copy or download the split.
+- [Beta Invite Code Generator](https://zeropdf.cv/beta-invite-code-generator/): Generate a batch of unique beta invite codes with a prefix, copyable or as a CSV download.
+- [Accessibility Checklist](https://zeropdf.cv/accessibility-checklist/): A practical WCAG checklist by the four principles, with progress and Markdown export.
+- [Business Model Canvas](https://zeropdf.cv/business-model-canvas/): Map a business on the classic nine-block canvas and export it as Markdown.
 
 ## Image & Design (https://zeropdf.cv/category/image-and-design/)
 
@@ -1275,6 +1280,7 @@
 - [Density Converter](https://zeropdf.cv/density-converter/): Convert density between kg/m³, g/cm³, kg/L and pounds per cubic foot.
 - [Subtract Days From Date](https://zeropdf.cv/subtract-days-from-date/): Count backwards from a date by days, weeks, months or years, with a business-days option and milestones.
 - [Salary Converter](https://zeropdf.cv/salary-converter/): Convert salary between hourly, daily, weekly, monthly and annual with your real hours and paid weeks.
+- [Calendar Analyzer](https://zeropdf.cv/calendar-analyzer/): Parse an .ics calendar export to see meeting hours, people-hours, longest meeting and busiest day.
 
 ## CSS & Color Design (https://zeropdf.cv/category/css-and-color-design/)
 
