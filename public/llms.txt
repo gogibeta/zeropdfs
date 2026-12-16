@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1370 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1376 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1370 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1376 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -352,6 +352,8 @@
 - [File to Base64](https://zeropdf.cv/file-to-base64/): Convert any file to Base64 text or a data URI on your device, with 76-character wrapping for email and PEM.
 - [HTML Entity Reference](https://zeropdf.cv/html-entity-reference/): Search HTML entities by name, description or character, with named, decimal and hexadecimal forms.
 - [CSV Column Stats](https://zeropdf.cv/csv-column-stats/): Profile each CSV column with filled, empty and unique counts plus min, max, average and sum for numbers.
+- [Code Playground](https://zeropdf.cv/code-playground/): Combined HTML, CSS and JavaScript playground with a live sandboxed preview and single-file export.
+- [String Escape](https://zeropdf.cv/string-escape/): Escape or unescape strings for JavaScript, JSON, SQL, HTML, URL, regex or shell in one tool.
 
 ## Security & Privacy (https://zeropdf.cv/category/security-and-privacy/)
 
@@ -975,6 +977,8 @@
 - [Instagram Story Mockup](https://zeropdf.cv/instagram-story-mockup/): Place artwork into a phone-sized Instagram story frame with progress bars, handle and reply box, then download a PNG.
 - [Vintage Photo](https://zeropdf.cv/vintage-photo/): Apply an old-film look with fade, grain, vignette and warmth, using decade presets, and download a PNG.
 - [Email QR Code](https://zeropdf.cv/email-qr-code/): Make a QR code that opens a ready-to-send email with address, subject and message pre-filled, as a PNG.
+- [Compress Image to Size](https://zeropdf.cv/compress-image-to-size/): Compress an image to any exact KB target by searching JPEG quality first and resizing only if needed.
+- [Image Grid Splitter](https://zeropdf.cv/image-grid-splitter/): Split an image into any rows by columns grid of equal PNG tiles, downloaded as a ZIP.
 
 ## Audio & Video (https://zeropdf.cv/category/audio-and-video/)
 
@@ -1270,6 +1274,7 @@
 - [Acceleration Converter](https://zeropdf.cv/acceleration-converter/): Convert acceleration between m/s², g-force, ft/s² and mph per second.
 - [Density Converter](https://zeropdf.cv/density-converter/): Convert density between kg/m³, g/cm³, kg/L and pounds per cubic foot.
 - [Subtract Days From Date](https://zeropdf.cv/subtract-days-from-date/): Count backwards from a date by days, weeks, months or years, with a business-days option and milestones.
+- [Salary Converter](https://zeropdf.cv/salary-converter/): Convert salary between hourly, daily, weekly, monthly and annual with your real hours and paid weeks.
 
 ## CSS & Color Design (https://zeropdf.cv/category/css-and-color-design/)
 
@@ -1389,6 +1394,7 @@
 - [Deskew PDF](https://zeropdf.cv/deskew-pdf/): Automatically detect and straighten crooked or tilted scanned PDF pages right in your browser with live alignment preview.
 - [Grayscale PDF](https://zeropdf.cv/grayscale-pdf/): Convert color PDF pages to print-ready grayscale, ink-saver high-contrast, or crisp black-and-white offline with zero uploads.
 - [PDF Page Count](https://zeropdf.cv/pdf-page-count/): Count a PDF's pages and see every page size, rotation, title and author without opening an editor.
+- [PDF Form Fields](https://zeropdf.cv/pdf-form-fields/): Inspect a PDF form's field names, types and values, and export the definitions as JSON.
 
 ## Edit & Annotate (https://zeropdf.cv/category/edit-and-annotate/)
 
