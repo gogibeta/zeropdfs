@@ -1486,3 +1486,7 @@ enps-calculator, bootstrapped-vs-vc-outcome, avatar-maker, remove-empty-rows, ht
 ## Batch 191 (2026-12-16) — brokefounder + utils.sbs gaps: 6 new tools
 
 ad-metrics-calculator, churn-calculator, lorem-sentences-generator, random-token-generator, social-post-formatter, readability-improver — all on-device with built-in samples. PARTIAL gaps only (single-metric ad calculators, SaaS churn tool has no GRR/NRR, lorem-ipsum has no sentence count, readability checker only scores). 1406 tools, sitemap 1553. Production 6b970570, live-verified PASS 6/6. See `muse changes/191st-changes.md`.
+
+## Batch 192 (2026-12-16) — toffeekit gaps: 6 new tools
+
+bingo-card-generator, clip-path-generator, css-grid-generator, css-loader-generator, late-fee-calculator, recipe-scaler — all on-device with built-in samples, text/CSS export. Genuinely missing by function (no bingo maker, no clip-path/grid/loader CSS generators, invoice tools do not compute late fees, no recipe quantity scaler). 1412 tools, sitemap 1559. Production 49599ce9, live-verified PASS 6/6. See `muse changes/192nd-changes.md`.
