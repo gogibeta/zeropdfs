@@ -10078,6 +10078,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "Score a cold email on subject, length, personalization, ask, links and spam-trigger words before sending.",
     "category": "Business & Collab",
     "module": "zp-devrel"
+  },
+  {
+    "slug": "cold-email-sequence-builder",
+    "name": "Cold Email Sequence Builder",
+    "desc": "Build a multi-step cold email sequence with send days, subjects and fill-in personalisation for every step.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "build-in-public-card-maker",
+    "name": "Build in Public Card Maker",
+    "desc": "Turn a milestone metric into a 1200 \u00d7 630 shareable card for X and LinkedIn, downloadable as SVG.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "team-capacity-planner",
+    "name": "Team Capacity Planner",
+    "desc": "Work out real focus-hour capacity from team size, hours and focus percent, against planned work.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "changelog-page-generator",
+    "name": "Changelog Page Generator",
+    "desc": "Turn release entries into a standalone changelog HTML page grouped by version, ready to host anywhere.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "link-preview-simulator",
+    "name": "Link Preview Simulator",
+    "desc": "Preview how a link unfurls on X, LinkedIn, Slack and WhatsApp, with each platform's truncation applied.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "line-tools",
+    "name": "Line Tools",
+    "desc": "Clean a list in one pipeline: trim, remove empties and duplicates, sort, reverse and number lines.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
   }
 ];
 
