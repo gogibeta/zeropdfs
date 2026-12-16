@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1382 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1400 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1382 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1400 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -355,6 +355,8 @@
 - [Code Playground](https://zeropdf.cv/code-playground/): Combined HTML, CSS and JavaScript playground with a live sandboxed preview and single-file export.
 - [String Escape](https://zeropdf.cv/string-escape/): Escape or unescape strings for JavaScript, JSON, SQL, HTML, URL, regex or shell in one tool.
 - [CSV Viewer](https://zeropdf.cv/csv-viewer/): Open a CSV as a searchable, sortable table, filter rows and download just the rows you see.
+- [Changelog Page Generator](https://zeropdf.cv/changelog-page-generator/): Turn release entries into a standalone changelog HTML page grouped by version, ready to host anywhere.
+- [Remove Empty Rows](https://zeropdf.cv/remove-empty-rows/): Remove fully empty rows and columns from a CSV, keeping every row and column that holds even one value.
 
 ## Security & Privacy (https://zeropdf.cv/category/security-and-privacy/)
 
@@ -568,6 +570,9 @@
 - [DOCX to Text](https://zeropdf.cv/docx-to-text/): Extract plain text from a Word .docx with paragraphs and line breaks kept, entirely on your device.
 - [Text to DOCX](https://zeropdf.cv/text-to-docx/): Turn plain text into a real Word .docx with headings from # lines, generated on your device.
 - [Bulk Find and Replace](https://zeropdf.cv/bulk-find-and-replace/): Apply many find-and-replace pairs in one pass, with a replacement count for every pair.
+- [Line Tools](https://zeropdf.cv/line-tools/): Clean a list in one pipeline: trim, remove empties and duplicates, sort, reverse and number lines.
+- [HTML to Text](https://zeropdf.cv/html-to-text/): Convert HTML to readable plain text keeping paragraphs, list dashes and link URLs, with scripts and styles dropped.
+- [Toggle Case Converter](https://zeropdf.cv/toggle-case-converter/): Convert text to alternating toggle case or flip every letter's case, keeping spaces and punctuation in place.
 
 ## Business & Collab (https://zeropdf.cv/category/business-and-collab/)
 
@@ -808,6 +813,17 @@
 - [Beta Invite Code Generator](https://zeropdf.cv/beta-invite-code-generator/): Generate a batch of unique beta invite codes with a prefix, copyable or as a CSV download.
 - [Accessibility Checklist](https://zeropdf.cv/accessibility-checklist/): A practical WCAG checklist by the four principles, with progress and Markdown export.
 - [Business Model Canvas](https://zeropdf.cv/business-model-canvas/): Map a business on the classic nine-block canvas and export it as Markdown.
+- [Ad Budget Planner](https://zeropdf.cv/ad-budget-planner/): Split a monthly ad budget across channels and forecast clicks, conversions and blended cost per acquisition.
+- [A/B Test Plan Template](https://zeropdf.cv/a-b-test-plan-template/): Write a complete experiment plan with hypothesis, guardrail, sample size, run time and decision rule.
+- [Canned Responses Library](https://zeropdf.cv/canned-responses-library/): Keep reusable replies with fill-in variables, pick one, fill the blanks and copy the finished message.
+- [Competitor Comparison Table](https://zeropdf.cv/competitor-comparison-table/): Build a feature-by-feature comparison grid against rivals and export it as a Markdown table.
+- [Cold Email Checker](https://zeropdf.cv/cold-email-checker/): Score a cold email on subject, length, personalization, ask, links and spam-trigger words before sending.
+- [Cold Email Sequence Builder](https://zeropdf.cv/cold-email-sequence-builder/): Build a multi-step cold email sequence with send days, subjects and fill-in personalisation for every step.
+- [Build in Public Card Maker](https://zeropdf.cv/build-in-public-card-maker/): Turn a milestone metric into a 1200 × 630 shareable card for X and LinkedIn, downloadable as SVG.
+- [Team Capacity Planner](https://zeropdf.cv/team-capacity-planner/): Work out real focus-hour capacity from team size, hours and focus percent, against planned work.
+- [Link Preview Simulator](https://zeropdf.cv/link-preview-simulator/): Preview how a link unfurls on X, LinkedIn, Slack and WhatsApp, with each platform's truncation applied.
+- [eNPS Calculator](https://zeropdf.cv/enps-calculator/): Employee Net Promoter Score by team from promoters, passives and detractors, with response rates and CSV export.
+- [Bootstrapped vs VC Outcome](https://zeropdf.cv/bootstrapped-vs-vc-outcome/): Compare founder take-home bootstrapping at 100% against a VC exit at diluted ownership, with the break-even exit.
 
 ## Image & Design (https://zeropdf.cv/category/image-and-design/)
 
@@ -984,6 +1000,7 @@
 - [Email QR Code](https://zeropdf.cv/email-qr-code/): Make a QR code that opens a ready-to-send email with address, subject and message pre-filled, as a PNG.
 - [Compress Image to Size](https://zeropdf.cv/compress-image-to-size/): Compress an image to any exact KB target by searching JPEG quality first and resizing only if needed.
 - [Image Grid Splitter](https://zeropdf.cv/image-grid-splitter/): Split an image into any rows by columns grid of equal PNG tiles, downloaded as a ZIP.
+- [Avatar Maker](https://zeropdf.cv/avatar-maker/): Make a clean initials avatar in circle, rounded or square shape and download it as a sharp SVG at any size.
 
 ## Audio & Video (https://zeropdf.cv/category/audio-and-video/)
 
@@ -1281,6 +1298,7 @@
 - [Subtract Days From Date](https://zeropdf.cv/subtract-days-from-date/): Count backwards from a date by days, weeks, months or years, with a business-days option and milestones.
 - [Salary Converter](https://zeropdf.cv/salary-converter/): Convert salary between hourly, daily, weekly, monthly and annual with your real hours and paid weeks.
 - [Calendar Analyzer](https://zeropdf.cv/calendar-analyzer/): Parse an .ics calendar export to see meeting hours, people-hours, longest meeting and busiest day.
+- [Bank Statement Categorizer](https://zeropdf.cv/bank-statement-categorizer/): Paste statement lines and sort them into income, food, shopping, transport and more, with period totals.
 
 ## CSS & Color Design (https://zeropdf.cv/category/css-and-color-design/)
 
