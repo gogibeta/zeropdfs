@@ -1566,3 +1566,7 @@ angular-config-generator, remix-config-generator, terraform-config-generator, an
 ## Batch 211 (2026-12-16) — competitor gaps: 6 new tools
 
 railway-config-generator, render-yaml-generator, procfile-generator, helm-chart-generator, kustomize-generator, pulumi-config-generator — all on-device with built-in samples, saved in the browser only. Genuinely missing by function (no Railway, Render, Procfile, Helm, Kustomize or Pulumi config generator existed). 1526 tools, sitemap 1673. Production a60b71fa, live-verified PASS 6/6. See `muse changes/211th-changes.md`.
+
+## Batch 212 (2026-12-16) — competitor gaps: 6 new tools
+
+circleci-config-generator, travis-ci-generator, azure-pipelines-generator, bitbucket-pipelines-generator, jenkinsfile-generator, drone-ci-generator — all on-device with built-in samples, saved in the browser only. Genuinely missing by function (no CircleCI, Travis CI, Azure Pipelines, Bitbucket Pipelines, Jenkinsfile or Drone CI config generator existed). 1532 tools, sitemap 1679. Production 75050d04, live-verified PASS 6/6. See `muse changes/212th-changes.md`.
