@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1568 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1580 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1568 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1580 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -459,6 +459,18 @@
 - [HAProxy Config Generator](https://zeropdf.cv/haproxy-config-generator/): Generate an HAProxy config with HTTP frontend, round-robin backend and health checks.
 - [Traefik Config Generator](https://zeropdf.cv/traefik-config-generator/): Generate a Traefik file-provider dynamic config with host routing, TLS and health checks.
 - [Istio VirtualService Generator](https://zeropdf.cv/istio-virtualservice-generator/): Generate an Istio VirtualService YAML routing a host to a service with retries.
+- [Kong Config Generator](https://zeropdf.cv/kong-config-generator/): Generate a Kong declarative YAML routing a host and path to an upstream with rate limiting.
+- [Fluentd Config Generator](https://zeropdf.cv/fluentd-config-generator/): Generate a Fluentd config tailing JSON logs and forwarding tagged records with a file buffer.
+- [Filebeat Config Generator](https://zeropdf.cv/filebeat-config-generator/): Generate a Filebeat YAML harvesting log files into an Elasticsearch service index.
+- [OpenTelemetry Collector Generator](https://zeropdf.cv/opentelemetry-collector-generator/): Generate an OpenTelemetry Collector YAML receiving OTLP traces, metrics and logs.
+- [Tempo Config Generator](https://zeropdf.cv/tempo-config-generator/): Generate a Grafana Tempo YAML receiving OTLP traces with S3 block storage and retention.
+- [Thanos Config Generator](https://zeropdf.cv/thanos-config-generator/): Generate a Thanos S3 object-store YAML with sidecar, store and compactor commands.
+- [Grafana Alloy Config Generator](https://zeropdf.cv/alloy-config-generator/): Generate a Grafana Alloy River config scraping Prometheus targets and remote-writing metrics.
+- [Pyroscope Config Generator](https://zeropdf.cv/pyroscope-config-generator/): Generate a Grafana Pyroscope YAML with S3 storage and retention for continuous profiling.
+- [Jaeger Config Generator](https://zeropdf.cv/jaeger-config-generator/): Generate a Jaeger all-in-one config receiving OTLP traces with Badger storage and retention.
+- [Redis Config Generator](https://zeropdf.cv/redis-config-generator/): Generate a redis.conf with AOF persistence, maxmemory eviction and a requirepass placeholder.
+- [Kafka Config Generator](https://zeropdf.cv/kafka-config-generator/): Generate a Kafka KRaft server.properties with listeners, log retention and replication defaults.
+- [Elasticsearch Config Generator](https://zeropdf.cv/elasticsearch-config-generator/): Generate an elasticsearch.yml single-node config with heap notes, data path and security toggles.
 
 ## Security & Privacy (https://zeropdf.cv/category/security-and-privacy/)
 
