@@ -10666,6 +10666,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "Project your Employees Provident Fund balance with the employee and employer split, EPS pension share and yearly wage hikes.",
     "category": "Calculators & Time",
     "module": "zp-devrel"
+  },
+  {
+    "slug": "dockerfile-generator",
+    "name": "Dockerfile Generator",
+    "desc": "Generate a production Dockerfile for Node, Python, Go or a static site, with a slim base image, non-root user and healthcheck.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "docker-compose-generator",
+    "name": "Docker Compose Generator",
+    "desc": "Generate a docker-compose.yml for your app with Postgres, MySQL or Redis, named volumes, restart policy and a database healthcheck.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "systemd-service-generator",
+    "name": "systemd Service Generator",
+    "desc": "Generate a systemd service unit with restart policy, environment file and sandbox hardening, plus install commands.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "github-actions-generator",
+    "name": "GitHub Actions Generator",
+    "desc": "Generate a GitHub Actions CI workflow for Node, Python or Go with cached setup, install, build and test steps.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "editorconfig-generator",
+    "name": "EditorConfig Generator",
+    "desc": "Generate an .editorconfig with indentation, line endings and whitespace rules, including Markdown and Makefile exceptions.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "tsconfig-generator",
+    "name": "tsconfig Generator",
+    "desc": "Generate a tsconfig.json with strict mode, bundler module resolution, JSON imports and an optional @/ path alias.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
   }
 ];
 
