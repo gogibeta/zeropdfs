@@ -10540,6 +10540,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "A board of colour-coded sticky notes in your browser for quick reminders, copyable as text.",
     "category": "Business & Collab",
     "module": "zp-devrel"
+  },
+  {
+    "slug": "mind-map-maker",
+    "name": "Mind Map Maker",
+    "desc": "Turn an indented outline into a mind map with branches and sub-branches, exportable as Markdown.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "would-you-rather",
+    "name": "Would You Rather",
+    "desc": "Would-you-rather questions by category with tap-to-vote percentages, copyable to share.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "sgpa-to-cgpa",
+    "name": "SGPA to CGPA Calculator",
+    "desc": "Convert semester SGPAs to overall CGPA, credit-weighted or simple average, with approximate percentage.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "weighted-gpa-calculator",
+    "name": "Weighted GPA Calculator",
+    "desc": "Weighted GPA with Honors +0.5 and AP/IB +1.0 bonuses, shown next to your unweighted GPA.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "cumulative-gpa-calculator",
+    "name": "Cumulative GPA Calculator",
+    "desc": "Project your cumulative GPA after this term from your current GPA, credits and expected grades.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "json-repair",
+    "name": "JSON Repair",
+    "desc": "Fix broken JSON: trailing commas, single quotes, unquoted keys, comments and Python literals.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
   }
 ];
 
