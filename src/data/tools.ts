@@ -11212,6 +11212,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "Generate a Bazel BUILD file with a Python binary, library and test targets.",
     "category": "Developer & Data",
     "module": "zp-devrel"
+  },
+  {
+    "slug": "packer-template-generator",
+    "name": "Packer Template Generator",
+    "desc": "Generate a Packer HCL template for an Amazon EBS AMI with region, instance type and provisioner.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "nomad-job-generator",
+    "name": "Nomad Job Generator",
+    "desc": "Generate a Nomad job spec running a Docker image as a service with a health check.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "keda-scaledobject-generator",
+    "name": "KEDA ScaledObject Generator",
+    "desc": "Generate a KEDA ScaledObject that autoscales a Deployment on CPU utilisation.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "cert-manager-certificate-generator",
+    "name": "cert-manager Certificate Generator",
+    "desc": "Generate a cert-manager Certificate YAML with DNS name, ClusterIssuer and TLS secret.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "prometheus-config-generator",
+    "name": "Prometheus Config Generator",
+    "desc": "Generate a prometheus.yml scrape config with job, target, interval and metrics path.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "grafana-dashboard-generator",
+    "name": "Grafana Dashboard Generator",
+    "desc": "Generate importable Grafana dashboard JSON with a PromQL time-series panel and up stat.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
   }
 ];
 
