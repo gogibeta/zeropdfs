@@ -134,6 +134,9 @@ function jsonLinesToArray(input: string): string {
   return records.length ? `[\n${records.join(',\n')}\n]` : '[]';
 }
 
+const DUCKDB_JSON_PREVIEW_LIMIT = 200;
+const JSON_SAFE_BIGINT = BigInt(Number.MAX_SAFE_INTEGER);
+
 export default function HandoffDataDevTools({ tool }: { tool: ToolDef }) {
   const s = tool.slug;
   const isLosslessJsonl = s === 'jsonl-to-json' || s === 'jsonl-viewer';
@@ -158,6 +161,7 @@ export default function HandoffDataDevTools({ tool }: { tool: ToolDef }) {
   const [output, setOutput] = useState('');
   const [files, setFiles] = useState<File[]>([]);
   const [sqlQuery, setSqlQuery] = useState('SELECT name FROM sqlite_master WHERE type="table";');
+  const [duckRowCount, setDuckRowCount] = useState<number | null>(null);
   const [keyInfo, setKeyInfo] = useState('Press any key...');
   const [error, setError] = useState('');
   const [copied, setCopied] = useState('');
@@ -209,6 +213,10 @@ export default function HandoffDataDevTools({ tool }: { tool: ToolDef }) {
   if (['sqlite-viewer', 'parquet-viewer', 'parquet-to-csv', 'csv-to-parquet', 'duckdb-sql-playground'].includes(s)) {
     const runSql = async () => {
       setError('');
+      if (s === 'duckdb-sql-playground') {
+        setOutput('');
+        setDuckRowCount(null);
+      }
       try {
         if (s === 'sqlite-viewer') {
           if (!files[0]) throw new Error('Upload a .sqlite or .db file first.');
@@ -251,8 +259,15 @@ export default function HandoffDataDevTools({ tool }: { tool: ToolDef }) {
               await conn.query(`CREATE OR REPLACE TABLE t AS SELECT * FROM read_parquet('data.parquet')`);
             } else throw new Error('Drop a .csv, .json or .parquet file.');
             const res = await conn.query(sqlQuery);
-            const rows = res.toArray().map((r: Record<string, unknown>) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, typeof v === 'bigint' ? Number(v) : v])));
-            setOutput(rows.length ? JSON.stringify(rows.slice(0, 200), null, 2) + (rows.length > 200 ? `\n…(${rows.length - 200} more rows)` : '') : '(Query returned 0 rows)');
+            const rows = res.slice(0, DUCKDB_JSON_PREVIEW_LIMIT).toArray()
+              .map((r: Record<string, unknown>) => Object.fromEntries(Object.entries(r)));
+            const json = JSON.stringify(rows, (_key, value: unknown) => {
+              if (typeof value !== 'bigint') return value;
+              // A bare JSON number outside the safe range rounds in standard JS parsers.
+              return value < -JSON_SAFE_BIGINT || value > JSON_SAFE_BIGINT ? value.toString() : Number(value);
+            }, 2);
+            setOutput(json);
+            setDuckRowCount(res.numRows);
           } finally {
             try { await conn.close(); } catch {}
             try { await db.terminate(); } catch {}
@@ -308,6 +323,13 @@ export default function HandoffDataDevTools({ tool }: { tool: ToolDef }) {
           {output && <button type="button" className="btn-secondary" onClick={() => copy(output)}>{copied || 'Copy'}</button>}
           {error && <span className="text-red-600">{error}</span>}
         </div>
+        {s === 'duckdb-sql-playground' && duckRowCount !== null && (
+          <p className="text-sm">
+            {duckRowCount === 0 ? 'Query returned 0 rows. ' : ''}
+            {duckRowCount > DUCKDB_JSON_PREVIEW_LIMIT && `Showing the first ${DUCKDB_JSON_PREVIEW_LIMIT} of ${duckRowCount} rows. Copy copies this preview only. `}
+            64-bit integers outside ±9,007,199,254,740,991 are shown and copied as exact decimal strings.
+          </p>
+        )}
         {output && <pre className="max-h-80 overflow-auto rounded-xl border p-4 font-mono whitespace-pre-wrap">{output}</pre>}
       </div>
     );
