@@ -1526,3 +1526,7 @@ mind-map-maker, would-you-rather, sgpa-to-cgpa, weighted-gpa-calculator, cumulat
 ## Batch 201 (2026-12-16) — competitor gaps: 6 new tools
 
 social-media-image-sizes, days-until-holidays, weighted-grade-calculator, remove-text-formatting, percentage-to-cgpa, investment-calculator — all on-device with built-in samples, saved in the browser only. Genuinely missing by function (no image-size reference, no holiday countdown calendar, grade-calculator only averages, Markdown/HTML formatting removal absent, percentage→CGPA reverse direction absent, lumpsum/SIP each cover only half of investment projection). 1466 tools, sitemap 1613. Production 9210923f, live-verified PASS 6/6. See `muse changes/201st-changes.md`.
+
+## Batch 202 (2026-12-16) — competitor gaps: 6 new tools
+
+htaccess-generator, nginx-config-generator, license-generator, resignation-letter-generator, rent-receipt-generator, epf-calculator — all on-device with built-in samples, saved in the browser only. Genuinely missing by function (full .htaccess and Nginx server-block builders absent — only redirect/CSP snippets existed; no LICENSE generator, resignation letter, HRA rent receipt, or EPF/EPS projection). 1472 tools, sitemap 1619. Production bfe1b7d3, live-verified PASS 6/6. See `muse changes/202nd-changes.md`.
