@@ -1498,3 +1498,7 @@ bingo-caller, secret-santa-generator, oven-temperature-converter, shoe-size-conv
 ## Batch 194 (2026-12-16) — toffeekit gaps: 6 new tools
 
 rock-paper-scissors, determinant-calculator, sig-fig-calculator, scientific-notation-converter, rounding-calculator, system-of-equations-calculator — all on-device with built-in samples. Genuinely missing by function (no RPS game, planning matrices are not a determinant, no sig-fig counter, no scientific-notation converter, round-sizing is fundraising not number rounding, quadratic solver is not a linear system). 1424 tools, sitemap 1571. Production 827841ba, live-verified PASS 6/6. See `muse changes/194th-changes.md`.
+
+## Batch 195 (2026-12-16) — toffeekit gaps: 6 new tools
+
+apr-calculator, capital-gains-tax-calculator, decimal-to-fraction, derivative-calculator, engagement-rate-calculator, stock-average-calculator — all on-device with built-in samples. Genuinely missing by function (no fee-inclusive APR solver, no capital-gains-by-holding-period tax, fraction-to-decimal is the opposite direction, no derivative tool, no engagement rate, stock options are not average cost). 1430 tools, sitemap 1577. Production 66ef69ab, live-verified PASS 6/6. See `muse changes/195th-changes.md`.
