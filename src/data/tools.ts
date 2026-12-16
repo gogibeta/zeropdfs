@@ -10582,6 +10582,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "Fix broken JSON: trailing commas, single quotes, unquoted keys, comments and Python literals.",
     "category": "Developer & Data",
     "module": "zp-devrel"
+  },
+  {
+    "slug": "social-media-image-sizes",
+    "name": "Social Media Image Sizes",
+    "desc": "Recommended image dimensions for Instagram, Facebook, X, LinkedIn, YouTube, TikTok and Open Graph, filterable and copyable.",
+    "category": "Image & Design",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "days-until-holidays",
+    "name": "Days Until Holidays",
+    "desc": "Countdown to Christmas, Easter, Halloween, Thanksgiving, Valentine's Day and New Year, nearest first, from today.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "weighted-grade-calculator",
+    "name": "Weighted Grade Calculator",
+    "desc": "Final grade from category scores and syllabus weights, with a points breakdown and letter grade.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "remove-text-formatting",
+    "name": "Remove Text Formatting",
+    "desc": "Strip Markdown and HTML formatting to clean plain text, keeping the words and paragraph breaks.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "percentage-to-cgpa",
+    "name": "Percentage to CGPA Calculator",
+    "desc": "Convert percentage back to 10-point CGPA and 4.0 GPA with CBSE and other common formulas.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "investment-calculator",
+    "name": "Investment Calculator",
+    "desc": "Growth of an upfront amount plus monthly investments with monthly compounding and a year-by-year table.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
   }
 ];
 
