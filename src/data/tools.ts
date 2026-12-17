@@ -12051,6 +12051,48 @@ export const TOOLS: ToolDef[] = [
       "desc": "Generate a Komga .env with a config folder and startup library scan.",
       "category": "Developer & Data",
       "module": "zp-devrel"
+  },
+  {
+      "slug": "audiobookshelf-config-generator",
+      "name": "Audiobookshelf Config Generator",
+      "desc": "Generate an Audiobookshelf .env with config and metadata folders.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "photoprism-config-generator",
+      "name": "PhotoPrism Config Generator",
+      "desc": "Generate a PhotoPrism .env with an admin user and originals folder.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "frigate-config-generator",
+      "name": "Frigate Config Generator",
+      "desc": "Generate a Frigate .env with the RTSP password kept out of config.yml.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "coolify-config-generator",
+      "name": "Coolify Config Generator",
+      "desc": "Generate a Coolify .env with PostgreSQL storage and dashboard URL.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "dokploy-config-generator",
+      "name": "Dokploy Config Generator",
+      "desc": "Generate a Dokploy .env with advertised address and database URL.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "memos-config-generator",
+      "name": "Memos Config Generator",
+      "desc": "Generate a Memos .env in production mode with a data folder.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
   }
 ];
 
