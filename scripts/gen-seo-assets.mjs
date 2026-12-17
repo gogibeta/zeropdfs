@@ -3,26 +3,14 @@ import path from 'node:path';
 
 const SITE = 'https://zeropdf.cv';
 const PUB = path.resolve('public');
-const TODAY = new Date().toISOString().slice(0, 10);
 
 const toolsTs = fs.readFileSync(path.resolve('src/data/tools.ts'), 'utf8');
 const match = toolsTs.match(/export const TOOLS: ToolDef\[\] = (\[[\s\S]*?\]);/);
 const tools = JSON.parse(match[1]);
-const toolSlugs = new Set(tools.map((t) => t.slug));
-
-// Alias maps (src/lib/slugAliases.ts): 'alias-slug': 'canonical-slug' pairs.
-// An alias slug is excluded from the sitemap when its canonical target is a
-// real tool — the page still works, but search engines see one URL per
-// function (~916 unique tools, not 929 duplicate URLs).
-const aliasesTs = fs.readFileSync(path.resolve('src/lib/slugAliases.ts'), 'utf8');
-const aliasPairs = [...aliasesTs.matchAll(/'([a-z0-9-]+)':\s*'([a-z0-9-]+)'/g)]
-  .map((m) => [m[1], m[2]]);
-const sitemapExcluded = new Set(
-  aliasPairs.filter(([alias, canon]) => toolSlugs.has(canon) && alias !== canon).map(([alias]) => alias)
-);
 
 // Search synonyms (SEARCH_SYNONYMS in slugAliases.ts): phrases users type
 // that don't appear in a tool's name/description, e.g. "qr code generator".
+const aliasesTs = fs.readFileSync(path.resolve('src/lib/slugAliases.ts'), 'utf8');
 const synonyms = {};
 for (const m of aliasesTs.matchAll(/'([a-z0-9-]+)':\s*\[([^\]]*)\]/g)) {
   const list = [...m[2].matchAll(/'([^']+)'/g)].map((x) => x[1]);
@@ -65,44 +53,7 @@ Sitemap: ${SITE}/sitemap.xml
 `
 );
 
-// 3. sitemap.xml (Home + 13 Category Hubs + 4 Static Pages + 667 Tools = 685 URLs)
-const urls = [
-  { loc: `${SITE}/`, prio: '1.0', freq: 'weekly' },
-  ...['pt-br','pt','hi','es','de','fr','it','nl','ja','ko','zh','pl','sv','tr','ar','ru','id','bn','ur','ta','te','kn','ml','mr','el'].map((l) => ({ loc: `${SITE}/${l}/`, prio: '0.95', freq: 'weekly' })),
-  ...cats.map((c) => ({ loc: `${SITE}/category/${catSlug(c)}/`, prio: '0.9', freq: 'weekly' })),
-  { loc: `${SITE}/tools/`, prio: '0.95', freq: 'weekly' },
-  { loc: `${SITE}/about/`, prio: '0.7', freq: 'monthly' },
-  { loc: `${SITE}/ilovepdf-alternative/`, prio: '0.8', freq: 'monthly' },
-  { loc: `${SITE}/smallpdf-alternative/`, prio: '0.8', freq: 'monthly' },
-  { loc: `${SITE}/adobe-acrobat-alternative/`, prio: '0.8', freq: 'monthly' },
-  { loc: `${SITE}/guides/`, prio: '0.8', freq: 'monthly' },
-  { loc: `${SITE}/guides/fix-validity-unknown-pdf/`, prio: '0.8', freq: 'monthly' },
-  { loc: `${SITE}/guides/digilocker-pdf-signature-verify/`, prio: '0.8', freq: 'monthly' },
-  { loc: `${SITE}/guides/certificate-authorities/`, prio: '0.8', freq: 'monthly' },
-  // Document signature guides (batch 91) — slugs parsed from the data file
-  // that also drives src/pages/guides/[slug].astro, so sitemap and pages
-  // can never drift apart.
-  ...[...fs.readFileSync(path.resolve('src/data/signGuides.ts'), 'utf8').matchAll(/slug: '([a-z0-9-]+)'/g)]
-    .map((m) => ({ loc: `${SITE}/guides/${m[1]}/`, prio: '0.7', freq: 'monthly' })),
-  // Upload-size guides (batch 92) — same data-driven pattern.
-  ...[...fs.readFileSync(path.resolve('src/data/uploadGuides.ts'), 'utf8').matchAll(/slug: '([a-z0-9-]+)'/g)]
-    .map((m) => ({ loc: `${SITE}/guides/upload/${m[1]}/`, prio: '0.7', freq: 'monthly' })),
-  // State e-District guides (batch 93) — same data-driven pattern.
-  ...[...fs.readFileSync(path.resolve('src/data/stateGuides.ts'), 'utf8').matchAll(/slug: '([a-z0-9-]+)'/g)]
-    .map((m) => ({ loc: `${SITE}/guides/state/${m[1]}/`, prio: '0.7', freq: 'monthly' })),
-  // Error-message guides (batch 94) — same data-driven pattern.
-  ...[...fs.readFileSync(path.resolve('src/data/errorGuides.ts'), 'utf8').matchAll(/slug: '([a-z0-9-]+)'/g)]
-    .map((m) => ({ loc: `${SITE}/guides/error/${m[1]}/`, prio: '0.7', freq: 'monthly' })),
-  ...tools.filter((t) => !sitemapExcluded.has(t.slug)).map((t) => ({ loc: `${SITE}/${t.slug}/`, prio: '0.9', freq: 'monthly' })),
-];
-const seenLocs = new Set();
-const uniqueUrls = urls.filter((u) => { if (seenLocs.has(u.loc)) return false; seenLocs.add(u.loc); return true; });
-fs.writeFileSync(
-  path.join(PUB, 'sitemap.xml'),
-  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${uniqueUrls
-    .map((u) => `  <url><loc>${u.loc}</loc><lastmod>${TODAY}</lastmod><changefreq>${u.freq}</changefreq><priority>${u.prio}</priority></url>`)
-    .join('\n')}\n</urlset>\n`
-);
+// 3. The sitemap is finalized from rendered HTML by harden-dist.mjs.
 
 // 4. Detailed llms.txt (llmstxt.org compliant, zero internal tech jargon)
 const llms = [
@@ -220,4 +171,4 @@ self.addEventListener('fetch', (e) => {
 });`
 );
 
-console.log(`Generated search-index.json, sitemap.xml (${uniqueUrls.length} URLs), robots.txt, llms.txt, _headers, sw.js!`);
+console.log(`Generated search-index.json, robots.txt, llms.txt, _headers, sw.js!`);

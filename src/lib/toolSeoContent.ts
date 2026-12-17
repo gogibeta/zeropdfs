@@ -17,6 +17,7 @@ export interface ToolSeoGuide {
   title: string;
   description: string;
   schemaCategory: string;
+  specs?: { engine: string; input: string; offline: string };
   featureList: string[];
   intro: string[];
   sections: ToolSeoSection[];
@@ -982,8 +983,54 @@ function metadataRemoverGuide(): ToolSeoGuide {
   };
 }
 
+function subtitleCaseGuide(): ToolSeoGuide {
+  return {
+    title: 'Subtitle Case Converter for SRT and WebVTT | ZeroPDF',
+    description: 'Paste SRT or WebVTT subtitles, change the letter case, then copy or download the result. Timing lines stay as pasted.',
+    schemaCategory: 'MultimediaApplication',
+    specs: {
+      engine: 'Local subtitle text conversion',
+      input: 'Pasted SRT or WebVTT text',
+      offline: 'Conversion runs on your device after the page loads',
+    },
+    featureList: [
+      'Pasted SRT and WebVTT text',
+      'Sentence, title, upper and lower case',
+      'Copy output or download subtitles',
+    ],
+    intro: [
+      'Use this tool to change the capitalization of pasted subtitles without retiming them. For example, sentence case changes “WELCOME BACK.” to “Welcome back.”',
+    ],
+    sections: [
+      {
+        h2: 'How to change the case of subtitle text',
+        paragraphs: ['Paste the text from an SRT or WebVTT file, including its timing lines. Choose a case style and compare the output with your source.'],
+        steps: [
+          'Paste your captions into Subtitles (SRT or WebVTT).',
+          'Choose sentence case, title case, uppercase, or lowercase.',
+          'Copy the converted text or download it as a subtitle file.',
+        ],
+      },
+      {
+        h2: 'Check the output before replacing your subtitles',
+        paragraphs: [
+          'Numeric SRT cue numbers and lines containing the timestamp arrow are left as pasted. The converter does not check timing or fix invalid subtitle syntax.',
+          'Review stylized WebVTT before publishing. Case conversion can also change written cue IDs, style blocks, comments, or inline tags. Keep the original if you need to restore those details.',
+        ],
+      },
+    ],
+    faqs: [
+      { q: 'Can I change subtitle case without shifting the timing?', a: 'Yes. Standard timestamp lines are left as pasted. This tool does not shift or validate timestamps.' },
+      { q: 'Will styled WebVTT stay identical apart from caption text?', a: 'Not always. Check written cue IDs, comments, style blocks, and inline tags before using the output.' },
+      { q: 'Are my subtitles uploaded?', a: 'No. The text is processed in this browser. The editor can save a draft on this device; use Reset with the example to replace it when finished.' },
+    ],
+    workflowLinks: [],
+  };
+}
+
 export function getToolSeoGuide(tool: ToolDef): ToolSeoGuide {
   if (tool.slug === 'metadata-remover') return metadataRemoverGuide();
+  if (tool.slug === 'subtitle-case-converter') return subtitleCaseGuide();
   const profile = classifyTool(tool);
   const seed = hashSlug(tool.slug);
   const specs = ENGINE_SPECS[tool.module] || ENGINE_SPECS.essential;

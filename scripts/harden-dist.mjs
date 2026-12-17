@@ -8,6 +8,7 @@
  */
 import fs from 'fs';
 import path from 'path';
+import { finalizeSitemap } from './finalize-sitemap.mjs';
 
 const DIST = path.resolve('dist');
 const ASTRO_DIR = path.join(DIST, '_astro');
@@ -87,3 +88,6 @@ if (fs.existsSync(ASTRO_DIR)) {
 }
 
 console.log(`harden-dist: 0 real .map leaks verified across ${allFiles.length} dist files; attached ${honeyCount} zero-cost Honey SourceMap decoys to custom engines.`);
+
+// Keep direct Astro + harden runs and npm run build on the same release gate.
+finalizeSitemap();

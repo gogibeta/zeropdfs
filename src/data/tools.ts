@@ -9537,7 +9537,7 @@ export const TOOLS: ToolDef[] = [
     "slug": "subtitle-case-converter",
     "name": "Subtitle Case Converter",
     "desc": "Convert subtitle cue text to sentence, title, upper or lower case, timestamps untouched.",
-    "category": "Media & Audio",
+    "category": "Audio & Video",
     "module": "zp-devrel"
   },
   {
