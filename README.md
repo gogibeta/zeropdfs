@@ -47,6 +47,10 @@ deployed and live-verified before it counts as done.
 
 ---
 
+## Muse fixes — 2026-12-17 (batch 229: competitor gaps, 6 new tools)
+
+Headlines: **six new config generators** (lighttpd, MinIO, Keycloak, Authelia, Headscale, Mattermost), deduped by function against the existing 1628 tools, all on-device with built-in samples. Proof: build exit 0 (3481 pages, sitemap 1781), harden 0 leaks, bare-name 0; production `8f8cd612`, cloud browser 6/6 PASS. Site now 1634 tools. Next: competitor dedupe-build / feature gaps. Details: `muse changes/229th-changes.md`.
+
 ## Muse fixes — 2026-12-17 (batch 228: competitor gaps, 6 new tools)
 
 Headlines: **six new config generators** (ProFTPD, Pure-FTPd, Exim, Kibana, Logstash, Gitea), deduped by function against the existing 1622 tools, all on-device with built-in samples. Proof: build exit 0 (3469 pages, sitemap 1775), harden 0 leaks, bare-name 0; production `a45e81bc`, cloud browser 6/6 PASS. Site now 1628 tools. Next: competitor dedupe-build / feature gaps. Details: `muse changes/228th-changes.md`.
