@@ -47,6 +47,10 @@ deployed and live-verified before it counts as done.
 
 ---
 
+## Muse fixes — 2026-12-17 (batch 235: competitor gaps, 6 new tools)
+
+Headlines: **six new config generators** (Actual Budget, Syncthing, HedgeDoc, Miniflux, Linkding, Komga), deduped by function against the existing 1664 tools, all on-device with built-in samples. Proof: build exit 0 (3553 pages, sitemap 1817), harden 0 leaks, bare-name 0; production `0085f750`, cloud browser 6/6 PASS. Site now 1670 tools. Next: competitor dedupe-build / feature gaps. Details: `muse changes/235th-changes.md`.
+
 ## Muse fixes — 2026-12-17 (batch 234: competitor gaps, 6 new tools)
 
 Headlines: **six new config generators** (Firefly III, Vikunja, Gotify, ntfy, changedetection.io, File Browser), deduped by function against the existing 1658 tools, all on-device with built-in samples. Proof: build exit 0 (3541 pages, sitemap 1811), harden 0 leaks, bare-name 0; production `bb84821e`, cloud browser 6/6 PASS. Site now 1664 tools. Next: competitor dedupe-build / feature gaps. Details: `muse changes/234th-changes.md`.
