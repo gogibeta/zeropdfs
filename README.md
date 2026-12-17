@@ -47,6 +47,10 @@ deployed and live-verified before it counts as done.
 
 ---
 
+## Muse fixes — 2026-12-17 (batch 225: competitor gaps, 6 new tools)
+
+Headlines: **six new config generators** (systemd timer, Supervisor, rsyslog, Samba, dnsmasq, Unbound), deduped by function against the existing 1604 tools, all on-device with built-in samples. Proof: build exit 0 (3433 pages, sitemap 1757), harden 0 leaks, bare-name 0; production `5e49b1fb`, cloud browser 6/6 PASS (first deploy failed 6/6 — switch cases inserted at the wrong `default:`; fixed and re-verified). Site now 1610 tools. Next: competitor dedupe-build / feature gaps. Details: `muse changes/225th-changes.md`.
+
 ## Muse fixes — 2026-12-17 (batch 224: competitor gaps, 6 new tools)
 
 Headlines: **six new config generators** (SSH client, UFW, iptables, nftables, Chrony, logrotate), deduped by function against the existing 1598 tools, all on-device with built-in samples. Proof: build exit 0 (3421 pages, sitemap 1751), harden 0 leaks, bare-name 0; production `566c75c2`, cloud browser 6/6 PASS. Site now 1604 tools. Next: competitor dedupe-build / feature gaps. Details: `muse changes/224th-changes.md`.
