@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1646 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1664 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1646 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1664 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -537,6 +537,24 @@
 - [Uptime Kuma Config Generator](https://zeropdf.cv/uptime-kuma-config-generator/): Generate an Uptime Kuma .env with a persistent data directory.
 - [Ghost Config Generator](https://zeropdf.cv/ghost-config-generator/): Generate a Ghost config.production.json with MySQL storage and SMTP mail.
 - [BookStack Config Generator](https://zeropdf.cv/bookstack-config-generator/): Generate a BookStack .env with MySQL storage and a public app URL.
+- [Wiki.js Config Generator](https://zeropdf.cv/wikijs-config-generator/): Generate a Wiki.js config.yml with PostgreSQL storage and a data path.
+- [Outline Config Generator](https://zeropdf.cv/outline-config-generator/): Generate an Outline .env with PostgreSQL, Redis and local file storage.
+- [n8n Config Generator](https://zeropdf.cv/n8n-config-generator/): Generate an n8n .env with PostgreSQL storage, webhook URL and time zone.
+- [Directus Config Generator](https://zeropdf.cv/directus-config-generator/): Generate a Directus .env with PostgreSQL storage and local file storage.
+- [Umami Config Generator](https://zeropdf.cv/umami-config-generator/): Generate an Umami .env with PostgreSQL storage and telemetry off.
+- [FreshRSS Config Generator](https://zeropdf.cv/freshrss-config-generator/): Generate a FreshRSS Docker .env with feed refresh cron and an admin user.
+- [Wallabag Config Generator](https://zeropdf.cv/wallabag-config-generator/): Generate a Wallabag .env with PostgreSQL storage and registration closed.
+- [Linkwarden Config Generator](https://zeropdf.cv/linkwarden-config-generator/): Generate a Linkwarden .env with PostgreSQL storage and sign-ups closed.
+- [Mealie Config Generator](https://zeropdf.cv/mealie-config-generator/): Generate a Mealie .env with PostgreSQL storage and sign-ups closed.
+- [Grocy Config Generator](https://zeropdf.cv/grocy-config-generator/): Generate a Grocy .env with production mode, culture and currency.
+- [Calibre-Web Config Generator](https://zeropdf.cv/calibre-web-config-generator/): Generate a Calibre-Web .env with a books path and time zone.
+- [Navidrome Config Generator](https://zeropdf.cv/navidrome-config-generator/): Generate a Navidrome .env with music and data folders and hourly scans.
+- [Firefly III Config Generator](https://zeropdf.cv/firefly-iii-config-generator/): Generate a Firefly III .env with PostgreSQL storage and a public app URL.
+- [Vikunja Config Generator](https://zeropdf.cv/vikunja-config-generator/): Generate a Vikunja .env with PostgreSQL storage and registration closed.
+- [Gotify Config Generator](https://zeropdf.cv/gotify-config-generator/): Generate a Gotify .env with SQLite storage and an admin user.
+- [ntfy Config Generator](https://zeropdf.cv/ntfy-config-generator/): Generate an ntfy .env with a message cache and deny-all default access.
+- [changedetection.io Config Generator](https://zeropdf.cv/changedetection-config-generator/): Generate a changedetection.io .env with a data folder and time zone.
+- [File Browser Config Generator](https://zeropdf.cv/filebrowser-config-generator/): Generate a File Browser .env with a root folder and database path.
 
 ## Security & Privacy (https://zeropdf.cv/category/security-and-privacy/)
 
