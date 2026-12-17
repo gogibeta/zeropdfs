@@ -11757,6 +11757,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "Generate a Gitea app.ini with registration off, sign-in required and SQLite storage.",
     "category": "Developer & Data",
     "module": "zp-devrel"
+  },
+  {
+    "slug": "lighttpd-config-generator",
+    "name": "Lighttpd Config Generator",
+    "desc": "Generate a lighttpd.conf for a static site with access logging and a connection cap.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "minio-config-generator",
+    "name": "MinIO Config Generator",
+    "desc": "Generate a MinIO environment file with placeholder root credentials and separate API and console ports.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "keycloak-config-generator",
+    "name": "Keycloak Config Generator",
+    "desc": "Generate a Keycloak keycloak.conf backed by PostgreSQL behind a TLS reverse proxy.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "authelia-config-generator",
+    "name": "Authelia Config Generator",
+    "desc": "Generate an Authelia configuration.yml with deny-by-default access control and placeholder secrets.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "headscale-config-generator",
+    "name": "Headscale Config Generator",
+    "desc": "Generate a Headscale config.yaml for a self-hosted Tailscale control server with MagicDNS.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "mattermost-config-generator",
+    "name": "Mattermost Config Generator",
+    "desc": "Generate a Mattermost config.json with PostgreSQL storage and a closed server.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
   }
 ];
 
