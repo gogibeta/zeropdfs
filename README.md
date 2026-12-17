@@ -47,6 +47,10 @@ deployed and live-verified before it counts as done.
 
 ---
 
+## Muse fixes — 2026-12-17 (batch 238: competitor gaps, 6 new tools)
+
+Headlines: **six new config generators** (Supabase, PocketBase, Metabase, SearXNG, Mastodon, NocoDB), deduped by function against the existing 1682 tools, all on-device with built-in samples. Proof: build exit 0 (3589 pages, sitemap 1835), harden 0 leaks, bare-name 0; production `2e89c6cd`, cloud browser 6/6 PASS. Site now 1688 tools. Next: competitor dedupe-build / feature gaps. Details: `muse changes/238th-changes.md`.
+
 ## Muse fixes — 2026-12-17 (batch 237: competitor gaps, 6 new tools)
 
 Headlines: **six new config generators** (Portainer, Pi-hole, wg-easy, Stirling PDF, Plane, Appwrite), deduped by function against the existing 1676 tools, all on-device with built-in samples. Proof: build exit 0 (3577 pages, sitemap 1829), harden 0 leaks, bare-name 0; production `d20c8e69`, cloud browser 6/6 PASS. Site now 1682 tools. Next: competitor dedupe-build / feature gaps. Details: `muse changes/237th-changes.md`.
