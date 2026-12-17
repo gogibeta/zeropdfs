@@ -11589,6 +11589,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "Generate a logrotate stanza with frequency, rotation count, size trigger and compression.",
     "category": "Developer & Data",
     "module": "zp-devrel"
+  },
+  {
+    "slug": "systemd-timer-generator",
+    "name": "systemd Timer Generator",
+    "desc": "Generate a systemd .timer unit with calendar schedule, randomized delay and persistence.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "supervisor-config-generator",
+    "name": "Supervisor Config Generator",
+    "desc": "Generate a Supervisor program config with command, user, process count and log files.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "rsyslog-config-generator",
+    "name": "rsyslog Config Generator",
+    "desc": "Generate an rsyslog forwarding rule with facility filter, remote host and disk-assisted queue.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "samba-config-generator",
+    "name": "Samba Config Generator",
+    "desc": "Generate a Samba smb.conf share with group write access and trusted-network restriction.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "dnsmasq-config-generator",
+    "name": "dnsmasq Config Generator",
+    "desc": "Generate a dnsmasq.conf with local domain, DHCP pool, gateway and upstream DNS.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "unbound-config-generator",
+    "name": "Unbound Config Generator",
+    "desc": "Generate an Unbound unbound.conf recursive resolver with access control and a local zone.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
   }
 ];
 
