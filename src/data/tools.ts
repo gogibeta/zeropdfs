@@ -11883,6 +11883,48 @@ export const TOOLS: ToolDef[] = [
       "desc": "Generate a BookStack .env with MySQL storage and a public app URL.",
       "category": "Developer & Data",
       "module": "zp-devrel"
+  },
+  {
+      "slug": "wikijs-config-generator",
+      "name": "Wiki.js Config Generator",
+      "desc": "Generate a Wiki.js config.yml with PostgreSQL storage and a data path.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "outline-config-generator",
+      "name": "Outline Config Generator",
+      "desc": "Generate an Outline .env with PostgreSQL, Redis and local file storage.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "n8n-config-generator",
+      "name": "n8n Config Generator",
+      "desc": "Generate an n8n .env with PostgreSQL storage, webhook URL and time zone.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "directus-config-generator",
+      "name": "Directus Config Generator",
+      "desc": "Generate a Directus .env with PostgreSQL storage and local file storage.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "umami-config-generator",
+      "name": "Umami Config Generator",
+      "desc": "Generate an Umami .env with PostgreSQL storage and telemetry off.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "freshrss-config-generator",
+      "name": "FreshRSS Config Generator",
+      "desc": "Generate a FreshRSS Docker .env with feed refresh cron and an admin user.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
   }
 ];
 
