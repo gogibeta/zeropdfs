@@ -11673,6 +11673,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "Generate a sysctl.d tuning file with swappiness, backlog, file limits and TCP timeouts.",
     "category": "Developer & Data",
     "module": "zp-devrel"
+  },
+  {
+    "slug": "mosquitto-config-generator",
+    "name": "Mosquitto Config Generator",
+    "desc": "Generate a Mosquitto MQTT mosquitto.conf with anonymous access off, password file and persistence.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "zabbix-agent-config-generator",
+    "name": "Zabbix Agent Config Generator",
+    "desc": "Generate a Zabbix agent zabbix_agentd.conf with passive and active checks to your server.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "snmpd-config-generator",
+    "name": "snmpd Config Generator",
+    "desc": "Generate a Net-SNMP snmpd.conf with read-only community restricted to the monitoring network.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "collectd-config-generator",
+    "name": "collectd Config Generator",
+    "desc": "Generate a collectd.conf with CPU, memory, disk and network plugins to a collectd server.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "keepalived-config-generator",
+    "name": "Keepalived Config Generator",
+    "desc": "Generate a Keepalived VRRP keepalived.conf for a floating virtual IP between two nodes.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "strongswan-config-generator",
+    "name": "strongSwan Config Generator",
+    "desc": "Generate a strongSwan swanctl.conf IKEv2 VPN with EAP clients and an address pool.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
   }
 ];
 
