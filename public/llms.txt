@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1586 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1598 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1586 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1598 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -477,6 +477,18 @@
 - [RabbitMQ Config Generator](https://zeropdf.cv/rabbitmq-config-generator/): Generate a rabbitmq.conf with AMQP and management ports, memory watermark and disk limits.
 - [NATS Config Generator](https://zeropdf.cv/nats-config-generator/): Generate a nats-server.conf with client and monitoring ports and JetStream storage.
 - [etcd Config Generator](https://zeropdf.cv/etcd-config-generator/): Generate an etcd config YAML with client and peer URLs, data directory and compaction retention.
+- [Cassandra Config Generator](https://zeropdf.cv/cassandra-config-generator/): Generate a cassandra.yaml with cluster name, native transport port, seeds and data directories.
+- [ClickHouse Config Generator](https://zeropdf.cv/clickhouse-config-generator/): Generate a ClickHouse config.xml with HTTP and native ports, data path and memory limits.
+- [Memcached Config Generator](https://zeropdf.cv/memcached-config-generator/): Generate a memcached.conf with memory limit, port, max connections and thread count.
+- [Varnish Config Generator](https://zeropdf.cv/varnish-config-generator/): Generate a Varnish VCL with a backend, cache TTL, grace period and health probe.
+- [Squid Config Generator](https://zeropdf.cv/squid-config-generator/): Generate a squid.conf forward-proxy config with port, cache directory and ACLs.
+- [WireGuard Config Generator](https://zeropdf.cv/wireguard-config-generator/): Generate a WireGuard wg0.conf with interface address, listen port and a peer block.
+- [OpenVPN Config Generator](https://zeropdf.cv/openvpn-config-generator/): Generate an OpenVPN server.conf with port, tunnel subnet, DNS push and keepalive.
+- [Postfix Config Generator](https://zeropdf.cv/postfix-config-generator/): Generate a Postfix main.cf with hostname, domain, relay networks and message size limit.
+- [Dovecot Config Generator](https://zeropdf.cv/dovecot-config-generator/): Generate a Dovecot dovecot.conf with IMAP/POP3 protocols, Maildir location and TLS.
+- [BIND9 Config Generator](https://zeropdf.cv/bind9-config-generator/): Generate a BIND9 named.conf.options with forwarders, listen networks and recursion ACL.
+- [ISC DHCP Config Generator](https://zeropdf.cv/isc-dhcp-config-generator/): Generate an ISC dhcpd.conf with subnet, address pool, gateway and DNS servers.
+- [Fail2ban Config Generator](https://zeropdf.cv/fail2ban-config-generator/): Generate a Fail2ban jail.local with ban time, retry limit, find time and ignored IPs.
 
 ## Security & Privacy (https://zeropdf.cv/category/security-and-privacy/)
 
