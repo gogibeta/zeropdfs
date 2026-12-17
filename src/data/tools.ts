@@ -11505,6 +11505,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "Generate a WireGuard wg0.conf with interface address, listen port and a peer block.",
     "category": "Developer & Data",
     "module": "zp-devrel"
+  },
+  {
+    "slug": "openvpn-config-generator",
+    "name": "OpenVPN Config Generator",
+    "desc": "Generate an OpenVPN server.conf with port, tunnel subnet, DNS push and keepalive.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "postfix-config-generator",
+    "name": "Postfix Config Generator",
+    "desc": "Generate a Postfix main.cf with hostname, domain, relay networks and message size limit.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "dovecot-config-generator",
+    "name": "Dovecot Config Generator",
+    "desc": "Generate a Dovecot dovecot.conf with IMAP/POP3 protocols, Maildir location and TLS.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "bind9-config-generator",
+    "name": "BIND9 Config Generator",
+    "desc": "Generate a BIND9 named.conf.options with forwarders, listen networks and recursion ACL.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "isc-dhcp-config-generator",
+    "name": "ISC DHCP Config Generator",
+    "desc": "Generate an ISC dhcpd.conf with subnet, address pool, gateway and DNS servers.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "fail2ban-config-generator",
+    "name": "Fail2ban Config Generator",
+    "desc": "Generate a Fail2ban jail.local with ban time, retry limit, find time and ignored IPs.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
   }
 ];
 
