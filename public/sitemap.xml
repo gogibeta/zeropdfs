@@ -1763,4 +1763,16 @@
   <url><loc>https://zeropdf.cv/openldap-config-generator/</loc><lastmod>2026-12-17</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://zeropdf.cv/kea-dhcp-config-generator/</loc><lastmod>2026-12-17</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://zeropdf.cv/sysctl-config-generator/</loc><lastmod>2026-12-17</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://zeropdf.cv/mosquitto-config-generator/</loc><lastmod>2026-12-17</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://zeropdf.cv/zabbix-agent-config-generator/</loc><lastmod>2026-12-17</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://zeropdf.cv/snmpd-config-generator/</loc><lastmod>2026-12-17</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://zeropdf.cv/collectd-config-generator/</loc><lastmod>2026-12-17</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://zeropdf.cv/keepalived-config-generator/</loc><lastmod>2026-12-17</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://zeropdf.cv/strongswan-config-generator/</loc><lastmod>2026-12-17</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://zeropdf.cv/proftpd-config-generator/</loc><lastmod>2026-12-17</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://zeropdf.cv/pure-ftpd-config-generator/</loc><lastmod>2026-12-17</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://zeropdf.cv/exim-config-generator/</loc><lastmod>2026-12-17</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://zeropdf.cv/kibana-config-generator/</loc><lastmod>2026-12-17</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://zeropdf.cv/logstash-config-generator/</loc><lastmod>2026-12-17</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://zeropdf.cv/gitea-config-generator/</loc><lastmod>2026-12-17</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
 </urlset>
