@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1676 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1688 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1676 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1688 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -567,6 +567,18 @@
 - [Coolify Config Generator](https://zeropdf.cv/coolify-config-generator/): Generate a Coolify .env with PostgreSQL storage and dashboard URL.
 - [Dokploy Config Generator](https://zeropdf.cv/dokploy-config-generator/): Generate a Dokploy .env with advertised address and database URL.
 - [Memos Config Generator](https://zeropdf.cv/memos-config-generator/): Generate a Memos .env in production mode with a data folder.
+- [Portainer Config Generator](https://zeropdf.cv/portainer-config-generator/): Generate a Portainer .env with a data folder and time zone.
+- [Pi-hole Config Generator](https://zeropdf.cv/pi-hole-config-generator/): Generate a Pi-hole .env with upstream DNS and admin port.
+- [wg-easy Config Generator](https://zeropdf.cv/wg-easy-config-generator/): Generate a wg-easy .env with public host and WireGuard port.
+- [Stirling PDF Config Generator](https://zeropdf.cv/stirling-pdf-config-generator/): Generate a Stirling PDF .env with login security enabled.
+- [Plane Config Generator](https://zeropdf.cv/plane-config-generator/): Generate a Plane .env with PostgreSQL storage and web URL.
+- [Appwrite Config Generator](https://zeropdf.cv/appwrite-config-generator/): Generate an Appwrite .env with domain and MariaDB settings.
+- [Supabase Config Generator](https://zeropdf.cv/supabase-config-generator/): Generate a Supabase .env with Postgres host and public URLs.
+- [PocketBase Config Generator](https://zeropdf.cv/pocketbase-config-generator/): Generate a PocketBase .env with data folder and time zone.
+- [Metabase Config Generator](https://zeropdf.cv/metabase-config-generator/): Generate a Metabase .env with PostgreSQL application storage.
+- [SearXNG Config Generator](https://zeropdf.cv/searxng-config-generator/): Generate a SearXNG .env with instance name and base URL.
+- [Mastodon Config Generator](https://zeropdf.cv/mastodon-config-generator/): Generate a Mastodon .env.production with domain and database.
+- [NocoDB Config Generator](https://zeropdf.cv/nocodb-config-generator/): Generate a NocoDB .env with public URL and database settings.
 
 ## Security & Privacy (https://zeropdf.cv/category/security-and-privacy/)
 
