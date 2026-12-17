@@ -47,6 +47,10 @@ deployed and live-verified before it counts as done.
 
 ---
 
+## Muse fixes — 2026-12-17 (batch 227: competitor gaps, 6 new tools)
+
+Headlines: **six new config generators** (Mosquitto, Zabbix agent, snmpd, collectd, Keepalived, strongSwan), deduped by function against the existing 1616 tools, all on-device with built-in samples. Proof: build exit 0 (3457 pages, sitemap 1769), harden 0 leaks, bare-name 0; production `0d5a7f7b`, cloud browser 6/6 PASS. Site now 1622 tools. Next: competitor dedupe-build / feature gaps. Details: `muse changes/227th-changes.md`.
+
 ## Muse fixes — 2026-12-17 (batch 226: competitor gaps, 6 new tools)
 
 Headlines: **six new config generators** (Telegraf, vsftpd, FreeRADIUS, OpenLDAP, Kea DHCP, sysctl), deduped by function against the existing 1610 tools, all on-device with built-in samples. Proof: build exit 0 (3445 pages, sitemap 1763), harden 0 leaks, bare-name 0; production `bdfa6e2d`, cloud browser 6/6 PASS. Site now 1616 tools. Next: competitor dedupe-build / feature gaps. Details: `muse changes/226th-changes.md`.
