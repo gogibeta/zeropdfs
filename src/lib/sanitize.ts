@@ -87,49 +87,88 @@ export function formatBytes(bytes: number): string {
 export type DownloadReadyDetail = { blob: Blob; filename: string };
 
 let lastDownload: DownloadReadyDetail | null = null;
-const downloadListeners = new Set<(d: DownloadReadyDetail) => void>();
+const downloadListeners = new Set<(d: DownloadReadyDetail | null) => void>();
 
 export function getLastDownload(): DownloadReadyDetail | null {
   return lastDownload;
 }
 
-export function onDownloadReady(cb: (d: DownloadReadyDetail) => void): () => void {
+export function onDownloadChange(cb: (d: DownloadReadyDetail | null) => void): () => void {
   downloadListeners.add(cb);
-  return () => {
-    downloadListeners.delete(cb);
-  };
+  return () => { downloadListeners.delete(cb); };
 }
 
-export function announceDownload(blob: Blob, filename: string): void {
-  lastDownload = { blob, filename };
-  // Confirmation sound (only when the user turned sounds on in /settings).
-  playBlip();
-  try {
-    window.dispatchEvent(new CustomEvent('zeropdf-download-ready', { detail: lastDownload }));
-  } catch {
-    /* non-DOM environment: listeners below still fire */
-  }
+export function onDownloadReady(cb: (d: DownloadReadyDetail) => void): () => void {
+  return onDownloadChange((detail) => { if (detail) cb(detail); });
+}
+
+function notifyDownloadListeners(): void {
   downloadListeners.forEach((cb) => {
     try {
-      cb(lastDownload as DownloadReadyDetail);
+      cb(lastDownload);
     } catch {
       /* one bad listener must not break the download */
     }
   });
 }
 
-export function downloadBlob(blob: Blob, filename: string): void {
+function publishDownload(blob: Blob, filename: string): DownloadReadyDetail {
+  const detail = { blob, filename };
+  lastDownload = detail;
+  // Confirmation sound (only when the user turned sounds on in /settings).
+  playBlip();
+  try {
+    window.dispatchEvent(new CustomEvent('zeropdf-download-ready', { detail }));
+  } catch {
+    /* non-DOM environment: listeners below still fire */
+  }
+  notifyDownloadListeners();
+  return detail;
+}
+
+export function announceDownload(blob: Blob, filename: string): void {
+  publishDownload(blob, filename);
+}
+
+function saveBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = sanitizeFilename(filename);
+  a.download = filename;
   document.body.appendChild(a);
   a.click();
   setTimeout(() => {
     a.remove();
     URL.revokeObjectURL(url);
   }, 1500);
-  announceDownload(blob, sanitizeFilename(filename));
+}
+
+function saveAndPublishDownload(blob: Blob, filename: string): DownloadReadyDetail {
+  const safeName = sanitizeFilename(filename);
+  saveBlob(blob, safeName);
+  return publishDownload(blob, safeName);
+}
+
+export function downloadBlob(blob: Blob, filename: string): void {
+  saveAndPublishDownload(blob, filename);
+}
+
+// The callback can retire this publication only, never a later download.
+export function downloadBlobWithRevocation(blob: Blob, filename: string): () => void {
+  const detail = saveAndPublishDownload(blob, filename);
+  return () => {
+    if (lastDownload !== detail) return;
+    lastDownload = null;
+    notifyDownloadListeners();
+  };
+}
+
+// The global button may still be in the DOM for a turn after a result was
+// retired. Do not download stale bytes or turn a retry into a new publication.
+export function redownloadIfCurrent(detail: DownloadReadyDetail): void {
+  if (lastDownload !== detail) return;
+  saveBlob(detail.blob, sanitizeFilename(detail.filename));
+  playBlip();
 }
 
 export function downloadBytes(bytes: Uint8Array, filename: string, mime = 'application/pdf'): void {

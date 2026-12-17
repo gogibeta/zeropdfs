@@ -6,7 +6,7 @@ import { DropZone } from '../components/Layout';
 import { flattenJson, formatSql, sortJsonKeys } from '../lib/dataDevEngine';
 import { decodeJwt, detectMagicBytes, generateNanoId, generateSecurePassword, md5Hex, shaHex } from '../lib/cryptoEngine';
 import { shannonEntropy } from '../lib/wasmAccel';
-import { downloadBlob, escapeHtml, formatBytes } from '../lib/sanitize';
+import { downloadBlob, downloadBlobWithRevocation, escapeHtml, formatBytes } from '../lib/sanitize';
 import { parseYamlSubset, toYaml } from '../lib/yamlMini';
 import { BIP39_WORDS } from '../lib/bip39Words';
 import {
@@ -70,6 +70,93 @@ const HTTP_STATUS: Array<[number, string]> = [
   [400,'Bad Request'],[401,'Unauthorized'],[403,'Forbidden'],[404,'Not Found'],[405,'Method Not Allowed'],
   [409,'Conflict'],[422,'Unprocessable Entity'],[429,'Too Many Requests'],[500,'Internal Server Error'],[502,'Bad Gateway'],[503,'Service Unavailable'],[504,'Gateway Timeout']
 ];
+
+// Batch Rename helpers: these names are part of both the preview and the ZIP.
+type BatchRenamePattern = { find: string; replace: string; prefix: string; suffix: string };
+
+function splitBatchRenamePath(path: string) {
+  const leafAt = path.lastIndexOf('/') + 1;
+  const folder = path.slice(0, leafAt);
+  const leaf = path.slice(leafAt);
+  const dot = leaf.lastIndexOf('.');
+  return { folder, stem: dot > 0 ? leaf.slice(0, dot) : leaf, ext: dot > 0 ? leaf.slice(dot) : '' };
+}
+
+function planBatchRename(original: readonly string[], { find, replace, prefix, suffix }: BatchRenamePattern) {
+  const requested = original.map((originalName) => {
+    const name = find ? originalName.split(find).join(replace) : originalName;
+    const { folder, stem, ext } = splitBatchRenamePath(name);
+    return prefix + folder + stem + suffix + ext;
+  });
+  // Treat case variants and canonical Unicode variants as shared output
+  // names, even when the ZIP format itself could store both spellings.
+  const key = (path: string) => path.normalize('NFC').toLowerCase().normalize('NFC');
+  const folders = new Set<string>();
+  for (let i = 0; i < requested.length; i++) {
+    const path = requested[i];
+    const parts = path.split('/');
+    if (/[\\\u0000-\u001f\u007f]/.test(path) || parts.some((part) => !part.trim() || part === '.' || part === '..')) {
+      return { names: [] as string[], collisions: 0, invalidIndex: i };
+    }
+    for (let p = 1; p < parts.length; p++) folders.add(key(parts.slice(0, p).join('/')));
+  }
+  // Reserve the whole batch first. A generated report_2.txt must not take
+  // the requested name from a distinct file that appears later in the queue.
+  const reserved = new Set([...requested.map(key), ...folders]);
+  const kept = new Set<string>();
+  const nextSuffix = new Map<string, number>();
+  let collisions = 0;
+  const names = requested.map((path) => {
+    const lookup = key(path);
+    if (!kept.has(lookup) && !folders.has(lookup)) {
+      kept.add(lookup);
+      return path;
+    }
+    const { folder, stem, ext } = splitBatchRenamePath(path);
+    let n = nextSuffix.get(lookup) ?? 2;
+    let unique: string;
+    do {
+      unique = folder + stem + '_' + n++ + ext;
+    } while (reserved.has(key(unique)));
+    reserved.add(key(unique));
+    nextSuffix.set(lookup, n);
+    collisions++;
+    return unique;
+  });
+  return { names, collisions, invalidIndex: -1 };
+}
+
+type BatchRenameDownloadOwner = {
+  inputGeneration: number;
+  exportGeneration: number;
+  retireReady: (() => void) | null;
+};
+
+function retireBatchRenameDownload(owner: BatchRenameDownloadOwner) {
+  const retire = owner.retireReady;
+  owner.retireReady = null;
+  retire?.();
+}
+
+function invalidateBatchRenameInputs(owner: BatchRenameDownloadOwner) {
+  owner.inputGeneration++;
+  retireBatchRenameDownload(owner);
+}
+
+async function buildBatchRenameZip(files: readonly File[], names: readonly string[], isCurrent: () => boolean) {
+  if (!isCurrent()) return null;
+  if (names.length !== files.length) throw new Error('The rename preview no longer matches the selected files.');
+  const zip = new JSZip();
+  for (let i = 0; i < files.length; i++) {
+    const bytes = await files[i].arrayBuffer();
+    if (!isCurrent()) return null;
+    zip.file(names[i], bytes);
+  }
+  // Folder records do not count as user files. Never offer a partial ZIP.
+  const payloads = Object.values(zip.files).filter((entry) => !entry.dir).length;
+  if (payloads !== files.length) throw new Error('The ZIP does not contain every selected file.');
+  return zip.generateAsync({ type: 'blob' });
+}
 
 export default function ZeroDevDataTools({ tool }: { tool: ToolDef }) {
   const s = tool.slug;
@@ -149,6 +236,12 @@ export default function ZeroDevDataTools({ tool }: { tool: ToolDef }) {
   const [renameReplace, setRenameReplace] = useState('');
   const [renamePrefix, setRenamePrefix] = useState('');
   const [renameSuffix, setRenameSuffix] = useState('');
+  const batchRenameOwner = useRef<BatchRenameDownloadOwner>({ inputGeneration: 0, exportGeneration: 0, retireReady: null });
+  useEffect(() => {
+    if (s !== 'batch-rename') return;
+    const owner = batchRenameOwner.current;
+    return () => invalidateBatchRenameInputs(owner);
+  }, [s]);
   // CSV tool options
   const [csvCol, setCsvCol] = useState('');
   const [csvDir, setCsvDir] = useState<'asc' | 'desc'>('asc');
@@ -688,33 +781,57 @@ Online: ${navigator.onLine}`}
     );
   }
 
-  // Batch Rename — pattern controls + preview + ZIP download (was: file analysis only).
+  // Batch Rename — preview and export use the same exact paths.
   if (s === 'batch-rename') {
-    const renamed = files.map((f) => {
-      let name = f.name;
-      if (renameFind) name = name.split(renameFind).join(renameReplace);
-      const dot = name.lastIndexOf('.');
-      const base = dot > 0 ? name.slice(0, dot) : name;
-      const ext = dot > 0 ? name.slice(dot) : '';
-      return `${renamePrefix}${base}${renameSuffix}${ext}`;
+    const owner = batchRenameOwner.current;
+    const inputGeneration = owner.inputGeneration;
+    const onRenameInputsChange = () => {
+      invalidateBatchRenameInputs(owner);
+      setError('');
+    };
+    const planned = planBatchRename(files.map((f) => f.name), {
+      find: renameFind, replace: renameReplace, prefix: renamePrefix, suffix: renameSuffix,
     });
     return (
       <div className="space-y-3 text-xs">
-        <DropZone multiple accept="*/*" files={files} onFiles={setFiles} label="Drop files to rename" />
+        <DropZone multiple accept="*/*" files={files} onFiles={(next) => { onRenameInputsChange(); setFiles(next); }} label="Drop files to rename" />
         <div className="grid gap-2 sm:grid-cols-2">
-          <input value={renameFind} onChange={(e) => setRenameFind(e.currentTarget.value)} placeholder="Find text (empty = keep name)" className="input-field" />
-          <input value={renameReplace} onChange={(e) => setRenameReplace(e.currentTarget.value)} placeholder="Replace with" className="input-field" />
-          <input value={renamePrefix} onChange={(e) => setRenamePrefix(e.currentTarget.value)} placeholder="Prefix (optional)" className="input-field" />
-          <input value={renameSuffix} onChange={(e) => setRenameSuffix(e.currentTarget.value)} placeholder="Suffix (optional)" className="input-field" />
+          <input value={renameFind} onChange={(e) => { onRenameInputsChange(); setRenameFind(e.currentTarget.value); }} placeholder="Find text (empty = keep name)" className="input-field" />
+          <input value={renameReplace} onChange={(e) => { onRenameInputsChange(); setRenameReplace(e.currentTarget.value); }} placeholder="Replace with" className="input-field" />
+          <input value={renamePrefix} onChange={(e) => { onRenameInputsChange(); setRenamePrefix(e.currentTarget.value); }} placeholder="Prefix (optional)" className="input-field" />
+          <input value={renameSuffix} onChange={(e) => { onRenameInputsChange(); setRenameSuffix(e.currentTarget.value); }} placeholder="Suffix (optional)" className="input-field" />
         </div>
         {files.length > 0 && (
           <>
-            <pre className="rounded-xl border p-3 font-mono whitespace-pre-wrap max-h-64 overflow-auto">{files.map((f, i) => `${f.name}  →  ${renamed[i]}`).join('\n')}</pre>
-            <button type="button" className="btn-primary" onClick={async () => {
-              const z = new JSZip();
-              for (let i = 0; i < files.length; i++) z.file(renamed[i], await files[i].arrayBuffer());
-              downloadBlob(await z.generateAsync({ type: 'blob' }), 'renamed-files.zip');
+            {planned.invalidIndex >= 0 ? (
+              <p role="alert">The result for {files[planned.invalidIndex].name} is not a valid file path. Keep a file name and use forward slashes between folders.</p>
+            ) : (
+              <>
+                {planned.collisions > 0 && (
+                  <p role="status">Added a number to {planned.collisions} matching {planned.collisions === 1 ? 'name' : 'names'} to keep every file. The ZIP will use the names shown below.</p>
+                )}
+                <pre className="rounded-xl border p-3 font-mono whitespace-pre-wrap max-h-64 overflow-auto">{files.map((f, i) => f.name + '  →  ' + planned.names[i]).join('\n')}</pre>
+              </>
+            )}
+            <button type="button" disabled={planned.invalidIndex >= 0} className="btn-primary" onClick={async () => {
+              // A replaced selection can still have its previous inline button until paint.
+              if (planned.invalidIndex >= 0 || owner.inputGeneration !== inputGeneration) return;
+              const exportGeneration = ++owner.exportGeneration;
+              const isCurrent = () => owner.inputGeneration === inputGeneration && owner.exportGeneration === exportGeneration;
+              setError('');
+              try {
+                const zip = await buildBatchRenameZip(files, planned.names, isCurrent);
+                if (!zip || !isCurrent()) return;
+                const retire = downloadBlobWithRevocation(zip, 'renamed-files.zip');
+                if (isCurrent()) owner.retireReady = retire;
+                else retire(); // An input change during synchronous publication cannot leave this stale record ready.
+              } catch (e) {
+                if (!isCurrent()) return;
+                retireBatchRenameDownload(owner);
+                setError(e instanceof Error && e.message ? e.message : 'Could not create the renamed ZIP.');
+              }
             }}>Download renamed files as ZIP ({files.length})</button>
+            {error && <p role="alert">{error}</p>}
           </>
         )}
       </div>

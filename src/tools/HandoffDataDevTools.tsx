@@ -117,6 +117,77 @@ function generateCodeFromJson(jsonStr: string, slug: string): string {
   return JSON.stringify(parsed, null, 2);
 }
 
+// Keep exact ID columns out of Float64 without changing ordinary CSV inference.
+const parquetPlainInteger = /^(?:0|-?[1-9]\d*)$/;
+const parquetDecimal = /^-?(?:\d+(?:\.\d+)?|\.\d+)$/;
+const parquetPaddedInteger = /^[+-]?0\d+$/;
+const parquetSafeLimit = 9007199254740991n;
+type ParquetCsvColumn =
+  | { kind: 'int64' | 'uint64'; values: (bigint | null)[] }
+  | { kind: 'number'; values: (number | null)[] }
+  | { kind: 'text'; values: (string | null)[]; reason?: string };
+
+function parquetDigitsExceedSafeInteger(digits: string): boolean {
+  return digits.length > 16 || (digits.length === 16 && digits > '9007199254740991');
+}
+
+function parquetCsvColumn(values: readonly string[]): ParquetCsvColumn {
+  const text = (reason?: string): ParquetCsvColumn => ({
+    kind: 'text', values: values.map(v => v === '' ? null : v), reason,
+  });
+  let plain = true;
+  let numeric = true;
+  let wideInteger = false;
+  let wideDecimal = false;
+  for (const v of values) {
+    if (v === '') continue;
+    if (parquetPaddedInteger.test(v)) return text('leading zeros');
+    const isPlain = parquetPlainInteger.test(v);
+    const isNumeric = isPlain || parquetDecimal.test(v);
+    plain &&= isPlain;
+    numeric &&= isNumeric;
+    const unsigned = v.startsWith('-') ? v.slice(1) : v;
+    if (isPlain) {
+      wideInteger ||= parquetDigitsExceedSafeInteger(unsigned);
+    } else if (isNumeric && unsigned.includes('.')) {
+      const point = unsigned.indexOf('.');
+      const integralDigits = unsigned.slice(0, point).replace(/^0+/, '');
+      wideDecimal ||= parquetDigitsExceedSafeInteger(integralDigits)
+        || (integralDigits === '9007199254740991' && /[1-9]/.test(unsigned.slice(point + 1)));
+    }
+  }
+  if (wideDecimal) return text('decimal magnitude would lose precision');
+  if (wideInteger) {
+    if (!plain) return text('large integers mixed with other values');
+    // A 64-bit decimal needs at most 20 digits; never parse bigger tokens as BigInt.
+    if (values.some(v => v.length > (v.startsWith('-') ? 21 : 20))) return text('outside the 64-bit integer range');
+    const integers = values.map(v => v === '' ? null : BigInt(v));
+    if (integers.every(v => v === null || (v >= -9223372036854775808n && v <= 9223372036854775807n))) {
+      return { kind: 'int64', values: integers };
+    }
+    if (integers.every(v => v === null || (v >= 0n && v <= 18446744073709551615n))) {
+      return { kind: 'uint64', values: integers };
+    }
+    return text('outside a single signed or unsigned 64-bit range');
+  }
+  if (numeric) return { kind: 'number', values: values.map(v => v === '' ? null : Number(v)) };
+  return text();
+}
+
+function parquetJsonPreview(rows: readonly Record<string, unknown>[]) {
+  let wideNumbersAsText = false;
+  const json = JSON.stringify(rows, (_, v: unknown) => {
+    if (typeof v !== 'bigint') return v;
+    if (v >= -parquetSafeLimit && v <= parquetSafeLimit) return Number(v);
+    wideNumbersAsText = true;
+    return v.toString();
+  }, 2);
+  return { json, wideNumbersAsText };
+}
+
+const DUCKDB_JSON_PREVIEW_LIMIT = 200;
+const JSON_SAFE_BIGINT = BigInt(Number.MAX_SAFE_INTEGER);
+
 export default function HandoffDataDevTools({ tool }: { tool: ToolDef }) {
   const s = tool.slug;
   const [input, setInput] = useState(
@@ -139,6 +210,7 @@ export default function HandoffDataDevTools({ tool }: { tool: ToolDef }) {
   const [output, setOutput] = useState('');
   const [files, setFiles] = useState<File[]>([]);
   const [sqlQuery, setSqlQuery] = useState('SELECT name FROM sqlite_master WHERE type="table";');
+  const [duckRowCount, setDuckRowCount] = useState<number | null>(null);
   const [keyInfo, setKeyInfo] = useState('Press any key...');
   const [error, setError] = useState('');
   const [copied, setCopied] = useState('');
@@ -190,6 +262,10 @@ export default function HandoffDataDevTools({ tool }: { tool: ToolDef }) {
   if (['sqlite-viewer', 'parquet-viewer', 'parquet-to-csv', 'csv-to-parquet', 'duckdb-sql-playground'].includes(s)) {
     const runSql = async () => {
       setError('');
+      if (s === 'duckdb-sql-playground') {
+        setOutput('');
+        setDuckRowCount(null);
+      }
       try {
         if (s === 'sqlite-viewer') {
           if (!files[0]) throw new Error('Upload a .sqlite or .db file first.');
@@ -232,8 +308,15 @@ export default function HandoffDataDevTools({ tool }: { tool: ToolDef }) {
               await conn.query(`CREATE OR REPLACE TABLE t AS SELECT * FROM read_parquet('data.parquet')`);
             } else throw new Error('Drop a .csv, .json or .parquet file.');
             const res = await conn.query(sqlQuery);
-            const rows = res.toArray().map((r: Record<string, unknown>) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, typeof v === 'bigint' ? Number(v) : v])));
-            setOutput(rows.length ? JSON.stringify(rows.slice(0, 200), null, 2) + (rows.length > 200 ? `\n…(${rows.length - 200} more rows)` : '') : '(Query returned 0 rows)');
+            const rows = res.slice(0, DUCKDB_JSON_PREVIEW_LIMIT).toArray()
+              .map((r: Record<string, unknown>) => Object.fromEntries(Object.entries(r)));
+            const json = JSON.stringify(rows, (_key, value: unknown) => {
+              if (typeof value !== 'bigint') return value;
+              // A bare JSON number outside the safe range rounds in standard JS parsers.
+              return value < -JSON_SAFE_BIGINT || value > JSON_SAFE_BIGINT ? value.toString() : Number(value);
+            }, 2);
+            setOutput(json);
+            setDuckRowCount(res.numRows);
           } finally {
             try { await conn.close(); } catch {}
             try { await db.terminate(); } catch {}
@@ -251,30 +334,48 @@ export default function HandoffDataDevTools({ tool }: { tool: ToolDef }) {
             const rows = parseCsv(csvText);
             if (rows.length < 2) throw new Error('Need a header row plus at least one data row.');
             const headers = rows[0].map((h, i) => (h.trim() || `col_${i + 1}`).replace(/[^A-Za-z0-9_]/g, '_'));
-            const cols: Record<string, unknown[]> = {};
+            const data = rows.slice(1);
+            const cols: Record<string, ReturnType<typeof arrow.vectorFromArray>> = Object.create(null);
+            const exactIntegers: string[] = [];
+            const exactText: string[] = [];
             headers.forEach((h, i) => {
-              const vals = rows.slice(1).map((r) => r[i] ?? '');
-              const numeric = vals.every((v) => v === '' || /^-?\d*\.?\d+$/.test(v));
-              cols[h] = vals.map((v) => (v === '' ? null : numeric ? Number(v) : v));
+              const col = parquetCsvColumn(data.map(r => r[i] ?? ''));
+              if (col.kind === 'int64' || col.kind === 'uint64') {
+                const signed = col.kind === 'int64';
+                cols[h] = arrow.vectorFromArray(col.values, signed ? new arrow.Int64() : new arrow.Uint64());
+                exactIntegers.push(`${h} (${signed ? 'signed' : 'unsigned'})`);
+              } else if (col.kind === 'text' && col.reason) {
+                cols[h] = arrow.vectorFromArray(col.values, new arrow.Utf8());
+                exactText.push(`${h} (${col.reason})`);
+              } else {
+                cols[h] = arrow.vectorFromArray(col.values);
+              }
             });
-            const arrowTable = arrow.tableFromArrays(cols);
+            const arrowTable = new arrow.Table(cols);
             const wasmTable = pq.Table.fromIPCStream(arrow.tableToIPC(arrowTable, 'stream'));
             const bytes = pq.writeParquet(wasmTable);
             downloadBlob(new Blob([bytes.buffer as ArrayBuffer], { type: 'application/octet-stream' }), `${(files[0]?.name || 'data').replace(/\.[^.]+$/, '')}.parquet`);
-            setOutput(`Wrote ${bytes.length} bytes of Apache Parquet (${rows.length - 1} rows × ${headers.length} columns: ${headers.join(', ')}). Downloaded as .parquet — open it with the Parquet Viewer or any Parquet reader.`);
+            const notes = [
+              exactIntegers.length ? `Exact 64-bit integer columns: ${exactIntegers.join(', ')}.` : '',
+              exactText.length ? `Kept as text to preserve exact values: ${exactText.join(', ')}.` : '',
+            ].filter(Boolean).join('\n');
+            setOutput(`Wrote ${bytes.length} bytes of Apache Parquet (${data.length} rows × ${headers.length} columns: ${headers.join(', ')}). Downloaded as .parquet — open it with the Parquet Viewer or any Parquet reader.${notes ? `\n\n${notes}` : ''}`);
           } else {
             if (!files[0]) throw new Error('Drop a .parquet file first.');
             const bytes = new Uint8Array(await files[0].arrayBuffer());
             const table = pq.readParquet(bytes);
             const arrowTable = arrow.tableFromIPC(table.intoIPCStream());
-            const rows = arrowTable.toArray().map((r: { toJSON?: () => Record<string, unknown> }) => (typeof r.toJSON === 'function' ? r.toJSON() : { ...r }));
+            const toRow = (r: { toJSON?: () => Record<string, unknown> }) => (typeof r.toJSON === 'function' ? r.toJSON() : { ...r });
             const fields = arrowTable.schema.fields.map((f: { name: string }) => f.name);
             if (s === 'parquet-to-csv') {
+              const rows = arrowTable.toArray().map(toRow);
               const csv = rowsToCsv([fields, ...rows.map((r) => fields.map((f) => String(r[f] ?? '')))]);
               downloadBlob(new Blob([csv], { type: 'text/csv' }), `${files[0].name.replace(/\.[^.]+$/, '')}.csv`);
               setOutput(`Converted ${files[0].name} (${rows.length} rows × ${fields.length} columns) to CSV and downloaded it.\n\nPreview:\n${csv.split('\n').slice(0, 11).join('\n')}`);
             } else {
-              setOutput(`Parquet file: ${files[0].name} (${formatBytes(bytes.byteLength)})\nColumns: ${fields.join(', ')}\nRows: ${rows.length}\n\nPreview:\n${JSON.stringify(rows.slice(0, 10), null, 2)}`);
+              const preview = parquetJsonPreview(arrowTable.slice(0, 10).toArray().map(toRow));
+              const note = preview.wideNumbersAsText ? '\nLarge integers outside JavaScript’s safe range are displayed as exact decimal strings.' : '';
+              setOutput(`Parquet file: ${files[0].name} (${formatBytes(bytes.byteLength)})\nColumns: ${fields.join(', ')}\nRows: ${arrowTable.numRows}${note}\n\nPreview:\n${preview.json}`);
             }
           }
         }
@@ -289,6 +390,13 @@ export default function HandoffDataDevTools({ tool }: { tool: ToolDef }) {
           {output && <button type="button" className="btn-secondary" onClick={() => copy(output)}>{copied || 'Copy'}</button>}
           {error && <span className="text-red-600">{error}</span>}
         </div>
+        {s === 'duckdb-sql-playground' && duckRowCount !== null && (
+          <p className="text-sm">
+            {duckRowCount === 0 ? 'Query returned 0 rows. ' : ''}
+            {duckRowCount > DUCKDB_JSON_PREVIEW_LIMIT && `Showing the first ${DUCKDB_JSON_PREVIEW_LIMIT} of ${duckRowCount} rows. Copy copies this preview only. `}
+            64-bit integers outside ±9,007,199,254,740,991 are shown and copied as exact decimal strings.
+          </p>
+        )}
         {output && <pre className="max-h-80 overflow-auto rounded-xl border p-4 font-mono whitespace-pre-wrap">{output}</pre>}
       </div>
     );
