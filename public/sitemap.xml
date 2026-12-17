@@ -1781,4 +1781,10 @@
   <url><loc>https://zeropdf.cv/authelia-config-generator/</loc><lastmod>2026-12-17</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://zeropdf.cv/headscale-config-generator/</loc><lastmod>2026-12-17</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://zeropdf.cv/mattermost-config-generator/</loc><lastmod>2026-12-17</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://zeropdf.cv/nextcloud-config-generator/</loc><lastmod>2026-12-17</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://zeropdf.cv/immich-config-generator/</loc><lastmod>2026-12-17</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://zeropdf.cv/jellyfin-config-generator/</loc><lastmod>2026-12-17</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://zeropdf.cv/vaultwarden-config-generator/</loc><lastmod>2026-12-17</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://zeropdf.cv/forgejo-config-generator/</loc><lastmod>2026-12-17</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://zeropdf.cv/authentik-config-generator/</loc><lastmod>2026-12-17</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
 </urlset>
