@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1616 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1628 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1616 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1628 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -507,6 +507,18 @@
 - [OpenLDAP Config Generator](https://zeropdf.cv/openldap-config-generator/): Generate an OpenLDAP slapd.conf with an MDB database, indexes and password-safe ACLs.
 - [Kea DHCP Config Generator](https://zeropdf.cv/kea-dhcp-config-generator/): Generate a Kea DHCPv4 kea-dhcp4.conf JSON config with subnet, pool, gateway and DNS.
 - [sysctl Config Generator](https://zeropdf.cv/sysctl-config-generator/): Generate a sysctl.d tuning file with swappiness, backlog, file limits and TCP timeouts.
+- [Mosquitto Config Generator](https://zeropdf.cv/mosquitto-config-generator/): Generate a Mosquitto MQTT mosquitto.conf with anonymous access off, password file and persistence.
+- [Zabbix Agent Config Generator](https://zeropdf.cv/zabbix-agent-config-generator/): Generate a Zabbix agent zabbix_agentd.conf with passive and active checks to your server.
+- [snmpd Config Generator](https://zeropdf.cv/snmpd-config-generator/): Generate a Net-SNMP snmpd.conf with read-only community restricted to the monitoring network.
+- [collectd Config Generator](https://zeropdf.cv/collectd-config-generator/): Generate a collectd.conf with CPU, memory, disk and network plugins to a collectd server.
+- [Keepalived Config Generator](https://zeropdf.cv/keepalived-config-generator/): Generate a Keepalived VRRP keepalived.conf for a floating virtual IP between two nodes.
+- [strongSwan Config Generator](https://zeropdf.cv/strongswan-config-generator/): Generate a strongSwan swanctl.conf IKEv2 VPN with EAP clients and an address pool.
+- [ProFTPD Config Generator](https://zeropdf.cv/proftpd-config-generator/): Generate a ProFTPD proftpd.conf with chrooted homes, passive ports and login denied until TLS is on.
+- [Pure-FTPd Config Generator](https://zeropdf.cv/pure-ftpd-config-generator/): Generate a Pure-FTPd pure-ftpd.conf with chrooted users, anonymous off and per-IP limits.
+- [Exim Config Generator](https://zeropdf.cv/exim-config-generator/): Generate Exim main-section settings relaying only for your trusted network.
+- [Kibana Config Generator](https://zeropdf.cv/kibana-config-generator/): Generate a Kibana kibana.yml bound to localhost pointing at Elasticsearch.
+- [Logstash Config Generator](https://zeropdf.cv/logstash-config-generator/): Generate a Logstash Beats-to-Elasticsearch pipeline with daily indices.
+- [Gitea Config Generator](https://zeropdf.cv/gitea-config-generator/): Generate a Gitea app.ini with registration off, sign-in required and SQLite storage.
 
 ## Security & Privacy (https://zeropdf.cv/category/security-and-privacy/)
 
