@@ -12093,6 +12093,48 @@ export const TOOLS: ToolDef[] = [
       "desc": "Generate a Memos .env in production mode with a data folder.",
       "category": "Developer & Data",
       "module": "zp-devrel"
+  },
+  {
+      "slug": "portainer-config-generator",
+      "name": "Portainer Config Generator",
+      "desc": "Generate a Portainer .env with a data folder and time zone.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "pi-hole-config-generator",
+      "name": "Pi-hole Config Generator",
+      "desc": "Generate a Pi-hole .env with upstream DNS and admin port.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "wg-easy-config-generator",
+      "name": "wg-easy Config Generator",
+      "desc": "Generate a wg-easy .env with public host and WireGuard port.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "stirling-pdf-config-generator",
+      "name": "Stirling PDF Config Generator",
+      "desc": "Generate a Stirling PDF .env with login security enabled.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "plane-config-generator",
+      "name": "Plane Config Generator",
+      "desc": "Generate a Plane .env with PostgreSQL storage and web URL.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "appwrite-config-generator",
+      "name": "Appwrite Config Generator",
+      "desc": "Generate an Appwrite .env with domain and MariaDB settings.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
   }
 ];
 
