@@ -47,6 +47,10 @@ deployed and live-verified before it counts as done.
 
 ---
 
+## Muse fixes — 2026-12-17 (batch 231: competitor gaps, 6 new tools)
+
+Headlines: **six new config generators** (Paperless-ngx, Home Assistant, AdGuard Home, Uptime Kuma, Ghost, BookStack), deduped by function against the existing 1640 tools, all on-device with built-in samples. Proof: build exit 0 (3505 pages, sitemap 1793), harden 0 leaks, bare-name 0; production `a01b737d`, cloud browser 6/6 PASS. Site now 1646 tools. Next: competitor dedupe-build / feature gaps. Details: `muse changes/231st-changes.md`.
+
 ## Muse fixes — 2026-12-17 (batch 230: competitor gaps, 6 new tools)
 
 Headlines: **six new config generators** (Nextcloud, Immich, Jellyfin, Vaultwarden, Forgejo, Authentik), deduped by function against the existing 1634 tools, all on-device with built-in samples. Proof: build exit 0 (3493 pages, sitemap 1787), harden 0 leaks, bare-name 0; production `5bae94f8`, cloud browser 6/6 PASS. Site now 1640 tools. Next: competitor dedupe-build / feature gaps. Details: `muse changes/230th-changes.md`.
