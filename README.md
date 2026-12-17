@@ -47,6 +47,10 @@ deployed and live-verified before it counts as done.
 
 ---
 
+## Muse fixes — 2026-12-17 (batch 223: competitor gaps, 6 new tools)
+
+Headlines: **six new config generators** (OpenVPN, Postfix, Dovecot, BIND9, ISC DHCP, Fail2ban), deduped by function against the existing 1592 tools, all on-device with built-in samples. Proof: build exit 0 (3409 pages, sitemap 1745), harden 0 leaks, bare-name 0; production `15d833fe`, cloud browser 6/6 PASS. Site now 1598 tools. Next: competitor dedupe-build / feature gaps. Details: `muse changes/223rd-changes.md`.
+
 ## Muse fixes — 2026-12-17 (batch 222: competitor gaps, 6 new tools)
 
 Headlines: **six new config generators** (Cassandra, ClickHouse, Memcached, Varnish, Squid, WireGuard), deduped by function against the existing 1586 tools, all on-device with built-in samples. Proof: build exit 0 (3397 pages, sitemap 1739), harden 0 leaks, bare-name 0; production `94501eb3`, cloud browser 6/6 PASS. Site now 1592 tools. Next: competitor dedupe-build / feature gaps. Details: `muse changes/222nd-changes.md`.
