@@ -11547,6 +11547,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "Generate a Fail2ban jail.local with ban time, retry limit, find time and ignored IPs.",
     "category": "Developer & Data",
     "module": "zp-devrel"
+  },
+  {
+    "slug": "ssh-config-generator",
+    "name": "SSH Config Generator",
+    "desc": "Generate an SSH client config Host block with alias, hostname, user, port and keepalive.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "ufw-config-generator",
+    "name": "UFW Config Generator",
+    "desc": "Generate a UFW setup script with default-deny incoming, rate-limited SSH, web ports and a trusted-network app port.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "iptables-config-generator",
+    "name": "iptables Config Generator",
+    "desc": "Generate an iptables rules.v4 (iptables-restore format) with default DROP, rate-limited SSH and web ports.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "nftables-config-generator",
+    "name": "nftables Config Generator",
+    "desc": "Generate an nftables.conf inet table with drop policy, rate-limited SSH, web ports and a trusted-network app port.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "chrony-config-generator",
+    "name": "Chrony Config Generator",
+    "desc": "Generate a chrony.conf NTP config with pool sources, client allow network, makestep and RTC sync.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "logrotate-config-generator",
+    "name": "Logrotate Config Generator",
+    "desc": "Generate a logrotate stanza with frequency, rotation count, size trigger and compression.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
   }
 ];
 
