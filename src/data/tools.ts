@@ -11631,6 +11631,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "Generate an Unbound unbound.conf recursive resolver with access control and a local zone.",
     "category": "Developer & Data",
     "module": "zp-devrel"
+  },
+  {
+    "slug": "telegraf-config-generator",
+    "name": "Telegraf Config Generator",
+    "desc": "Generate a Telegraf telegraf.conf agent with CPU, memory, disk and network inputs to InfluxDB.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "vsftpd-config-generator",
+    "name": "vsftpd Config Generator",
+    "desc": "Generate a vsftpd.conf with local users only, chroot jail and a fixed passive port range.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "freeradius-config-generator",
+    "name": "FreeRADIUS Config Generator",
+    "desc": "Generate a FreeRADIUS clients.conf block for a Wi-Fi access point or NAS.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "openldap-config-generator",
+    "name": "OpenLDAP Config Generator",
+    "desc": "Generate an OpenLDAP slapd.conf with an MDB database, indexes and password-safe ACLs.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "kea-dhcp-config-generator",
+    "name": "Kea DHCP Config Generator",
+    "desc": "Generate a Kea DHCPv4 kea-dhcp4.conf JSON config with subnet, pool, gateway and DNS.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "sysctl-config-generator",
+    "name": "sysctl Config Generator",
+    "desc": "Generate a sysctl.d tuning file with swappiness, backlog, file limits and TCP timeouts.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
   }
 ];
 
