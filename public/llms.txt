@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1598 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1616 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1598 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1616 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -489,6 +489,24 @@
 - [BIND9 Config Generator](https://zeropdf.cv/bind9-config-generator/): Generate a BIND9 named.conf.options with forwarders, listen networks and recursion ACL.
 - [ISC DHCP Config Generator](https://zeropdf.cv/isc-dhcp-config-generator/): Generate an ISC dhcpd.conf with subnet, address pool, gateway and DNS servers.
 - [Fail2ban Config Generator](https://zeropdf.cv/fail2ban-config-generator/): Generate a Fail2ban jail.local with ban time, retry limit, find time and ignored IPs.
+- [SSH Config Generator](https://zeropdf.cv/ssh-config-generator/): Generate an SSH client config Host block with alias, hostname, user, port and keepalive.
+- [UFW Config Generator](https://zeropdf.cv/ufw-config-generator/): Generate a UFW setup script with default-deny incoming, rate-limited SSH, web ports and a trusted-network app port.
+- [iptables Config Generator](https://zeropdf.cv/iptables-config-generator/): Generate an iptables rules.v4 (iptables-restore format) with default DROP, rate-limited SSH and web ports.
+- [nftables Config Generator](https://zeropdf.cv/nftables-config-generator/): Generate an nftables.conf inet table with drop policy, rate-limited SSH, web ports and a trusted-network app port.
+- [Chrony Config Generator](https://zeropdf.cv/chrony-config-generator/): Generate a chrony.conf NTP config with pool sources, client allow network, makestep and RTC sync.
+- [Logrotate Config Generator](https://zeropdf.cv/logrotate-config-generator/): Generate a logrotate stanza with frequency, rotation count, size trigger and compression.
+- [systemd Timer Generator](https://zeropdf.cv/systemd-timer-generator/): Generate a systemd .timer unit with calendar schedule, randomized delay and persistence.
+- [Supervisor Config Generator](https://zeropdf.cv/supervisor-config-generator/): Generate a Supervisor program config with command, user, process count and log files.
+- [rsyslog Config Generator](https://zeropdf.cv/rsyslog-config-generator/): Generate an rsyslog forwarding rule with facility filter, remote host and disk-assisted queue.
+- [Samba Config Generator](https://zeropdf.cv/samba-config-generator/): Generate a Samba smb.conf share with group write access and trusted-network restriction.
+- [dnsmasq Config Generator](https://zeropdf.cv/dnsmasq-config-generator/): Generate a dnsmasq.conf with local domain, DHCP pool, gateway and upstream DNS.
+- [Unbound Config Generator](https://zeropdf.cv/unbound-config-generator/): Generate an Unbound unbound.conf recursive resolver with access control and a local zone.
+- [Telegraf Config Generator](https://zeropdf.cv/telegraf-config-generator/): Generate a Telegraf telegraf.conf agent with CPU, memory, disk and network inputs to InfluxDB.
+- [vsftpd Config Generator](https://zeropdf.cv/vsftpd-config-generator/): Generate a vsftpd.conf with local users only, chroot jail and a fixed passive port range.
+- [FreeRADIUS Config Generator](https://zeropdf.cv/freeradius-config-generator/): Generate a FreeRADIUS clients.conf block for a Wi-Fi access point or NAS.
+- [OpenLDAP Config Generator](https://zeropdf.cv/openldap-config-generator/): Generate an OpenLDAP slapd.conf with an MDB database, indexes and password-safe ACLs.
+- [Kea DHCP Config Generator](https://zeropdf.cv/kea-dhcp-config-generator/): Generate a Kea DHCPv4 kea-dhcp4.conf JSON config with subnet, pool, gateway and DNS.
+- [sysctl Config Generator](https://zeropdf.cv/sysctl-config-generator/): Generate a sysctl.d tuning file with swappiness, backlog, file limits and TCP timeouts.
 
 ## Security & Privacy (https://zeropdf.cv/category/security-and-privacy/)
 
