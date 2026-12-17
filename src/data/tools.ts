@@ -11715,6 +11715,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "Generate a strongSwan swanctl.conf IKEv2 VPN with EAP clients and an address pool.",
     "category": "Developer & Data",
     "module": "zp-devrel"
+  },
+  {
+    "slug": "proftpd-config-generator",
+    "name": "ProFTPD Config Generator",
+    "desc": "Generate a ProFTPD proftpd.conf with chrooted homes, passive ports and login denied until TLS is on.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "pure-ftpd-config-generator",
+    "name": "Pure-FTPd Config Generator",
+    "desc": "Generate a Pure-FTPd pure-ftpd.conf with chrooted users, anonymous off and per-IP limits.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "exim-config-generator",
+    "name": "Exim Config Generator",
+    "desc": "Generate Exim main-section settings relaying only for your trusted network.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "kibana-config-generator",
+    "name": "Kibana Config Generator",
+    "desc": "Generate a Kibana kibana.yml bound to localhost pointing at Elasticsearch.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "logstash-config-generator",
+    "name": "Logstash Config Generator",
+    "desc": "Generate a Logstash Beats-to-Elasticsearch pipeline with daily indices.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "gitea-config-generator",
+    "name": "Gitea Config Generator",
+    "desc": "Generate a Gitea app.ini with registration off, sign-in required and SQLite storage.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
   }
 ];
 
