@@ -47,6 +47,10 @@ deployed and live-verified before it counts as done.
 
 ---
 
+## Muse fixes — 2026-12-17 (batch 233: competitor gaps, 6 new tools)
+
+Headlines: **six new config generators** (Wallabag, Linkwarden, Mealie, Grocy, Calibre-Web, Navidrome), deduped by function against the existing 1652 tools, all on-device with built-in samples. Proof: build exit 0 (3529 pages, sitemap 1805), harden 0 leaks, bare-name 0; production `8d9cd509`, cloud browser 6/6 PASS. Site now 1658 tools. Next: competitor dedupe-build / feature gaps. Details: `muse changes/233rd-changes.md`.
+
 ## Muse fixes — 2026-12-17 (batch 232: competitor gaps, 6 new tools)
 
 Headlines: **six new config generators** (Wiki.js, Outline, n8n, Directus, Umami, FreshRSS), deduped by function against the existing 1646 tools, all on-device with built-in samples. Proof: build exit 0 (3517 pages, sitemap 1799), harden 0 leaks, bare-name 0; production `75ea1136`, cloud browser 6/6 PASS. Site now 1652 tools. Next: competitor dedupe-build / feature gaps. Details: `muse changes/232nd-changes.md`.
