@@ -47,6 +47,10 @@ deployed and live-verified before it counts as done.
 
 ---
 
+## Muse fixes — 2026-12-17 (batch 232: competitor gaps, 6 new tools)
+
+Headlines: **six new config generators** (Wiki.js, Outline, n8n, Directus, Umami, FreshRSS), deduped by function against the existing 1646 tools, all on-device with built-in samples. Proof: build exit 0 (3517 pages, sitemap 1799), harden 0 leaks, bare-name 0; production `75ea1136`, cloud browser 6/6 PASS. Site now 1652 tools. Next: competitor dedupe-build / feature gaps. Details: `muse changes/232nd-changes.md`.
+
 ## Muse fixes — 2026-12-17 (batch 231: competitor gaps, 6 new tools)
 
 Headlines: **six new config generators** (Paperless-ngx, Home Assistant, AdGuard Home, Uptime Kuma, Ghost, BookStack), deduped by function against the existing 1640 tools, all on-device with built-in samples. Proof: build exit 0 (3505 pages, sitemap 1793), harden 0 leaks, bare-name 0; production `a01b737d`, cloud browser 6/6 PASS. Site now 1646 tools. Next: competitor dedupe-build / feature gaps. Details: `muse changes/231st-changes.md`.
