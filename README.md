@@ -47,6 +47,10 @@ deployed and live-verified before it counts as done.
 
 ---
 
+## Muse fixes — 2026-12-17 (batch 224: competitor gaps, 6 new tools)
+
+Headlines: **six new config generators** (SSH client, UFW, iptables, nftables, Chrony, logrotate), deduped by function against the existing 1598 tools, all on-device with built-in samples. Proof: build exit 0 (3421 pages, sitemap 1751), harden 0 leaks, bare-name 0; production `566c75c2`, cloud browser 6/6 PASS. Site now 1604 tools. Next: competitor dedupe-build / feature gaps. Details: `muse changes/224th-changes.md`.
+
 ## Muse fixes — 2026-12-17 (batch 223: competitor gaps, 6 new tools)
 
 Headlines: **six new config generators** (OpenVPN, Postfix, Dovecot, BIND9, ISC DHCP, Fail2ban), deduped by function against the existing 1592 tools, all on-device with built-in samples. Proof: build exit 0 (3409 pages, sitemap 1745), harden 0 leaks, bare-name 0; production `15d833fe`, cloud browser 6/6 PASS. Site now 1598 tools. Next: competitor dedupe-build / feature gaps. Details: `muse changes/223rd-changes.md`.
