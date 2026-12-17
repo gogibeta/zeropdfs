@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1664 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1676 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1664 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1676 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -555,6 +555,18 @@
 - [ntfy Config Generator](https://zeropdf.cv/ntfy-config-generator/): Generate an ntfy .env with a message cache and deny-all default access.
 - [changedetection.io Config Generator](https://zeropdf.cv/changedetection-config-generator/): Generate a changedetection.io .env with a data folder and time zone.
 - [File Browser Config Generator](https://zeropdf.cv/filebrowser-config-generator/): Generate a File Browser .env with a root folder and database path.
+- [Actual Budget Config Generator](https://zeropdf.cv/actual-budget-config-generator/): Generate an Actual Budget .env with a data folder and upload limit.
+- [Syncthing Config Generator](https://zeropdf.cv/syncthing-config-generator/): Generate a Syncthing .env with config and data folders and no auto-upgrade.
+- [HedgeDoc Config Generator](https://zeropdf.cv/hedgedoc-config-generator/): Generate a HedgeDoc .env with PostgreSQL storage and anonymous editing off.
+- [Miniflux Config Generator](https://zeropdf.cv/miniflux-config-generator/): Generate a Miniflux .env with PostgreSQL storage and an admin user.
+- [Linkding Config Generator](https://zeropdf.cv/linkding-config-generator/): Generate a Linkding .env with PostgreSQL storage and a superuser.
+- [Komga Config Generator](https://zeropdf.cv/komga-config-generator/): Generate a Komga .env with a config folder and startup library scan.
+- [Audiobookshelf Config Generator](https://zeropdf.cv/audiobookshelf-config-generator/): Generate an Audiobookshelf .env with config and metadata folders.
+- [PhotoPrism Config Generator](https://zeropdf.cv/photoprism-config-generator/): Generate a PhotoPrism .env with an admin user and originals folder.
+- [Frigate Config Generator](https://zeropdf.cv/frigate-config-generator/): Generate a Frigate .env with the RTSP password kept out of config.yml.
+- [Coolify Config Generator](https://zeropdf.cv/coolify-config-generator/): Generate a Coolify .env with PostgreSQL storage and dashboard URL.
+- [Dokploy Config Generator](https://zeropdf.cv/dokploy-config-generator/): Generate a Dokploy .env with advertised address and database URL.
+- [Memos Config Generator](https://zeropdf.cv/memos-config-generator/): Generate a Memos .env in production mode with a data folder.
 
 ## Security & Privacy (https://zeropdf.cv/category/security-and-privacy/)
 
