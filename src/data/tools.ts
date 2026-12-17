@@ -11967,6 +11967,48 @@ export const TOOLS: ToolDef[] = [
       "desc": "Generate a Navidrome .env with music and data folders and hourly scans.",
       "category": "Developer & Data",
       "module": "zp-devrel"
+  },
+  {
+      "slug": "firefly-iii-config-generator",
+      "name": "Firefly III Config Generator",
+      "desc": "Generate a Firefly III .env with PostgreSQL storage and a public app URL.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "vikunja-config-generator",
+      "name": "Vikunja Config Generator",
+      "desc": "Generate a Vikunja .env with PostgreSQL storage and registration closed.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "gotify-config-generator",
+      "name": "Gotify Config Generator",
+      "desc": "Generate a Gotify .env with SQLite storage and an admin user.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "ntfy-config-generator",
+      "name": "ntfy Config Generator",
+      "desc": "Generate an ntfy .env with a message cache and deny-all default access.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "changedetection-config-generator",
+      "name": "changedetection.io Config Generator",
+      "desc": "Generate a changedetection.io .env with a data folder and time zone.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "filebrowser-config-generator",
+      "name": "File Browser Config Generator",
+      "desc": "Generate a File Browser .env with a root folder and database path.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
   }
 ];
 
