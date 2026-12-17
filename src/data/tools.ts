@@ -11841,6 +11841,48 @@ export const TOOLS: ToolDef[] = [
       "desc": "Generate an Authentik .env for Docker Compose with PostgreSQL storage.",
       "category": "Developer & Data",
       "module": "zp-devrel"
+  },
+  {
+      "slug": "paperless-ngx-config-generator",
+      "name": "Paperless-ngx Config Generator",
+      "desc": "Generate a Paperless-ngx .env with PostgreSQL storage and a media root.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "home-assistant-config-generator",
+      "name": "Home Assistant Config Generator",
+      "desc": "Generate a Home Assistant configuration.yaml with a trusted reverse proxy.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "adguard-home-config-generator",
+      "name": "AdGuard Home Config Generator",
+      "desc": "Generate an AdGuard Home YAML config with encrypted upstream DNS.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "uptime-kuma-config-generator",
+      "name": "Uptime Kuma Config Generator",
+      "desc": "Generate an Uptime Kuma .env with a persistent data directory.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "ghost-config-generator",
+      "name": "Ghost Config Generator",
+      "desc": "Generate a Ghost config.production.json with MySQL storage and SMTP mail.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "bookstack-config-generator",
+      "name": "BookStack Config Generator",
+      "desc": "Generate a BookStack .env with MySQL storage and a public app URL.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
   }
 ];
 
