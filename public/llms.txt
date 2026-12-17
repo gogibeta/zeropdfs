@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1640 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1646 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1640 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1646 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -531,6 +531,12 @@
 - [Vaultwarden Config Generator](https://zeropdf.cv/vaultwarden-config-generator/): Generate a Vaultwarden .env with signups closed by default.
 - [Forgejo Config Generator](https://zeropdf.cv/forgejo-config-generator/): Generate a Forgejo app.ini with PostgreSQL storage and registration closed.
 - [Authentik Config Generator](https://zeropdf.cv/authentik-config-generator/): Generate an Authentik .env for Docker Compose with PostgreSQL storage.
+- [Paperless-ngx Config Generator](https://zeropdf.cv/paperless-ngx-config-generator/): Generate a Paperless-ngx .env with PostgreSQL storage and a media root.
+- [Home Assistant Config Generator](https://zeropdf.cv/home-assistant-config-generator/): Generate a Home Assistant configuration.yaml with a trusted reverse proxy.
+- [AdGuard Home Config Generator](https://zeropdf.cv/adguard-home-config-generator/): Generate an AdGuard Home YAML config with encrypted upstream DNS.
+- [Uptime Kuma Config Generator](https://zeropdf.cv/uptime-kuma-config-generator/): Generate an Uptime Kuma .env with a persistent data directory.
+- [Ghost Config Generator](https://zeropdf.cv/ghost-config-generator/): Generate a Ghost config.production.json with MySQL storage and SMTP mail.
+- [BookStack Config Generator](https://zeropdf.cv/bookstack-config-generator/): Generate a BookStack .env with MySQL storage and a public app URL.
 
 ## Security & Privacy (https://zeropdf.cv/category/security-and-privacy/)
 
