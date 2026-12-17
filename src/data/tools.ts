@@ -11925,6 +11925,48 @@ export const TOOLS: ToolDef[] = [
       "desc": "Generate a FreshRSS Docker .env with feed refresh cron and an admin user.",
       "category": "Developer & Data",
       "module": "zp-devrel"
+  },
+  {
+      "slug": "wallabag-config-generator",
+      "name": "Wallabag Config Generator",
+      "desc": "Generate a Wallabag .env with PostgreSQL storage and registration closed.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "linkwarden-config-generator",
+      "name": "Linkwarden Config Generator",
+      "desc": "Generate a Linkwarden .env with PostgreSQL storage and sign-ups closed.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "mealie-config-generator",
+      "name": "Mealie Config Generator",
+      "desc": "Generate a Mealie .env with PostgreSQL storage and sign-ups closed.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "grocy-config-generator",
+      "name": "Grocy Config Generator",
+      "desc": "Generate a Grocy .env with production mode, culture and currency.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "calibre-web-config-generator",
+      "name": "Calibre-Web Config Generator",
+      "desc": "Generate a Calibre-Web .env with a books path and time zone.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "navidrome-config-generator",
+      "name": "Navidrome Config Generator",
+      "desc": "Generate a Navidrome .env with music and data folders and hourly scans.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
   }
 ];
 
