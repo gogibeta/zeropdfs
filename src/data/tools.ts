@@ -12009,6 +12009,48 @@ export const TOOLS: ToolDef[] = [
       "desc": "Generate a File Browser .env with a root folder and database path.",
       "category": "Developer & Data",
       "module": "zp-devrel"
+  },
+  {
+      "slug": "actual-budget-config-generator",
+      "name": "Actual Budget Config Generator",
+      "desc": "Generate an Actual Budget .env with a data folder and upload limit.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "syncthing-config-generator",
+      "name": "Syncthing Config Generator",
+      "desc": "Generate a Syncthing .env with config and data folders and no auto-upgrade.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "hedgedoc-config-generator",
+      "name": "HedgeDoc Config Generator",
+      "desc": "Generate a HedgeDoc .env with PostgreSQL storage and anonymous editing off.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "miniflux-config-generator",
+      "name": "Miniflux Config Generator",
+      "desc": "Generate a Miniflux .env with PostgreSQL storage and an admin user.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "linkding-config-generator",
+      "name": "Linkding Config Generator",
+      "desc": "Generate a Linkding .env with PostgreSQL storage and a superuser.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "komga-config-generator",
+      "name": "Komga Config Generator",
+      "desc": "Generate a Komga .env with a config folder and startup library scan.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
   }
 ];
 
