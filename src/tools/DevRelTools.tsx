@@ -6692,7 +6692,7 @@ function DecisionMatrixTool() {
           <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]">
             <th className={thCls}>Option</th>
             {criteria.map((c, j) => <th key={j} className={thCls}>{c.name} (weight {totalWeight ? Math.round((Math.max(0, c.weight) / totalWeight) * 100) : 0}%)</th>)}
-            <th className={thCls}>Score</th><th className={thCls}><span className="sr-only">Remove</span></th>
+            <th className={thCls}>Score</th><th className={thCls + ' relative'}><span className="sr-only">Remove</span></th>
           </tr></thead>
           <tbody>
             {options.map((o, i) => (
@@ -12609,7 +12609,7 @@ function PostmortemTool() {
             Sort by time
           </button>
         </div>
-        {rowEditor('timeline', ['Time', 'What happened'], 'grid-cols-[110px_1fr_auto]')}
+        {rowEditor('timeline', ['Time', 'What happened'], 'grid-cols-1 sm:grid-cols-[110px_minmax(0,1fr)_auto]')}
       </div>
       <Field label="5 whys: the problem customers saw">
         <input className="input-field min-h-[44px]" value={pm.problem} onChange={(e) => set('problem', (e.target as HTMLInputElement).value)} />
@@ -12637,7 +12637,7 @@ function PostmortemTool() {
       </div>
       <div>
         <p className="mb-2 text-xs font-semibold">Action items</p>
-        {rowEditor('actions', ['Action', 'Owner', 'Due', 'Priority'], 'grid-cols-[1fr_140px_150px_110px_auto]')}
+        {rowEditor('actions', ['Action', 'Owner', 'Due', 'Priority'], 'grid-cols-1 sm:grid-cols-2 md:grid-cols-[minmax(0,1fr)_140px_150px_110px_auto]')}
       </div>
       <Output label="Postmortem (Markdown preview)" text={md} />
       <div className="flex flex-wrap gap-2">

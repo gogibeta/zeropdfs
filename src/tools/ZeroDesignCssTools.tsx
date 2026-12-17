@@ -30,7 +30,7 @@ function HexField({ value, onCommit }: { value: string; onCommit: (hex: string) 
         else e.target.value = value;
       }}
       onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
-      className="input-field font-mono"
+      className="input-field min-w-0 font-mono"
       aria-label="Hex color"
     />
   );
@@ -796,7 +796,7 @@ export default function ZeroDesignCssTools({ tool }: { tool: ToolDef }) {
       : `border-radius: ${radius}px;\nbackground: linear-gradient(${angle}deg, ${c1}, ${c2});\nbox-shadow: 0 ${offsetY}px ${blur}px rgba(0, 0, 0, 0.25);`;
 
   return (
-    <div className="grid items-start gap-4 text-xs lg:grid-cols-[320px_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 items-start gap-4 text-xs lg:grid-cols-[320px_minmax(0,1fr)]">
       <div className="space-y-4 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4">
         <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Settings</div>
         <div className="space-y-3">
@@ -823,7 +823,7 @@ export default function ZeroDesignCssTools({ tool }: { tool: ToolDef }) {
         <div className="space-y-1.5">
           {cssCode.split('\n').map((line, i) => (
             <div key={i} className="flex items-center justify-between gap-2 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/50 px-3 py-2">
-              <code className="min-w-0 flex-1 truncate font-mono">{line}</code>
+              <code className="min-w-0 flex-1 font-mono [overflow-wrap:anywhere]">{line}</code>
               <button type="button" className="shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400" onClick={() => { copy(line); setCopiedLine(i); }}>{copied && copiedLine === i ? 'Copied!' : 'Copy'}</button>
             </div>
           ))}

@@ -1184,7 +1184,7 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
         <NumField label={lblB} value={b} onChange={setB} />
         <NumField label={lblC} value={c} onChange={setC} />
       </div>
-      <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#171717] p-5 font-mono text-sm font-semibold">
+      <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#171717] p-5 font-mono text-sm font-semibold" style={s === 'factorial-calculator' ? { overflowWrap: 'anywhere' } : undefined}>
         {computeResult()}
       </div>
     </div>

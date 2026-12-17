@@ -209,7 +209,7 @@ export default function SocialCreatorCalcTools({ tool }: { tool: ToolDef }) {
     const colorInt = parseInt(dColor.replace('#', ''), 16) || 5793266;
     const payload = JSON.stringify({ embeds: [{ title: dTitle, description: dDesc, color: colorInt, author: { name: dAuthor }, timestamp: new Date().toISOString() }] }, null, 2);
     return (
-      <div className="grid gap-5 lg:grid-cols-2 text-xs">
+      <div className="grid grid-cols-1 gap-5 text-xs lg:grid-cols-2">
         <div className="space-y-3">
           <input value={dAuthor} onChange={(e) => setDAuthor(e.target.value)} placeholder="Author" className="input-field" />
           <input value={dTitle} onChange={(e) => setDTitle(e.target.value)} placeholder="Embed Title" className="input-field" />
@@ -219,7 +219,7 @@ export default function SocialCreatorCalcTools({ tool }: { tool: ToolDef }) {
           {status && <span className="ml-2 text-emerald-600">{status}</span>}
         </div>
         <div className="space-y-3">
-          <div style={{ borderLeftColor: dColor }} className="rounded-lg border-l-4 bg-[#2b2d31] text-white p-4 space-y-1.5">
+          <div style={{ borderLeftColor: dColor }} className="rounded-lg border-l-4 bg-[#2b2d31] text-white p-4 space-y-1.5 [overflow-wrap:anywhere]">
             <div className="text-[11px] text-neutral-300 font-semibold">{dAuthor}</div>
             <div className="text-sm font-bold">{dTitle}</div>
             <div className="text-xs text-neutral-300 whitespace-pre-wrap">{dDesc}</div>
