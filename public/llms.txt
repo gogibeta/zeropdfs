@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1634 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1640 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1634 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1640 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -525,6 +525,12 @@
 - [Authelia Config Generator](https://zeropdf.cv/authelia-config-generator/): Generate an Authelia configuration.yml with deny-by-default access control and placeholder secrets.
 - [Headscale Config Generator](https://zeropdf.cv/headscale-config-generator/): Generate a Headscale config.yaml for a self-hosted Tailscale control server with MagicDNS.
 - [Mattermost Config Generator](https://zeropdf.cv/mattermost-config-generator/): Generate a Mattermost config.json with PostgreSQL storage and a closed server.
+- [Nextcloud Config Generator](https://zeropdf.cv/nextcloud-config-generator/): Generate a Nextcloud config.php with PostgreSQL storage and a trusted domain.
+- [Immich Config Generator](https://zeropdf.cv/immich-config-generator/): Generate an Immich .env for Docker Compose with a separate upload location.
+- [Jellyfin Config Generator](https://zeropdf.cv/jellyfin-config-generator/): Generate a Jellyfin network.xml with UPnP off and a trusted local proxy.
+- [Vaultwarden Config Generator](https://zeropdf.cv/vaultwarden-config-generator/): Generate a Vaultwarden .env with signups closed by default.
+- [Forgejo Config Generator](https://zeropdf.cv/forgejo-config-generator/): Generate a Forgejo app.ini with PostgreSQL storage and registration closed.
+- [Authentik Config Generator](https://zeropdf.cv/authentik-config-generator/): Generate an Authentik .env for Docker Compose with PostgreSQL storage.
 
 ## Security & Privacy (https://zeropdf.cv/category/security-and-privacy/)
 
