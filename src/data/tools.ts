@@ -11799,6 +11799,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "Generate a Mattermost config.json with PostgreSQL storage and a closed server.",
     "category": "Developer & Data",
     "module": "zp-devrel"
+  },
+  {
+      "slug": "nextcloud-config-generator",
+      "name": "Nextcloud Config Generator",
+      "desc": "Generate a Nextcloud config.php with PostgreSQL storage and a trusted domain.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "immich-config-generator",
+      "name": "Immich Config Generator",
+      "desc": "Generate an Immich .env for Docker Compose with a separate upload location.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "jellyfin-config-generator",
+      "name": "Jellyfin Config Generator",
+      "desc": "Generate a Jellyfin network.xml with UPnP off and a trusted local proxy.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "vaultwarden-config-generator",
+      "name": "Vaultwarden Config Generator",
+      "desc": "Generate a Vaultwarden .env with signups closed by default.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "forgejo-config-generator",
+      "name": "Forgejo Config Generator",
+      "desc": "Generate a Forgejo app.ini with PostgreSQL storage and registration closed.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "authentik-config-generator",
+      "name": "Authentik Config Generator",
+      "desc": "Generate an Authentik .env for Docker Compose with PostgreSQL storage.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
   }
 ];
 
