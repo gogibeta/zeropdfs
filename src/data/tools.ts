@@ -12135,6 +12135,48 @@ export const TOOLS: ToolDef[] = [
       "desc": "Generate an Appwrite .env with domain and MariaDB settings.",
       "category": "Developer & Data",
       "module": "zp-devrel"
+  },
+  {
+      "slug": "supabase-config-generator",
+      "name": "Supabase Config Generator",
+      "desc": "Generate a Supabase .env with Postgres host and public URLs.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "pocketbase-config-generator",
+      "name": "PocketBase Config Generator",
+      "desc": "Generate a PocketBase .env with data folder and time zone.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "metabase-config-generator",
+      "name": "Metabase Config Generator",
+      "desc": "Generate a Metabase .env with PostgreSQL application storage.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "searxng-config-generator",
+      "name": "SearXNG Config Generator",
+      "desc": "Generate a SearXNG .env with instance name and base URL.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "mastodon-config-generator",
+      "name": "Mastodon Config Generator",
+      "desc": "Generate a Mastodon .env.production with domain and database.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "nocodb-config-generator",
+      "name": "NocoDB Config Generator",
+      "desc": "Generate a NocoDB .env with public URL and database settings.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
   }
 ];
 
