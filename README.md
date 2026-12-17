@@ -47,6 +47,10 @@ deployed and live-verified before it counts as done.
 
 ---
 
+## Muse fixes — 2026-12-17 (batch 236: competitor gaps, 6 new tools)
+
+Headlines: **six new config generators** (Audiobookshelf, PhotoPrism, Frigate, Coolify, Dokploy, Memos), deduped by function against the existing 1670 tools, all on-device with built-in samples. Proof: build exit 0 (3565 pages, sitemap 1823), harden 0 leaks, bare-name 0; production `d837438b` (Frigate JSX-brace fix after first live check 5/6), cloud browser 6/6 PASS. Site now 1676 tools. Next: competitor dedupe-build / feature gaps. Details: `muse changes/236th-changes.md`.
+
 ## Muse fixes — 2026-12-17 (batch 235: competitor gaps, 6 new tools)
 
 Headlines: **six new config generators** (Actual Budget, Syncthing, HedgeDoc, Miniflux, Linkding, Komga), deduped by function against the existing 1664 tools, all on-device with built-in samples. Proof: build exit 0 (3553 pages, sitemap 1817), harden 0 leaks, bare-name 0; production `0085f750`, cloud browser 6/6 PASS. Site now 1670 tools. Next: competitor dedupe-build / feature gaps. Details: `muse changes/235th-changes.md`.
