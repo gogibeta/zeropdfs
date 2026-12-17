@@ -11463,6 +11463,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "Generate an etcd config YAML with client and peer URLs, data directory and compaction retention.",
     "category": "Developer & Data",
     "module": "zp-devrel"
+  },
+  {
+    "slug": "cassandra-config-generator",
+    "name": "Cassandra Config Generator",
+    "desc": "Generate a cassandra.yaml with cluster name, native transport port, seeds and data directories.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "clickhouse-config-generator",
+    "name": "ClickHouse Config Generator",
+    "desc": "Generate a ClickHouse config.xml with HTTP and native ports, data path and memory limits.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "memcached-config-generator",
+    "name": "Memcached Config Generator",
+    "desc": "Generate a memcached.conf with memory limit, port, max connections and thread count.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "varnish-config-generator",
+    "name": "Varnish Config Generator",
+    "desc": "Generate a Varnish VCL with a backend, cache TTL, grace period and health probe.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "squid-config-generator",
+    "name": "Squid Config Generator",
+    "desc": "Generate a squid.conf forward-proxy config with port, cache directory and ACLs.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "wireguard-config-generator",
+    "name": "WireGuard Config Generator",
+    "desc": "Generate a WireGuard wg0.conf with interface address, listen port and a peer block.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
   }
 ];
 
