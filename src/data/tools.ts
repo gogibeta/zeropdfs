@@ -7880,7 +7880,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "subtitle-translator",
     "name": "Subtitle Translator",
-    "desc": "Free browser-based Subtitle Translator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Edit SRT and WebVTT subtitles in your browser. Optional online translation sends caption text to the public LibreTranslate service only after you confirm.",
     "category": "Audio & Video",
     "module": "zp-hmedia",
     "icon": "Mic"

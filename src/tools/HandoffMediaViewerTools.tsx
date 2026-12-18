@@ -11,7 +11,10 @@ import { Document as DocxDocument, Packer, Paragraph, HeadingLevel, TextRun } fr
 import { ToolDef } from '../data/tools';
 import { renderWebGL2Mesh } from '../lib/gpuEngine';
 import { getLazyFFmpeg, extractArchiveWith7z } from '../lib/lazyWasm';
-import { downloadBlob } from '../lib/sanitize';
+import { downloadBlob, downloadBlobWithRevocation } from '../lib/sanitize';
+import { subtitleTranslationHost, translationLanguages, reviewSubtitleTranslation,
+  acknowledgeSubtitleTranslation, cancelSubtitleTranslation, sendReviewedSubtitleTranslation,
+  type SubtitleReview } from '../lib/subtitleTranslationConsent';
 import LoadingState, { useBusyJob } from '../components/LoadingState';
 import { encodeMp3, computeChroma, estimateKey, decodeGifFrames, encodeGif, encodeGifFramesToMp4, rgbaToCanvas } from '../lib/audioWork';
 import { epubToPdf } from '../lib/convertEngine';
@@ -372,8 +375,76 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
   /* === §1 SPEECH & SUBTITLES === */
   const [subInput, setSubInput] = useState(`1\n00:00:01,000 --> 00:00:04,500\nWelcome to ZeroPDF — 100% private in-browser tools.\n\n2\n00:00:05,000 --> 00:00:09,200\nEvery file stays on your device with zero uploads.`);
   const [shiftMs, setShiftMs] = useState(0);
-  const [cues, setCues] = useState<SubCue[]>(() => parseSubtitles(`1\n00:00:01,000 --> 00:00:04,500\nWelcome to ZeroPDF — 100% private in-browser tools.\n\n2\n00:00:05,000 --> 00:00:09,200\nEvery file stays on your device with zero uploads.`));
+  const [cues, setCues] = useState<SubCue[]>(() => parseSubtitles(slug === 'subtitle-translator' ? '1\n00:00:01,000 --> 00:00:04,500\nA short example caption.\n\n2\n00:00:05,000 --> 00:00:09,200\nEdit this text or import your own subtitles.' : `1\n00:00:01,000 --> 00:00:04,500\nWelcome to ZeroPDF — 100% private in-browser tools.\n\n2\n00:00:05,000 --> 00:00:09,200\nEvery file stays on your device with zero uploads.`));
   const [targetLang, setTargetLang] = useState('Spanish');
+  const [subtitleReview, setSubtitleReview] = useState<SubtitleReview | null>(null);
+  const [subtitleAck, setSubtitleAck] = useState(false);
+  const [subtitleSending, setSubtitleSending] = useState(false);
+  const [subtitleReading, setSubtitleReading] = useState(false);
+  const translatorMounted = useRef(false);
+  const subtitleReviewRef = useRef<SubtitleReview | null>(null);
+  const subtitleJob = useRef<AbortController | null>(null);
+  const subtitleImportId = useRef(0);
+  const subtitleReadingRef = useRef(false);
+  const subtitleExportRevision = useRef(0);
+  const subtitleExportRevoke = useRef<(() => void) | null>(null);
+  const renderedSubtitleExportRevision = subtitleExportRevision.current;
+
+  const retireSubtitleExport = () => {
+    subtitleExportRevision.current++;
+    subtitleExportRevoke.current?.();
+    subtitleExportRevoke.current = null;
+  };
+
+  useEffect(() => {
+    if (slug !== 'subtitle-translator') return;
+    translatorMounted.current = true;
+    return () => {
+      translatorMounted.current = false;
+      subtitleImportId.current++;
+      retireSubtitleExport();
+      if (subtitleReviewRef.current) cancelSubtitleTranslation(subtitleReviewRef.current);
+      subtitleReviewRef.current = null;
+      subtitleJob.current?.abort();
+    };
+  }, [slug]);
+
+  const cancelSubtitleReview = () => {
+    if (subtitleReviewRef.current) cancelSubtitleTranslation(subtitleReviewRef.current);
+    subtitleReviewRef.current = null;
+    subtitleJob.current?.abort();
+    setSubtitleReview(null);
+    setSubtitleAck(false);
+  };
+  const updateSubtitleCues = (next: SubCue[]) => {
+    if (slug === 'subtitle-translator') {
+      cancelSubtitleReview();
+      retireSubtitleExport();
+      setStatus('Current cues edited locally.');
+    }
+    setCues(next);
+  };
+  const exportCurrentSubtitles = (asVtt: boolean, expectedRevision: number) => {
+    const text = asVtt ? cuesToVtt(cues) : cuesToSrt(cues);
+    const filename = asVtt ? 'edited-subtitles.vtt' : 'edited-subtitles.srt';
+    const mime = asVtt ? 'text/vtt' : 'text/plain';
+    if (slug !== 'subtitle-translator') {
+      dlText(text, filename, mime);
+      return;
+    }
+    const current = () => translatorMounted.current && !subtitleReadingRef.current &&
+      expectedRevision === subtitleExportRevision.current;
+    if (!current()) return;
+    const previous = subtitleExportRevoke.current;
+    const revoke = downloadBlobWithRevocation(new Blob([text], { type: mime }), filename);
+    // A synchronous download-bar listener may have changed the selected cues.
+    if (!current()) {
+      revoke();
+      return;
+    }
+    subtitleExportRevoke.current = revoke;
+    previous?.();
+  };
   const [ttsText, setTtsText] = useState('Welcome to ZeroPDF. Type or paste any text here to listen instantly with natural browser voices.');
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [voiceIdx, setVoiceIdx] = useState(0);
@@ -553,8 +624,34 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
             Import SRT / VTT
             <input type="file" accept=".srt,.vtt,.txt" className="hidden" onChange={async (e) => {
               const f = e.currentTarget.files?.[0]; if (!f) return;
-              const p = parseSubtitles(await f.text());
-              setCues(p); setStatus(`Loaded ${p.length} cues from ${f.name}`);
+              if (slug !== 'subtitle-translator') {
+                const p = parseSubtitles(await f.text());
+                setCues(p); setStatus(`Loaded ${p.length} cues from ${f.name}`);
+                return;
+              }
+              // A new file invalidates approval immediately, before file.text().
+              const id = ++subtitleImportId.current;
+              subtitleReadingRef.current = true;
+              setSubtitleReading(true);
+              cancelSubtitleReview();
+              retireSubtitleExport();
+              setStatus('Reading subtitles in this browser…');
+              try {
+                const raw = await f.text();
+                if (!translatorMounted.current || id !== subtitleImportId.current) return;
+                const next = parseSubtitles(raw);
+                setCues(next);
+                setStatus('Loaded ' + next.length + ' cues locally.');
+              } catch {
+                if (translatorMounted.current && id === subtitleImportId.current) {
+                  setStatus('Could not read the selected file. The current cues are unchanged.');
+                }
+              } finally {
+                if (translatorMounted.current && id === subtitleImportId.current) {
+                  subtitleReadingRef.current = false;
+                  setSubtitleReading(false);
+                }
+              }
             }} />
           </label>
           {slug === 'subtitle-editor' ? (
@@ -565,47 +662,110 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
             </>
           ) : (
             <>
-              <select value={targetLang} onChange={(e) => setTargetLang(e.currentTarget.value)} className="input-field text-xs">
-                {['Spanish', 'French', 'German', 'Hindi', 'Bengali', 'Portuguese', 'Japanese', 'Korean', 'Arabic', 'Chinese'].map((l) => <option key={l}>{l}</option>)}
+              <select aria-label="Target language" value={targetLang} onChange={(e) => {
+                cancelSubtitleReview();
+                setTargetLang(e.currentTarget.value);
+                setStatus('Target language changed. Review the current cues before sending.');
+              }} className="input-field text-xs">
+                {Object.keys(translationLanguages).map((l) => <option key={l}>{l}</option>)}
               </select>
-              <button className="btn-secondary text-xs" disabled={busy} onClick={async () => {
-                if (!cues.length) return setStatus('Import an SRT/VTT file first.');
-                const codeMap: Record<string, string> = { Spanish: 'es', French: 'fr', German: 'de', Hindi: 'hi', Bengali: 'bn', Portuguese: 'pt', Japanese: 'ja', Korean: 'ko', Arabic: 'ar', Chinese: 'zh' };
-                const target = codeMap[targetLang] || 'es';
-                await beginJob(); setStatus(`Translating ${cues.length} cues to ${targetLang} via the public LibreTranslate instance...`);
-                try {
-                  const next = [...cues];
-                  for (let i = 0; i < next.length; i++) {
-                    if (!next[i].text.trim()) continue;
-                    const resp = await fetch('https://translate.argosopentech.com/translate', {
-                      method: 'POST',
-                      headers: { 'Content-Type': 'application/json' },
-                      body: JSON.stringify({ q: next[i].text, source: 'auto', target, format: 'text' }),
-                    });
-                    if (!resp.ok) throw new Error(`Translation service returned HTTP ${resp.status} — it may be down or rate-limited.`);
-                    const data = await resp.json();
-                    if (typeof data.translatedText === 'string') next[i] = { ...next[i], text: data.translatedText };
-                  }
-                  setCues(next);
-                  setStatus(`Translated ${next.length} cues to ${targetLang} (LibreTranslate public instance). Review the text before exporting.`);
-                } catch (e: any) {
-                  setStatus(`Auto-translation failed: ${e.message} Your original cues are unchanged — translate them manually in the fields below.`);
-                }
-                endJob();
-              }}>{busy ? 'Translating...' : `Auto-translate to ${targetLang}`}</button>
+              <button type="button" className="btn-secondary text-xs" aria-describedby="subtitle-send-disclosure"
+                disabled={subtitleSending || subtitleReading || Boolean(subtitleReview)} onClick={() => {
+                  if (!translatorMounted.current || subtitleJob.current || subtitleReadingRef.current || subtitleReviewRef.current) return;
+                  const review = reviewSubtitleTranslation(cues, targetLang);
+                  if (!review) return setStatus('Import or enter at least one nonblank cue first.');
+                  subtitleReviewRef.current = review;
+                  setSubtitleAck(false);
+                  setSubtitleReview(review);
+                }}>Review online translation</button>
+              {subtitleSending && <button type="button" className="btn-secondary text-xs" onClick={() => {
+                if (!subtitleJob.current || !subtitleReviewRef.current || subtitleJob.current.signal.aborted) return;
+                cancelSubtitleReview();
+                setStatus('Stopped sending further cues. Text already sent cannot be recalled. The current cues are unchanged.');
+              }}>Stop sending</button>}
             </>
           )}
-          <button className="btn-primary text-xs" onClick={() => dlText(cuesToSrt(cues), 'edited-subtitles.srt')}>Export SRT</button>
-          <button className="btn-secondary text-xs" onClick={() => dlText(cuesToVtt(cues), 'edited-subtitles.vtt', 'text/vtt')}>Export VTT</button>
+          <button className="btn-primary text-xs" disabled={slug === 'subtitle-translator' && subtitleReading} onClick={() => exportCurrentSubtitles(false, renderedSubtitleExportRevision)}>{slug === 'subtitle-translator' ? 'Export current SRT' : 'Export SRT'}</button>
+          <button className="btn-secondary text-xs" disabled={slug === 'subtitle-translator' && subtitleReading} onClick={() => exportCurrentSubtitles(true, renderedSubtitleExportRevision)}>{slug === 'subtitle-translator' ? 'Export current VTT' : 'Export VTT'}</button>
         </div>
+        {slug === 'subtitle-translator' && (
+          <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs space-y-2">
+            <p id="subtitle-send-disclosure">
+              Importing, editing, and exporting happen in this browser. Online translation is optional and requires internet access.
+              If you send the cues, their text and language choices go to the public LibreTranslate service at <strong>{subtitleTranslationHost}</strong>.
+              The file, filename, and timing fields are not sent as separate data. Anything in the cue text below, including tags or timing-like text, will be sent.
+              The service receives normal request information such as your IP address.
+              Do not send confidential captions.
+            </p>
+            {subtitleReview && (
+              <div className="space-y-2">
+                <p>Send {subtitleReview.count} nonblank cue(s) from the text below for translation into {subtitleReview.target}.</p>
+                <label className="flex items-start gap-2">
+                  <input type="checkbox" checked={subtitleAck} disabled={subtitleSending} onChange={(e) => {
+                    if (subtitleReviewRef.current !== subtitleReview || subtitleJob.current) return;
+                    acknowledgeSubtitleTranslation(subtitleReview, e.currentTarget.checked);
+                    setSubtitleAck(e.currentTarget.checked);
+                  }} />
+                  <span>I understand that the cue text will leave this device.</span>
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" className="btn-primary text-xs" disabled={!subtitleAck || subtitleSending || subtitleReading}
+                    onClick={async () => {
+                      if (!translatorMounted.current || !subtitleAck || subtitleReviewRef.current !== subtitleReview
+                        || subtitleJob.current || subtitleReadingRef.current) return;
+                      const controller = new AbortController();
+                      subtitleJob.current = controller;
+                      const isCurrent = () => translatorMounted.current && subtitleJob.current === controller &&
+                        subtitleReviewRef.current === subtitleReview && !subtitleReadingRef.current && !controller.signal.aborted;
+                      setSubtitleSending(true);
+                      setStatus('Sending the reviewed cue text for online translation…');
+                      try {
+                        if (!isCurrent()) return;
+                        const result = await sendReviewedSubtitleTranslation(subtitleReview, cues, targetLang, controller.signal, (url, options) => {
+                          if (!isCurrent()) throw new Error('Translation approval changed.');
+                          return fetch(url, options);
+                        });
+                        if (!isCurrent()) return;
+                        subtitleReviewRef.current = null;
+                        setSubtitleReview(null);
+                        setSubtitleAck(false);
+                        retireSubtitleExport();
+                        setCues(result.cues);
+                        setStatus('Updated ' + result.count + ' cue(s). Review the current text before exporting.');
+                      } catch (error) {
+                        if (isCurrent()) {
+                          setStatus('Online translation failed. The current cues are unchanged. Choosing Send again will resend the reviewed cues, including any the service already received. ' +
+                            (error instanceof Error ? error.message : ''));
+                          // The same current snapshot and destination were already acknowledged.
+                          // Renew only its local one-use ticket; retry still needs another Send click.
+                          const same = reviewSubtitleTranslation(cues, targetLang);
+                          if (same) {
+                            acknowledgeSubtitleTranslation(same, true);
+                            subtitleReviewRef.current = same;
+                            setSubtitleReview(same);
+                          }
+                        }
+                      } finally {
+                        if (subtitleJob.current === controller) {
+                          subtitleJob.current = null;
+                          if (translatorMounted.current) setSubtitleSending(false);
+                        }
+                      }
+                    }}>Send {subtitleReview.count} cue texts and translate</button>
+                  <button type="button" className="btn-secondary text-xs" disabled={subtitleSending} onClick={cancelSubtitleReview}>Cancel</button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
         <div className="space-y-2 max-h-[420px] overflow-y-auto pr-1">
           {cues.map((c, idx) => (
             <div key={idx} className="grid grid-cols-12 gap-2 items-center p-2 rounded-lg border border-neutral-200 dark:border-neutral-800 text-xs">
               <span className="col-span-1 font-mono opacity-60">#{idx + 1}</span>
-              <input value={c.start} onInput={(e) => { const n = [...cues]; n[idx] = { ...c, start: e.currentTarget.value }; setCues(n); }} className="col-span-2 input-field font-mono text-xs" />
-              <input value={c.end} onInput={(e) => { const n = [...cues]; n[idx] = { ...c, end: e.currentTarget.value }; setCues(n); }} className="col-span-2 input-field font-mono text-xs" />
-              <input value={c.text} onInput={(e) => { const n = [...cues]; n[idx] = { ...c, text: e.currentTarget.value }; setCues(n); }} className="col-span-6 input-field text-xs" placeholder={slug === 'subtitle-translator' ? `Enter ${targetLang} translation...` : 'Subtitle text'} />
-              <button className="col-span-1 text-rose-500 hover:underline" onClick={() => setCues(cues.filter((_, i) => i !== idx))}>✕</button>
+              <input value={c.start} onInput={(e) => { const n = [...cues]; n[idx] = { ...c, start: e.currentTarget.value }; updateSubtitleCues(n); }} className="col-span-2 input-field font-mono text-xs" />
+              <input value={c.end} onInput={(e) => { const n = [...cues]; n[idx] = { ...c, end: e.currentTarget.value }; updateSubtitleCues(n); }} className="col-span-2 input-field font-mono text-xs" />
+              <input value={c.text} onInput={(e) => { const n = [...cues]; n[idx] = { ...c, text: e.currentTarget.value }; updateSubtitleCues(n); }} className="col-span-6 input-field text-xs" placeholder={slug === 'subtitle-translator' ? `Enter ${targetLang} translation...` : 'Subtitle text'} />
+              <button className="col-span-1 text-rose-500 hover:underline" onClick={() => updateSubtitleCues(cues.filter((_, i) => i !== idx))}>✕</button>
             </div>
           ))}
         </div>

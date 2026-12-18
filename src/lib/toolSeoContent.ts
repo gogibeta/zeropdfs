@@ -1028,9 +1028,39 @@ function subtitleCaseGuide(): ToolSeoGuide {
   };
 }
 
+function subtitleTranslatorGuide(tool: ToolDef): ToolSeoGuide {
+  return {
+    title: 'Subtitle Translator and SRT or WebVTT Editor | ZeroPDF',
+    description: tool.desc,
+    schemaCategory: 'MultimediaApplication',
+    specs: {
+      engine: 'Local editing with optional public LibreTranslate',
+      input: 'SRT and WebVTT subtitle files',
+      offline: 'Automatic translation requires internet access',
+    },
+    featureList: ['Import, edit, and export SRT or WebVTT', 'Optional online translation with advance disclosure', 'Manual editing without sending captions'],
+    intro: [
+      'Open SRT or WebVTT subtitles, correct the wording or timing in the cue fields, and export the current cues. You can do that without sending caption text to a translation service.',
+      'If you choose online translation, your browser sends each nonblank cue’s text to the public LibreTranslate service at translate.argosopentech.com after you acknowledge the disclosure and explicitly send it. Do not send confidential captions.',
+    ],
+    sections: [{
+      h2: 'Translate subtitles or edit them manually',
+      paragraphs: ['Choose a target language and review the count of cue texts before sending. Check your cue text before sending and keep your original file. Import and export can normalize cue timings and drop WebVTT cue IDs or settings; review any inline tags after translating.'],
+      steps: ['Import an SRT or WebVTT file.', 'Edit cues manually, or choose Review online translation.', 'Acknowledge the disclosure and choose Send only if you want the service to receive the caption text.', 'Review the result and export the current cues as SRT or WebVTT.'],
+    }],
+    faqs: [
+      { q: 'Does Subtitle Translator send my captions anywhere?', a: 'Manual editing and export do not send captions. Only after you confirm the disclosure and choose Send does the public LibreTranslate service receive cue text, a request to detect the source language, and the target language. It also receives normal request information such as your IP address.' },
+      { q: 'Can I edit subtitles without the online service?', a: 'Yes. Import, edit, and export cues manually without choosing Send. Automatic translation requires internet access and depends on service availability.' },
+      { q: 'Does Stop sending undo requests?', a: 'No. It stops further requests; anything already sent to the translation service cannot be recalled.' },
+    ],
+    workflowLinks: [],
+  };
+}
+
 export function getToolSeoGuide(tool: ToolDef): ToolSeoGuide {
   if (tool.slug === 'metadata-remover') return metadataRemoverGuide();
   if (tool.slug === 'subtitle-case-converter') return subtitleCaseGuide();
+  if (tool.slug === 'subtitle-translator') return subtitleTranslatorGuide(tool);
   const profile = classifyTool(tool);
   const seed = hashSlug(tool.slug);
   const specs = ENGINE_SPECS[tool.module] || ENGINE_SPECS.essential;
