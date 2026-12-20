@@ -223,9 +223,12 @@ export async function splitByTextOrBookmarks(
 
 export async function compressPdf(
   bytes: Uint8Array,
-  options: { quality: number; scale: number; grayscale?: boolean; targetKB?: number },
+  options: { quality: number; scale: number; grayscale?: boolean; targetKB?: number; requireGrayscaleRaster?: boolean },
   onProgress?: (p: number) => void
 ): Promise<Uint8Array> {
+  if (options.requireGrayscaleRaster && (!options.grayscale || (options.targetKB ?? 0) > 0)) {
+    throw new Error('Grayscale image conversion requires manual mode.');
+  }
   // First try lossless structural optimization
   const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
   doc.setTitle('');
@@ -285,7 +288,7 @@ export async function compressPdf(
   }
 
   const raster = await renderAt(options.scale, options.quality, Boolean(options.grayscale));
-  return raster.byteLength < lossless.byteLength ? raster : lossless;
+  return options.requireGrayscaleRaster || raster.byteLength < lossless.byteLength ? raster : lossless;
 }
 
 export async function analyzePdfSize(bytes: Uint8Array) {
@@ -1076,9 +1079,15 @@ export async function splitOddEvenPdf(bytes: Uint8Array, baseName: string): Prom
 export async function compressPdfToTarget(
   bytes: Uint8Array,
   targetKB: number,
-  onProgress?: (p: number) => void
+  onProgress?: (p: number) => void,
+  exact?: { maxBytes: number; allowRasterizedPages: boolean }
 ): Promise<{ bytes: Uint8Array; reachedTarget: boolean; smallestBytes: number; attempts: number }> {
-  const targetBytes = Math.max(1, targetKB) * 1024;
+  // The canonical single-file control opts in to an exact byte limit.
+  // Preserve legacy target and raster behavior for all other callers.
+  if (exact && (!Number.isSafeInteger(exact.maxBytes) || exact.maxBytes < 1)) {
+    throw new Error('Invalid PDF byte target.');
+  }
+  const targetBytes = exact ? exact.maxBytes : Math.max(1, targetKB) * 1024;
   let lossless = await (async () => {
     const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
     doc.setTitle(''); doc.setAuthor(''); doc.setSubject(''); doc.setKeywords([]);
@@ -1089,6 +1098,9 @@ export async function compressPdfToTarget(
   const qpdfLossless = await compressPdfLossless(lossless);
   if (qpdfLossless && qpdfLossless.byteLength < lossless.byteLength) lossless = qpdfLossless;
   if (lossless.byteLength <= targetBytes) return { bytes: lossless, reachedTarget: true, smallestBytes: lossless.byteLength, attempts: 0 };
+  if (exact && !exact.allowRasterizedPages) {
+    return { bytes: lossless, reachedTarget: false, smallestBytes: lossless.byteLength, attempts: 0 };
+  }
   const pdf = await loadPdfJs(bytes);
   const renderAt = async (scale: number, quality: number, grayscale: boolean): Promise<Uint8Array> => {
     const out = await PDFDocument.create();
@@ -1125,7 +1137,8 @@ export async function compressPdfToTarget(
   let attempts = 0;
   for (const [sc, q, gs] of ladder) {
     attempts++;
-    const res = await renderAt(sc, q, gs);
+    // Target-size consent only permits image pages, not a grayscale conversion.
+    const res = await renderAt(sc, q, exact ? false : gs);
     if (res.byteLength < best.byteLength) best = res;
     if (res.byteLength <= targetBytes) return { bytes: res, reachedTarget: true, smallestBytes: res.byteLength, attempts };
   }

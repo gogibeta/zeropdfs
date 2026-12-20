@@ -38,7 +38,14 @@ import {
   detectChapterBookmarks, type BookmarkEntry,
 } from '../lib/pdfBookmarks';
 import { ensureDecrypted } from '../lib/qpdfDecrypt';
+import { parsePdfByteTarget } from '../lib/parsePdfByteTarget';
 import LoadingState, { useBusyJob } from '../components/LoadingState';
+
+function singlePdfSizeSummary(input: number, output: number): string {
+  const delta = output - input;
+  const change = delta === 0 ? 'same size' : `${Math.abs(delta)} B ${delta > 0 ? 'larger' : 'smaller'}`;
+  return `Input ${formatBytes(input)} · output ${formatBytes(output)} (${change})`;
+}
 
 export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
   const slug = PDF_ESSENTIAL_ALIAS[tool.slug] || tool.slug;
@@ -71,6 +78,8 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
   const [scale, setScale] = useState(1.6);
   const [grayscale, setGrayscale] = useState(false);
   const [targetKB, setTargetKB] = useState<number>(Number(tool.preset?.targetKB || 0));
+  const [singleTargetText, setSingleTargetText] = useState('0');
+  const [allowSingleRaster, setAllowSingleRaster] = useState(false);
   const [sizeCapKB, setSizeCapKB] = useState(500);
   const [halfMode, setHalfMode] = useState<'document' | 'slice-vertical' | 'slice-horizontal'>('slice-vertical');
   const [phrase, setPhrase] = useState('Invoice');
@@ -145,7 +154,15 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
 
   const isMulti = ['merge-pdf', 'pdf-to-zip', 'alternate-mix-pdf', 'compress-pdf', 'rotate-pdf'].includes(slug) || slug.startsWith('compress-pdf-to-');
 
+  const preciseSingle = slug === 'compress-pdf' && files.length === 1;
+  const exactTarget = preciseSingle ? parsePdfByteTarget(singleTargetText) : { kind: 'manual' as const };
+  const exactTargetMode = preciseSingle && exactTarget.kind === 'target';
+
   const loadForOrganize = async (selected: File[]) => {
+    if (slug === 'compress-pdf') {
+      setAllowSingleRaster(false);
+      setCompressNote('');
+    }
     setFiles(selected);
     setAnalysis(null);
     setStatus('');
@@ -269,7 +286,28 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
         saveBlob(blob, `${base}_bundle.zip`);
         setStatus(`Bundled ${files.length} PDF(s) into ZIP (${formatBytes(blob.size)}).`);
       } else if (slug === 'compress-pdf' || slug.startsWith('compress-pdf-to-')) {
-        if (files.length === 1) {
+        if (preciseSingle) {
+          setCompressNote('');
+          if (exactTarget.kind === 'invalid') throw new Error(exactTarget.message);
+          if (exactTarget.kind === 'target') {
+            const res = await compressPdfToTarget(bytes0, targetKB, setProgress, {
+              maxBytes: exactTarget.maxBytes,
+              allowRasterizedPages: allowSingleRaster,
+            });
+            saveBytes(res.bytes, `${base}_compressed.pdf`);
+            const reached = res.bytes.byteLength <= exactTarget.maxBytes;
+            setStatus(`Target ${exactTarget.maxBytes} B ${reached ? 'reached' : 'not reached'}. ${singlePdfSizeSummary(f0.size, res.bytes.byteLength)}.`);
+            if (!reached && !allowSingleRaster) {
+              setCompressNote('Structural compression did not reach the target. You can opt into image-based compression to try again.');
+            }
+          } else {
+            const out = await compressPdf(bytes0, {
+              quality, scale, grayscale, requireGrayscaleRaster: grayscale,
+            }, setProgress);
+            saveBytes(out, `${base}_compressed.pdf`);
+            setStatus(`${grayscale ? 'Grayscale image PDF' : 'PDF output'}: ${singlePdfSizeSummary(f0.size, out.byteLength)}.`);
+          }
+        } else if (files.length === 1) {
           if (targetKB > 0) {
             const res = await compressPdfToTarget(bytes0, targetKB, setProgress);
             const pct = Math.max(0, Math.round((1 - res.bytes.byteLength / Math.max(1, bytes0.byteLength)) * 100));
@@ -571,20 +609,45 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4">
           <label className="text-xs space-y-1">
             <span className="font-medium">Target Size (KB, 0 = manual)</span>
-            <input type="number" min={0} value={targetKB} onChange={(e) => setTargetKB(Number(e.target.value))} className="input-field" />
+            <input type="number" min={0} step={preciseSingle ? 'any' : undefined}
+              value={preciseSingle ? singleTargetText : targetKB}
+              aria-invalid={preciseSingle && exactTarget.kind === 'invalid' ? true : undefined}
+              onChange={(e) => {
+                const value = e.currentTarget.value;
+                if (slug === 'compress-pdf') setSingleTargetText(value);
+                setTargetKB(Number(value));
+              }} className="input-field" />
           </label>
           <label className="text-xs space-y-1">
             <span className="font-medium">JPEG Quality ({Math.round(quality * 100)}%)</span>
-            <input type="range" min={0.25} max={0.95} step={0.05} value={quality} onChange={(e) => setQuality(Number(e.target.value))} className="w-full" />
+            <input type="range" min={0.25} max={0.95} step={0.05} value={quality} disabled={exactTargetMode} onChange={(e) => setQuality(Number(e.target.value))} className="w-full" />
           </label>
           <label className="text-xs space-y-1">
             <span className="font-medium">Render Scale ({scale}x)</span>
-            <input type="range" min={0.6} max={2.0} step={0.1} value={scale} onChange={(e) => setScale(Number(e.target.value))} className="w-full" />
+            <input type="range" min={0.6} max={2.0} step={0.1} value={scale} disabled={exactTargetMode} onChange={(e) => setScale(Number(e.target.value))} className="w-full" />
           </label>
           <label className="flex items-center gap-2 text-xs pt-4">
-            <input type="checkbox" checked={grayscale} onChange={(e) => setGrayscale(e.target.checked)} />
-            <span>Convert to grayscale</span>
+            <input type="checkbox" checked={grayscale} disabled={exactTargetMode} onChange={(e) => setGrayscale(e.target.checked)} />
+            <span>{preciseSingle ? 'Grayscale (rebuild pages as images)' : 'Convert to grayscale'}</span>
           </label>
+          {preciseSingle && exactTarget.kind === 'invalid' && (
+            <p role="alert" className="text-xs text-red-600 sm:col-span-2 lg:col-span-4">{exactTarget.message}</p>
+          )}
+          {preciseSingle && exactTarget.kind === 'manual' && (
+            <p className="text-xs text-neutral-600 dark:text-neutral-400 sm:col-span-2 lg:col-span-4">
+              Grayscale always rebuilds pages as images. Other manual settings may also rebuild pages to save space. Image PDFs do not carry over selectable text, links, annotations or forms.
+            </p>
+          )}
+          {exactTargetMode && (
+            <div className="space-y-1 text-xs sm:col-span-2 lg:col-span-4">
+              <p>Target mode sets its own compression settings.</p>
+              <label className="flex items-center gap-2">
+                <input type="checkbox" checked={allowSingleRaster} onChange={(e) => setAllowSingleRaster(e.currentTarget.checked)} />
+                Allow rebuilding pages as images to try to reach the target
+              </label>
+              <p>Rebuilding pages as images does not carry over selectable text, links, annotations or forms.</p>
+            </div>
+          )}
         </div>
       )}
 
@@ -853,7 +916,7 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
       )}
 
       <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-3">
-        <button type="button" disabled={!files.length || busy} onClick={run} className="btn-primary">
+        <button type="button" disabled={!files.length || busy || (preciseSingle && exactTarget.kind === 'invalid')} onClick={run} className="btn-primary">
           {busy ? `Processing (${progress}%)...` : `Run ${tool.name}`}
         </button>
         {status && <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">{status}</span>}
