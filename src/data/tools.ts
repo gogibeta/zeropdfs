@@ -3429,7 +3429,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "chat-with-pdf",
     "name": "Chat with PDF",
-    "desc": "Ask questions about your PDF using your own free Gemini API key (BYOK).",
+    "desc": "Search PDF text locally, or use a configured AI provider that receives extracted text and your question.",
     "category": "AI & Smart",
     "module": "ai",
     "badge": "BYOK"
@@ -3437,7 +3437,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "summarize-pdf",
     "name": "Summarize PDF",
-    "desc": "Instant local extractive summary or Gemini AI summary (BYOK).",
+    "desc": "Summarize PDF text locally, or use a configured AI provider that receives extracted text.",
     "category": "AI & Smart",
     "module": "ai"
   },

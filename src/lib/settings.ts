@@ -211,6 +211,26 @@ export function normalizeBaseUrl(raw: string): string {
   return u;
 }
 
+/**
+ * Admission for the explicit reviewed PDF AI send only. Existing provider
+ * storage and model discovery are not changed. Do not echo the supplied URL
+ * on failure (user information or a query may contain credentials).
+ */
+export function reviewedCustomEndpoint(raw: string, apiType: CustomProvider['apiType']): { endpoint: string; localHttpWarning: boolean } {
+  const invalid = () => new Error('Use an absolute HTTPS provider URL without embedded credentials, query or fragment. HTTP is supported only for explicit loopback hosts.');
+  const value = (raw || '').trim();
+  const authority = /^https?:\/\/([^/?#]+)/i.exec(value)?.[1];
+  if (!authority || authority.includes('@') || /[?#\\\s]/.test(value)) throw invalid();
+  const explicitLoopback = /^(?:localhost|127\.0\.0\.1|\[::1\])(?::[0-9]+)?$/i.test(authority);
+  const base = normalizeBaseUrl(value);
+  const operation = apiType === 'anthropic' ? '/messages' : '/chat/completions';
+  let target: URL;
+  try { target = new URL(base + operation); } catch { throw invalid(); }
+  if (target.username || target.password || target.search || target.hash ||
+      (target.protocol !== 'https:' && !(target.protocol === 'http:' && explicitLoopback))) throw invalid();
+  return { endpoint: target.href, localHttpWarning: target.protocol === 'http:' };
+}
+
 function modelsUrl(p: CustomProvider): string {
   return `${normalizeBaseUrl(p.baseUrl)}/models`;
 }
@@ -273,7 +293,10 @@ export async function fetchCustomModels(p: CustomProvider): Promise<string[]> {
 
 /** One chat call through a custom provider. `keyOverride` lets an AI tool's
  * own key field win over the saved provider key when the user typed one. */
-export async function callCustomChat(p: CustomProvider, prompt: string, keyOverride?: string): Promise<string> {
+export async function callCustomChat(p: CustomProvider, prompt: string, keyOverride?: string, redirect?: RequestRedirect, reviewedEndpoint?: string): Promise<string> {
+  const reviewed = reviewedEndpoint !== undefined;
+  const target = reviewed ? reviewedCustomEndpoint(p.baseUrl, p.apiType) : null;
+  if (target && target.endpoint !== reviewedEndpoint) throw new Error('Provider destination changed. Review the request again before sending.');
   const base = normalizeBaseUrl(p.baseUrl);
   const key = (keyOverride || '').trim() || p.apiKey;
   const model = p.model.trim();
@@ -295,12 +318,16 @@ export async function callCustomChat(p: CustomProvider, prompt: string, keyOverr
   }
   let res: Response;
   try {
-    res = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body) });
+    // The reviewed endpoint must be the actual fetch target, not merely a
+    // display string. Refuse redirects for this single-send consent.
+    res = await fetch(target?.endpoint || url, { method: 'POST', headers, body: JSON.stringify(body), ...(reviewed ? { redirect: 'error' as const } : redirect ? { redirect } : {}) });
   } catch {
+    if (reviewed) throw new Error('Could not reach the reviewed provider. Check the endpoint and connection.');
     throw new Error(`Could not reach ${base} — check the base URL and your connection.`);
   }
   const data = await res.json().catch(() => null);
   if (!res.ok) {
+    if (reviewed) throw new Error(`Reviewed AI request failed (HTTP ${res.status}).`);
     const msg = (data as { error?: { message?: string } } | null)?.error?.message
       || (data as { error?: { type?: string } } | null)?.error?.type
       || (data as { message?: string } | null)?.message

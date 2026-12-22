@@ -1057,10 +1057,43 @@ function subtitleTranslatorGuide(tool: ToolDef): ToolSeoGuide {
   };
 }
 
+function pdfAiGuide(tool: ToolDef): ToolSeoGuide {
+  const chat = tool.slug === 'chat-with-pdf';
+  const action = chat ? 'answer questions about' : 'summarize';
+  const local = chat ? 'Local text search' : 'Local extractive summary';
+  const payload = chat ? 'up to 28,000 characters of extracted PDF text and your question' : 'up to 28,000 characters of extracted PDF text';
+  return {
+    title: chat ? 'Chat with PDF — Local Search or Connected AI | ZeroPDF' : 'Summarize PDF — Local Summary or Connected AI | ZeroPDF',
+    description: tool.desc,
+    schemaCategory: 'UtilitiesApplication',
+    specs: {
+      engine: local + ' or configured AI provider',
+      input: 'PDF documents with selectable text',
+      offline: 'Local mode with cached assets; connected AI needs a reachable provider',
+    },
+    featureList: ['Local PDF text extraction', local, 'Connected AI with a configured provider'],
+    intro: [
+      'Open a PDF to ' + action + ' its selectable text. Run locally uses ' + local.toLowerCase() + ' in your browser, even if an AI provider is configured.',
+      'When a Gemini key or a supported custom provider is configured, you can review an online request and explicitly choose Send. That request includes ' + payload + ' for the provider shown in the review. The original PDF file is not posted. Do not send confidential content.',
+    ],
+    sections: [
+      { h2: 'Check your processing mode before running', paragraphs: ['The tool can load a saved Gemini key from this browser or use the active custom provider. A custom provider with a configured model can make online review available even if this tool’s key field is empty. Run locally never sends document text.'], steps: ['Open a PDF with selectable text.', chat ? 'Enter your question.' : 'Choose local or online processing.', 'Run locally, or review the online request and choose Send only if you want to share the displayed content with the named provider.', 'Review the result.'] },
+      { h2: 'What connected AI receives', paragraphs: ['Only choosing Send in the online review sends ' + payload + ' to Gemini or your configured custom endpoint, along with an API credential if required. The provider controls its handling of those requests. Canceling or running locally does not send document text to an AI provider.'] },
+    ],
+    faqs: [
+      { q: 'Does this tool send my PDF contents anywhere?', a: 'Running locally does not send document text to an AI provider. If you review an online request and choose Send, the request includes ' + payload + ' for the provider shown; the original PDF file is not posted.' },
+      { q: 'Can I use this tool without a key?', a: 'Yes. Run locally works with or without a configured AI connection. A configured custom provider may make online review available without a key.' },
+      { q: 'Can I use a scanned PDF?', a: 'This tool extracts selectable text. Run OCR PDF first if your scan has no text layer.' },
+    ],
+    workflowLinks: [{ slug: 'ocr-pdf', name: 'OCR PDF', reason: 'Create selectable text from scanned pages before extracting text.' }],
+  };
+}
+
 export function getToolSeoGuide(tool: ToolDef): ToolSeoGuide {
   if (tool.slug === 'metadata-remover') return metadataRemoverGuide();
   if (tool.slug === 'subtitle-case-converter') return subtitleCaseGuide();
   if (tool.slug === 'subtitle-translator') return subtitleTranslatorGuide(tool);
+  if (tool.slug === 'chat-with-pdf' || tool.slug === 'summarize-pdf') return pdfAiGuide(tool);
   const profile = classifyTool(tool);
   const seed = hashSlug(tool.slug);
   const specs = ENGINE_SPECS[tool.module] || ENGINE_SPECS.essential;
@@ -1235,7 +1268,8 @@ export interface CategorySeoInfo {
 export function getCategorySeoInfo(category: ToolCategory, count: number): CategorySeoInfo {
   const rawTitle = `${category} Tools (${count} Free) | ZeroPDF`;
   const title = rawTitle.length <= 60 ? rawTitle : `${category} (${count} Tools) | ZeroPDF`;
-  const rawDesc = `Browse ${count} free browser-based ${category.toLowerCase()} tools on ZeroPDF. Every utility runs locally on your device with no uploads or watermarks.`;
+  const connected = category === 'AI & Smart' || category === 'Audio & Video';
+  const rawDesc = connected ? `Browse ${count} free browser-based ${category.toLowerCase()} tools on ZeroPDF. Local tools and optional connected features; check each tool's data-sharing notice.` : `Browse ${count} free browser-based ${category.toLowerCase()} tools on ZeroPDF. Every utility runs locally on your device with no uploads or watermarks.`;
   const description = rawDesc.length <= 155 ? rawDesc : rawDesc.slice(0, 152).replace(/\s+\S*$/, '').trim() + '...';
 
   return {
@@ -1243,14 +1277,14 @@ export function getCategorySeoInfo(category: ToolCategory, count: number): Categ
     description,
     heading: `About ZeroPDF's ${category} Toolkit`,
     paragraphs: [
-      `This hub brings together all ${count} browser-based utilities in the ${category} category. Every tool listed above runs directly on your own computer, tablet, or phone inside your current browser tab—so files, pasted data, and configuration details never travel to an external server.`,
-      `Because processing executes locally, you skip upload wait times, per-hour file caps, and watermarked trial exports. Open any tool in the grid above, adjust your settings, and save the finished result right away. Most tools also keep working offline once the page loads, making this collection dependable on restricted office networks, campus Wi-Fi, or travel connections.`,
+      connected ? `This hub brings together all ${count} browser-based utilities in the ${category} category, including local tools and connected features that may send content to a provider. Check each tool's data-sharing notice before running.` : `This hub brings together all ${count} browser-based utilities in the ${category} category. Every tool listed above runs directly on your own computer, tablet, or phone inside your current browser tab—so files, pasted data, and configuration details never travel to an external server.`,
+      connected ? 'Many local operations work offline after their required assets are cached. Connected features need a reachable provider, and request handling or limits may depend on that service.' : `Because processing executes locally, you skip upload wait times, per-hour file caps, and watermarked trial exports. Open any tool in the grid above, adjust your settings, and save the finished result right away. Most tools also keep working offline once the page loads, making this collection dependable on restricted office networks, campus Wi-Fi, or travel connections.`,
       `Looking for a multi-step workflow? Start with any tool above, then jump straight into related utilities in the same category or use the top search bar to switch across all ${TOOLS.length} tools on ZeroPDF.`,
     ],
     highlights: [
       `${count} dedicated ${category.toLowerCase()} utilities in one directory`,
-      'Zero server uploads — files stay inside local browser memory',
-      'No account sign-ups, no daily limits, and no watermarks',
+      connected ? 'Local processing and connected services with different data-sharing requirements' : 'Zero server uploads — files stay inside local browser memory',
+      connected ? 'No ZeroPDF account required; connected services may have their own limits' : 'No account sign-ups, no daily limits, and no watermarks',
       'Works across Windows, macOS, Linux, iOS, and Android browsers',
     ],
   };

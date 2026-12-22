@@ -25,15 +25,15 @@ const JUST_ADDED_SLUGS = [
   'mic-test', 'webcam-test', 'dxf-viewer', 'nifti-viewer',
 ];
 
-const TASKS: { slug: string; task: string }[] = [
-  { slug: 'merge-pdf', task: 'Merge PDFs into one' },
-  { slug: 'compress-pdf-to-100kb', task: 'Shrink a PDF to 100 KB' },
-  { slug: 'image-compress', task: 'Compress an image' },
-  { slug: 'pdf-to-word', task: 'Convert a PDF to Word' },
-  { slug: 'ocr-pdf', task: 'Read a scanned PDF' },
-  { slug: 'remove-background', task: 'Remove a photo background' },
-  { slug: 'qr-generator', task: 'Make a QR code' },
-  { slug: 'sign-pdf', task: 'Sign a PDF' },
+const TASKS: { slug: string; task: string; icon: string }[] = [
+  { slug: 'merge-pdf', task: 'Merge PDFs into one', icon: 'M4 5h10v14H4z M14 8h6v14H8v-3 M7 10h4 M7 13h4' },
+  { slug: 'compress-pdf-to-100kb', task: 'Shrink a PDF to 100 KB', icon: 'M5 3h14v18H5z M8 8l4 4-4 4 M16 8l-4 4 4 4' },
+  { slug: 'image-compress', task: 'Compress an image', icon: 'M3 5h18v14H3z M7 15l3-3 3 3 3-4 3 4 M7 9h.01' },
+  { slug: 'pdf-to-word', task: 'Convert a PDF to Word', icon: 'M3 4h8v16H3z M13 8h8v12h-8z M6 8h2 M6 11h2 M6 14h2 M14 4h6 M17 1l3 3-3 3' },
+  { slug: 'ocr-pdf', task: 'Read a scanned PDF', icon: 'M3 8V4h4 M17 4h4v4 M21 16v4h-4 M7 20H3v-4 M7 9h10 M7 12h7 M7 15h10' },
+  { slug: 'remove-background', task: 'Remove a photo background', icon: 'M4 4h16v16H4z M4 12h16 M12 4v16 M5 5l6 6 M13 13l6 6' },
+  { slug: 'qr-generator', task: 'Make a QR code', icon: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h3v3h-3z M18 18h3v3h-3z M18 14h3 M14 18v3' },
+  { slug: 'sign-pdf', task: 'Sign a PDF', icon: 'M4 3h12l4 4v14H4z M16 3v5h4 M7 16l2-4 3 3 2-2 3 2 M7 18h10' },
 ];
 
 const CAT_SUBTITLE: Record<string, string> = {
@@ -59,11 +59,11 @@ const FAQ = [
   },
   {
     q: 'Do my files get uploaded?',
-    a: 'No. Every tool runs 100% in your browser. Your files never leave your device — there is no server to send them to, and nothing is stored.',
+    a: 'Local tools process files on your device. Online features, such as AI PDF answers and subtitle translation, can send extracted text to a service. Some tools save drafts or preferences in this browser.',
   },
   {
     q: 'Do the tools work offline?',
-    a: 'Yes, once the page has loaded. The tools are client-side code, so after the first load you can keep working with no connection.',
+    a: 'Many local tools work offline after their required assets have been cached. Online provider features still require a connection.',
   },
   {
     q: 'Is there a watermark on anything?',
@@ -100,7 +100,7 @@ const jsonLd = {
       name: 'ZeroPDF',
       url: 'https://zeropdf.cv/',
       publisher: { '@id': 'https://zeropdf.cv/#org' },
-      description: `${TOOLS.length} free browser-based PDF, image, developer, data, audio, and calculator tools with zero upload and zero watermark.`,
+      description: `${TOOLS.length} free browser-based PDF, image, developer, data, audio, and calculator tools. Local processing with optional connected services.`,
       potentialAction: {
         '@type': 'SearchAction',
         target: {
@@ -113,22 +113,24 @@ const jsonLd = {
   ],
 };
 
-// Minimal tool data for the client-rendered Recent / Favorites sections.
-const toolJson = JSON.stringify(
-  Object.fromEntries(TOOLS.map((t) => [t.slug, { n: t.name, d: t.desc, c: t.category }]))
-);
+// Compact, offline tool data for Recent / Favorites. Store category labels once
+// and keep each card's full name and description for unchanged rendering.
+const toolJson = JSON.stringify({
+  categories: CATEGORIES,
+  tools: Object.fromEntries(TOOLS.map((t) => [t.slug, [t.name, t.desc, CATEGORIES.indexOf(t.category)]])),
+});
 const iconJson = JSON.stringify(CATEGORY_ICON_BG);
 ---
 <BaseLayout
   title={`ZeroPDF — ${TOOLS.length} Free Local PDF, Image & Dev Tools`}
   isLangHub={true}
-  description={`Use ${TOOLS.length} free PDF, image, developer, data, audio, and calculator tools 100% locally in your browser. Zero upload, zero watermark, zero sponsors, works offline.`}
+  description={`Use ${TOOLS.length} free PDF, image, developer, data, audio, and calculator tools in your browser. Local processing with optional connected services; offline support varies by tool.`}
   canonicalPath="/"
   jsonLd={jsonLd}
 >
   <main>
     <!-- HERO -->
-    <section class="border-b border-[#e6e7ea] dark:border-[#323238] py-10 sm:py-14">
+    <section class="border-b border-[#e6e7ea] dark:border-[#323238] py-7 sm:py-12">
       <div class="mx-auto max-w-7xl px-4 sm:px-6">
         <div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
           <div>
@@ -136,11 +138,11 @@ const iconJson = JSON.stringify(CATEGORY_ICON_BG);
               <span class="inline-block h-2 w-2 rounded-full bg-emerald-500"></span>
               <span>local — runs in your browser</span>
             </div>
-            <h1 class="text-5xl font-bold tracking-[-0.02em] leading-[1.05] sm:text-6xl">
+            <h1 class="text-4xl font-bold tracking-[-0.02em] leading-[1.05] sm:text-6xl">
               {TOOLS.length} tools, right in your <span class="accent-text">browser.</span>
             </h1>
             <p class="mt-4 max-w-xl text-sm text-[#7b7f8a] dark:text-[#9a9aa0] sm:text-base">
-              PDFs, photos, video, code and data. Free to use, no account needed — and nothing ever leaves your device.
+              PDFs, photos, video, code and data. Free to use, no ZeroPDF account needed. Local tools process files on your device.
             </p>
 
             <SearchIsland client:idle variant="hero" />
@@ -148,8 +150,31 @@ const iconJson = JSON.stringify(CATEGORY_ICON_BG);
             <div class="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">
               <span>{TOOLS.length} tools · {CATEGORIES.length} categories</span>
               <span>No sign-up · No install</span>
-              <span>Works offline once loaded</span>
+              <span>Offline support varies by tool</span>
             </div>
+
+            <!-- Common tasks before release cards and sponsored placeholders. -->
+            <section class="home-task-section" aria-labelledby="home-task-title">
+              <div class="home-task-heading">
+                <h2 id="home-task-title">Start from a task</h2>
+                <p>Pick the job — the right tool opens.</p>
+              </div>
+              <div class="home-task-grid">
+                {TASKS.map(({ slug, task, icon }) => {
+                  const t = TOOL_MAP.get(slug);
+                  return t ? (
+                    <a href={`/${slug}/`} class="home-task-link">
+                      <span class="home-task-symbols" aria-hidden="true">
+                        <svg class="home-task-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d={icon} /></svg>
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5 12h13M12 6l6 6-6 6" /></svg>
+                      </span>
+                      <span class="home-task-name">{task}</span>
+                      <span class="home-task-tool">{t.name}</span>
+                    </a>
+                  ) : null;
+                })}
+              </div>
+            </section>
 
             <div class="mt-8 rounded-2xl border-2 border-dashed border-[#e6e7ea] dark:border-[#323238] p-5">
               <div class="text-sm font-semibold">Got a file? Start there.</div>
@@ -183,42 +208,6 @@ const iconJson = JSON.stringify(CATEGORY_ICON_BG);
     </section>
 
     <div class="mx-auto max-w-7xl px-4 py-10 sm:px-6 space-y-12">
-      <!-- JUST ADDED -->
-      <section>
-        <div class="mb-4 flex items-baseline justify-between">
-          <h2 class="text-xl font-bold tracking-tight">Just added</h2>
-          <a href="/tools/" class="text-xs font-semibold accent-text hover:underline">Browse all →</a>
-        </div>
-        <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-          {JUST_ADDED_SLUGS.map((slug) => {
-            const t = TOOL_MAP.get(slug);
-            return t ? <ToolCard tool={{ ...t, badge: 'New' }} /> : null;
-          })}
-        </div>
-      </section>
-
-      <!-- START FROM A TASK -->
-      <section>
-        <div class="mb-4 flex items-baseline justify-between">
-          <h2 class="text-xl font-bold tracking-tight">Start from a task</h2>
-          <span class="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Pick the job — the right tool opens.</span>
-        </div>
-        <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-          {TASKS.map(({ slug, task }) => {
-            const t = TOOL_MAP.get(slug);
-            return t ? (
-              <a href={`/${slug}/`} class="tool-card group">
-                <div class="text-[15px] font-semibold leading-snug group-hover:accent-text transition">{task}</div>
-                <div class="mt-1 text-[13px] text-[#7b7f8a] dark:text-[#9a9aa0]">{t.name}</div>
-                <span class="card-arrow pointer-events-none absolute bottom-3 right-3 accent-text" aria-hidden="true">
-                  <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7" /><polyline points="7 7 17 7 17 17" /></svg>
-                </span>
-              </a>
-            ) : null;
-          })}
-        </div>
-      </section>
-
       <!-- QUICK ACTIONS + RECENT + FAVORITES -->
       <section id="quick-actions">
         <div class="text-[11px] font-bold uppercase tracking-[0.18em] text-[#7b7f8a] dark:text-[#9a9aa0]">Quick actions</div>
@@ -226,7 +215,7 @@ const iconJson = JSON.stringify(CATEGORY_ICON_BG);
           {QUICK_ACTIONS.map((slug) => {
             const t = TOOL_MAP.get(slug);
             return t ? (
-              <a href={`/${slug}/`} class="rounded-full border border-[#e6e7ea] dark:border-[#323238] bg-white dark:bg-[#1b1b1e] px-3.5 py-1.5 text-xs font-semibold hover:border-[var(--accent)] accent-hover transition">{t.name}</a>
+              <a href={`/${slug}/`} class="home-quick-link rounded-full border border-[#e6e7ea] dark:border-[#323238] bg-white dark:bg-[#1b1b1e] px-3.5 py-1.5 text-xs font-semibold hover:border-[var(--accent)] accent-hover transition">{t.name}</a>
             ) : null;
           })}
         </div>
@@ -248,6 +237,20 @@ const iconJson = JSON.stringify(CATEGORY_ICON_BG);
         </div>
         <div id="favorites-grid" class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4"></div>
         <p id="favorites-empty" class="hidden text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Nothing here yet — tap the star on any tool to keep it here. Favorites are stored in this browser.</p>
+      </section>
+
+      <!-- JUST ADDED -->
+      <section>
+        <div class="mb-4 flex items-baseline justify-between">
+          <h2 class="text-xl font-bold tracking-tight">Just added</h2>
+          <a href="/tools/" class="text-xs font-semibold accent-text hover:underline">Browse all →</a>
+        </div>
+        <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+          {JUST_ADDED_SLUGS.map((slug) => {
+            const t = TOOL_MAP.get(slug);
+            return t ? <ToolCard tool={{ ...t, badge: 'New' }} /> : null;
+          })}
+        </div>
       </section>
 
       <!-- MOST USED — 16 numbered cards, 4 per row -->
@@ -333,14 +336,14 @@ const iconJson = JSON.stringify(CATEGORY_ICON_BG);
       <section>
         <div class="rounded-2xl border border-[#e6e7ea] dark:border-[#323238] p-6 sm:p-8">
           <div class="text-[11px] font-bold uppercase tracking-[0.18em] text-[#7b7f8a] dark:text-[#9a9aa0]">Private by design</div>
-          <h2 class="mt-2 text-2xl font-bold tracking-tight">Your files never leave this tab.</h2>
-          <p class="mt-2 max-w-2xl text-sm text-[#7b7f8a] dark:text-[#9a9aa0]">Every tool runs in your browser. There is no server to upload to, no account to make, and nothing to install.</p>
+          <h2 class="mt-2 text-2xl font-bold tracking-tight">Local tools process files on your device.</h2>
+          <p class="mt-2 max-w-2xl text-sm text-[#7b7f8a] dark:text-[#9a9aa0]">Local processing does not require uploading files to ZeroPDF. Online features can send content to a provider, so check the tool’s data-sharing notice.</p>
           <div class="mt-6 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
             {[
-              { t: 'No uploads', d: 'Files are processed on your device. 0 bytes sent, ever.' },
+              { t: 'Local tools', d: 'Process files in your browser without uploading them to ZeroPDF.' },
               { t: 'No account', d: 'No sign-up, no email, no trial clock. Open a tool and go.' },
-              { t: 'No cloud AI', d: 'AI tools run on-device, or with a key you paste yourself.' },
-              { t: 'Works offline', d: 'Once the page has loaded, the tools keep working with no connection.' },
+              { t: 'Connected AI', d: 'AI PDF tools can send extracted text to Gemini or a configured provider.' },
+              { t: 'Offline tools', d: 'Many local tools work without a connection after required assets are cached.' },
             ].map((c) => (
               <div class="rounded-xl border border-[#e6e7ea] dark:border-[#323238] p-4">
                 <div class="text-[15px] font-semibold">{c.t}</div>
@@ -377,7 +380,7 @@ const iconJson = JSON.stringify(CATEGORY_ICON_BG);
         <div class="rounded-2xl border border-[#e6e7ea] dark:border-[#323238] p-8 text-center sm:p-10">
           <div class="text-[11px] font-bold uppercase tracking-[0.18em] text-[#7b7f8a] dark:text-[#9a9aa0]">Start anywhere</div>
           <h2 class="mt-2 text-2xl font-bold tracking-tight sm:text-4xl">One tab. Every small job.</h2>
-          <p class="mx-auto mt-3 max-w-xl text-sm text-[#7b7f8a] dark:text-[#9a9aa0]">Open a tool, finish the job and close the tab. No account, no upload step and no waiting for a server.</p>
+          <p class="mx-auto mt-3 max-w-xl text-sm text-[#7b7f8a] dark:text-[#9a9aa0]">Open a tool, finish the job and close the tab. No ZeroPDF account or install. Check the tool’s connection requirements.</p>
           <a href="/tools/" class="btn-primary mt-6">Browse all {TOOLS.length} tools ↗</a>
         </div>
       </section>
@@ -389,22 +392,29 @@ const iconJson = JSON.stringify(CATEGORY_ICON_BG);
   <script is:inline>
     (function () {
       var data = {};
+      var categories = [];
       var icons = {};
-      try { data = JSON.parse(document.getElementById('tool-data').textContent || '{}'); } catch (e) {}
+      try {
+        var catalog = JSON.parse(document.getElementById('tool-data').textContent || '{}');
+        data = catalog.tools || {};
+        categories = catalog.categories || [];
+      } catch (e) {}
       try { icons = JSON.parse(document.getElementById('icon-data').textContent || '{}'); } catch (e) {}
+      function tool(slug) { return typeof slug === 'string' && Object.prototype.hasOwnProperty.call(data, slug) ? data[slug] : null; }
       function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
       function cardHtml(slug, num) {
-        var t = data[slug];
+        var t = tool(slug);
         if (!t) return '';
-        var bg = icons[t.c] || 'bg-indigo-600';
+        var name = t[0], description = t[1], category = categories[t[2]];
+        var bg = icons[category] || 'bg-indigo-600';
         var n = num ? '<span class="mr-1.5 font-mono text-xs font-bold text-[#9a9aa0]">' + String(num).padStart(2, '0') + '</span> ' : '';
         return '<a href="/' + slug + '/" class="tool-card group relative flex flex-col">'
           + '<button type="button" data-fav="' + slug + '" aria-label="Add to favorites" class="fav-star absolute right-3 top-3 z-10 flex h-6 w-6 items-center justify-center rounded-full text-[#9a9aa0] transition hover:text-amber-400">'
           + '<svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2.5l2.9 6.2 6.6.7-4.9 4.5 1.3 6.6L12 17.3 6.1 20.5l1.3-6.6L2.5 9.4l6.6-.7L12 2.5z" /></svg></button>'
-          + '<div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 pr-6"><span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-lg font-bold text-white ' + bg + '">' + esc(t.n.charAt(0).toUpperCase()) + '</span>'
-          + '<span class="min-w-0 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#7b7f8a] dark:text-[#9a9aa0]">' + esc(t.c) + '</span></div>'
-          + '<h3 class="mt-3 text-[17px] font-semibold leading-snug group-hover:accent-text transition">' + n + esc(t.n) + '</h3>'
-          + '<p class="mt-1 text-[13.5px] leading-relaxed text-[#7b7f8a] dark:text-[#9a9aa0] line-clamp-2">' + esc(t.d) + '</p>'
+          + '<div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 pr-6"><span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-lg font-bold text-white ' + bg + '">' + esc(name.charAt(0).toUpperCase()) + '</span>'
+          + '<span class="min-w-0 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#7b7f8a] dark:text-[#9a9aa0]">' + esc(category) + '</span></div>'
+          + '<h3 class="mt-3 text-[17px] font-semibold leading-snug group-hover:accent-text transition">' + n + esc(name) + '</h3>'
+          + '<p class="mt-1 text-[13.5px] leading-relaxed text-[#7b7f8a] dark:text-[#9a9aa0] line-clamp-2">' + esc(description) + '</p>'
           + '<span class="card-arrow pointer-events-none absolute bottom-3 right-3 accent-text" aria-hidden="true"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7" /><polyline points="7 7 17 7 17 17" /></svg></span></a>';
       }
       function read(k) { try { var a = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
@@ -412,7 +422,7 @@ const iconJson = JSON.stringify(CATEGORY_ICON_BG);
         var grid = document.getElementById(gridId);
         var empty = document.getElementById(emptyId);
         if (!grid) return;
-        var list = read(key).filter(function (s) { return data[s]; }).slice(0, 8);
+        var list = read(key).filter(function (s) { return tool(s); }).slice(0, 8);
         grid.innerHTML = list.map(function (s, i) { return cardHtml(s, i + 1); }).join('');
         if (empty) empty.classList.toggle('hidden', list.length > 0);
       }
@@ -425,3 +435,44 @@ const iconJson = JSON.stringify(CATEGORY_ICON_BG);
     })();
   </script>
 </BaseLayout>
+
+
+<style>
+  .home-task-section {
+    --task-bg: #ffffff;
+    --task-hover: #f0f4fa;
+    --task-border: #cbd5e1;
+    --task-text: #172033;
+    --task-muted: #475569;
+    --task-accent: #1d4ed8;
+    margin-top: 1.5rem;
+  }
+  :global(.dark) .home-task-section {
+    --task-bg: #202124;
+    --task-hover: #282d36;
+    --task-border: #525966;
+    --task-text: #f1f5f9;
+    --task-muted: #cbd5e1;
+    --task-accent: #93c5fd;
+  }
+  .home-task-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .25rem .75rem; margin-bottom: .75rem; }
+  .home-task-heading h2 { font-size: 1.15rem; line-height: 1.3; font-weight: 700; color: var(--task-text); }
+  .home-task-heading p { font-size: .8rem; color: var(--task-muted); }
+  .home-task-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+  .home-task-link {
+    display: flex; flex-direction: column; gap: .25rem; min-height: 96px; min-width: 0; padding: .75rem;
+    border: 1px solid var(--task-border); border-radius: .75rem; color: var(--task-text); background: var(--task-bg);
+    text-decoration: none; overflow-wrap: anywhere;
+  }
+  .home-task-link:hover { background: var(--task-hover); border-color: var(--task-accent); }
+  .home-task-link:focus-visible { outline: 2px solid var(--task-accent); outline-offset: 3px; }
+  .home-task-symbols { display: flex; align-items: center; justify-content: space-between; gap: .25rem; color: var(--task-accent); }
+  .home-task-name { font-size: .9rem; font-weight: 700; line-height: 1.3; }
+  .home-task-tool { font-size: .75rem; line-height: 1.3; color: var(--task-muted); }
+  .home-quick-link { display: inline-flex; min-height: 44px; align-items: center; }
+  .home-quick-link:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 3px; }
+  :global(.dark) .home-quick-link:focus-visible { outline-color: #93c5fd; }
+  @media (min-width: 760px) and (max-width: 1023px), (min-width: 1280px) {
+    .home-task-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .65rem; }
+  }
+</style>

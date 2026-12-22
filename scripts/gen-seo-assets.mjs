@@ -59,10 +59,10 @@ Sitemap: ${SITE}/sitemap.xml
 const llms = [
   '# ZeroPDF — Complete Private Browser Toolkit',
   '',
-  `> ZeroPDF (${SITE}/) is a free, zero-sponsor, zero-watermark suite of ${tools.length} browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.`,
+  `> ZeroPDF (${SITE}/) is a free, zero-sponsor, zero-watermark suite of ${tools.length} browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Local tools process files on the device without uploading them to ZeroPDF. Some connected features send content to external providers. Offline tools require their assets to be cached.`,
   '',
   '## Core Guarantees & Architecture',
-  '- **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.',
+  '- **Local-first processing**: Local tools keep file processing on the device. Connected AI PDF tools can send extracted text (and chat questions) to the configured provider; optional online subtitle translation sends cue text to LibreTranslate.',
   '- **Zero Watermarks & Zero Paywalls**: Unlimited usage across all tools with no account required.',
   '- **Smart Auto-Detect Dropzone**: Drop any file on the homepage and ZeroPDF automatically routes to matching tools.',
   '- **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.',

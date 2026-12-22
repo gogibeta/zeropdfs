@@ -1,6 +1,6 @@
 import JSZip from 'jszip';
 import { PDF_AI_ALIAS } from '../lib/slugAliases';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { diffWords } from 'diff';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
@@ -8,8 +8,9 @@ import PdfPreview from '../components/PdfPreview';
 import { extractAllPagesText, repairPdf, loadPdfJs, renderPageToCanvas, localPdfAnswer } from '../lib/pdfEngine';
 import { textToPdf, buildSearchablePdf, OcrPage, OcrWord } from '../lib/convertEngine';
 import { downloadBlob, downloadBytes, formatBytes, stripExt } from '../lib/sanitize';
-import { bumpAiUsage, readSetting, SETTINGS_KEYS, getActiveCustomProvider, callCustomChat } from '../lib/settings';
+import { bumpAiUsage, readSetting, SETTINGS_KEYS, getActiveCustomProvider, callCustomChat, reviewedCustomEndpoint } from '../lib/settings';
 import LoadingState, { useBusyJob } from '../components/LoadingState';
+import { createPdfAiReviewGate, type PdfAiProvider, type PdfAiReview } from '../lib/pdfAiReviewGate';
 
 const OCR_LANGS = [
   ['eng', 'English'],
@@ -106,6 +107,26 @@ export default function AiSmartTools({ tool }: { tool: ToolDef }) {
     try { return localStorage.getItem('zeropdf-gemini-key') || sessionStorage.getItem('zeropdf-gemini-key') || ''; } catch { return ''; }
   });
   const [question, setQuestion] = useState('What are the main findings, dates, and action items?');
+  const pdfAi = slug === 'chat-with-pdf' || slug === 'summarize-pdf';
+  const reviewGate = useRef(createPdfAiReviewGate<File>()).current;
+  const [review, setReview] = useState<PdfAiReview<File> | null>(null);
+  const currentInput = useRef({ files, question, apiKey });
+  const onlineOperation = useRef(false);
+  const mounted = useRef(true);
+  const clearReview = () => { reviewGate.invalidate(); setReview(null); };
+  const changeFiles = (value: File[]) => { currentInput.current.files = value; if (pdfAi) clearReview(); setFiles(value); };
+  const changeKey = (value: string) => { currentInput.current.apiKey = value; clearReview(); setApiKey(value); };
+  const changeQuestion = (value: string) => { currentInput.current.question = value; clearReview(); setQuestion(value); };
+  useEffect(() => {
+    mounted.current = true;
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === null || [SETTINGS_KEYS.aiProvider, SETTINGS_KEYS.customActive, SETTINGS_KEYS.customProviders, SETTINGS_KEYS.geminiKey, SETTINGS_KEYS.geminiModel].some(key => key === event.key)) {
+        reviewGate.invalidate(); setReview(null);
+      }
+    };
+    if (pdfAi) window.addEventListener('storage', onStorage);
+    return () => { mounted.current = false; reviewGate.invalidate(); if (pdfAi) window.removeEventListener('storage', onStorage); };
+  }, [slug]);
   const [ocrLang, setOcrLang] = useState('eng');
   const [enhanceScan, setEnhanceScan] = useState(true);
   // PSM 6 (uniform text block) is the most accurate layout for slides and
@@ -140,29 +161,48 @@ export default function AiSmartTools({ tool }: { tool: ToolDef }) {
     return !!(cp && cp.model);
   };
 
-  const callAi = async (prompt: string) => {
+  // Freeze the actionable provider configuration for the reviewed request.
+  // Keep keys and fingerprints in memory, and never reveal them in the review.
+  const captureProvider = (): PdfAiProvider | null => {
     const cp = activeCustom();
+    const key = currentInput.current.apiKey.trim();
     if (cp) {
-      const text = await callCustomChat(cp, prompt, apiKey.trim() || undefined);
-      bumpAiUsage();
-      return text;
+      if (!cp.model.trim() || !cp.baseUrl.trim() || (cp.apiType === 'anthropic' && !key && !cp.apiKey)) return null;
+      const target = reviewedCustomEndpoint(cp.baseUrl, cp.apiType);
+      const keyNote = key ? 'The key in this tool’s key field overrides the saved custom-provider key and will be sent to this custom provider.' : cp.apiKey ? 'The saved custom-provider key will be sent.' : 'No API key is configured for this provider.';
+      return {
+        name: cp.name, endpoint: target.endpoint, model: cp.model,
+        credentialNote: keyNote + (target.localHttpWarning ? ' Local HTTP loopback connection: traffic is not encrypted. Send only if you trust this local provider.' : ''),
+        fingerprint: JSON.stringify(['custom', cp.id, cp.name, cp.baseUrl, target.endpoint, cp.apiType, cp.model, cp.apiKey, key]),
+        send: async prompt => { const text = await callCustomChat(cp, prompt, key || undefined, 'error', target.endpoint); bumpAiUsage(); return text; },
+      };
     }
-    return callGemini(prompt);
+    if (!key) return null;
+    const model = readSetting(SETTINGS_KEYS.geminiModel, '') || 'gemini-2.0-flash';
+    return {
+      name: 'Google Gemini', endpoint: 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent',
+      model, credentialNote: 'The Gemini API key will be sent to Google.', fingerprint: JSON.stringify(['gemini', model, key]), send: prompt => callGemini(prompt, key, model),
+    };
   };
 
-  const callGemini = async (prompt: string) => {
-    const key = apiKey.trim();
-    if (!key) throw new Error('Enter your free Google Gemini API key (stays in your browser session).');
+  const currentProvider = () => { try { return captureProvider(); } catch { return null; } };
+
+  const callGemini = async (prompt: string, key: string, model: string) => {
+    if (!key) throw new Error('Enter your Google Gemini API key to connect to Gemini.');
     try { sessionStorage.setItem('zeropdf-gemini-key', key); } catch {}
-    // Preferred model chosen in /settings; gemini-2.0-flash is the default.
-    const model = readSetting(SETTINGS_KEYS.geminiModel, '') || 'gemini-2.0-flash';
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data?.error?.message || 'AI request failed.');
+    // The reviewed model and credential are used without a new settings lookup.
+    let res: Response;
+    try {
+      res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
+        method: 'POST',
+        redirect: 'error',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
+      });
+    } catch { throw new Error('Could not reach the reviewed Gemini endpoint. Check the connection.'); }
+    const data = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(`Reviewed AI request failed (HTTP ${res.status}).`);
+    if (!data) throw new Error('The reviewed Gemini endpoint returned an unreadable response.');
     bumpAiUsage();
     return data?.candidates?.[0]?.content?.parts?.[0]?.text || 'No response returned.';
   };
@@ -179,8 +219,64 @@ export default function AiSmartTools({ tool }: { tool: ToolDef }) {
     return scored.sort((a, b) => b.score - a.score).slice(0, 7).sort((a, b) => a.idx - b.idx).map((x) => `• ${x.s}`).join('\n\n');
   };
 
+  const currentContext = () => {
+    const input = currentInput.current;
+    return input.files[0] ? { file: input.files[0], question: slug === 'chat-with-pdf' ? input.question : '' } : null;
+  };
+
+  const reviewOnline = async () => {
+    if (!pdfAi || onlineOperation.current) return;
+    const context = currentContext();
+    if (!context) return;
+    const token = reviewGate.invalidate(); setReview(null);
+    onlineOperation.current = true;
+    try {
+      await beginJob(); setError(''); setStatus(''); setOutput('');
+      if (!mounted.current || !reviewGate.isCurrent(token)) return;
+      const provider = captureProvider();
+      if (!provider) throw new Error('Configure a usable AI connection in Settings or enter a Gemini key.');
+      if (slug === 'chat-with-pdf' && !context.question.trim()) throw new Error('Ask a question first.');
+      const pages = await extractAllPagesText(new Uint8Array(await context.file.arrayBuffer()));
+      if (!mounted.current || !reviewGate.isCurrent(token)) return;
+      const freshContext = currentContext(), freshProvider = captureProvider();
+      if (!freshContext || freshContext.file !== context.file || freshContext.question !== context.question || freshProvider?.fingerprint !== provider.fingerprint) {
+        clearReview(); setStatus('Input or provider changed. Review again before sending.'); return;
+      }
+      const next = reviewGate.prepare(token, context, provider, pages.join('\n\n'), slug === 'chat-with-pdf');
+      if (next) setReview(next);
+    } catch (e) {
+      if (mounted.current && reviewGate.isCurrent(token)) setError((e as Error).message || 'Could not prepare online review.');
+    } finally { onlineOperation.current = false; endJob(); }
+  };
+
+  const sendReview = async (shown: PdfAiReview<File>) => {
+    if (!pdfAi || onlineOperation.current) return;
+    onlineOperation.current = true;
+    let resultToken: number | null = null;
+    let sentFingerprint: string | null = null;
+    const currentResponse = () => mounted.current && resultToken !== null && reviewGate.isCurrent(resultToken) && currentProvider()?.fingerprint === sentFingerprint;
+    try {
+      await beginJob();
+      if (!mounted.current) return;
+      const accepted = reviewGate.take(shown, currentContext(), currentProvider());
+      setReview(null);
+      if (!accepted) { clearReview(); setStatus('Input or provider changed. Review again before sending.'); return; }
+      resultToken = accepted.resultToken; sentFingerprint = accepted.review.provider.fingerprint;
+      // The gate consumes consent synchronously; call only the captured request.
+      setError(''); setStatus('');
+      const text = await accepted.review.provider.send(accepted.review.prompt);
+      if (currentResponse()) {
+        setOutput(text);
+        setStatus(slug === 'chat-with-pdf' ? `Answered with ${accepted.review.provider.name}.` : `Generated AI summary (${accepted.review.provider.name}).`);
+      }
+    } catch (e) {
+      if (mounted.current && (resultToken === null || currentResponse())) { clearReview(); setError((e as Error).message || 'Online request failed.'); }
+    } finally { onlineOperation.current = false; endJob(); }
+  };
+
   const run = async () => {
-    if (!files.length) return;
+    if (!files.length || (pdfAi && onlineOperation.current)) return;
+    if (pdfAi) { onlineOperation.current = true; clearReview(); }
     await beginJob(); setError(''); setStatus(''); setOutput(''); setDiffParts([]);
     try {
       const f0 = files[0];
@@ -202,23 +298,13 @@ export default function AiSmartTools({ tool }: { tool: ToolDef }) {
         setStatus(`Compared both PDFs: ${parts.filter((p) => p.added || p.removed).length} changed segment(s).`);
       } else if (slug === 'summarize-pdf') {
         const text = (await extractAllPagesText(bytes0)).join('\n\n');
-        if (aiAvailable()) {
-          setOutput(await callAi(`Summarize this PDF clearly in bullet points:\n\n${text.slice(0, 28000)}`));
-          setStatus(`Generated AI summary (${aiLabel()}).`);
-        } else {
-          setOutput(localExtractiveSummary(text));
-          setStatus('Generated 100% offline summary (add an API key for AI mode).');
-        }
+        setOutput(localExtractiveSummary(text));
+        setStatus('Generated local summary.');
       } else if (slug === 'chat-with-pdf') {
         const pages = await extractAllPagesText(bytes0);
         if (!question.trim()) throw new Error('Ask a question first.');
-        if (aiAvailable()) {
-          setOutput(await callAi(`Document content:\n${pages.join('\n\n').slice(0, 28000)}\n\nQuestion: ${question}`));
-          setStatus(`Answered with ${aiLabel()} (your API key).`);
-        } else {
-          setOutput(localPdfAnswer(pages, question));
-          setStatus('Answered by local search — no API key needed. Add a key in Settings for full AI answers.');
-        }
+        setOutput(localPdfAnswer(pages, question));
+        setStatus('Answered by local search — no document text sent to an AI provider.');
       } else if (slug === 'ocr-pdf') {
         const w = window as unknown as { Tesseract?: { recognize: (src: HTMLCanvasElement, lang: string, opts?: Record<string, string>) => Promise<{ data: { text: string; confidence: number; words?: Array<{ text: string; confidence: number; bbox: { x0: number; y0: number; x1: number; y1: number } }> } }> } };
         if (!w.Tesseract) {
@@ -308,13 +394,14 @@ export default function AiSmartTools({ tool }: { tool: ToolDef }) {
     } catch (e) {
       setError((e as Error).message || 'Operation failed.');
     } finally {
+      if (pdfAi) onlineOperation.current = false;
       endJob();
     }
   };
 
   return (
     <div className="space-y-5">
-      <DropZone multiple={slug === 'compare-pdfs' || slug === 'ocr-pdf'} files={files} onFiles={setFiles} label={slug === 'compare-pdfs' ? 'Upload 2 PDFs (Original first, Revised second)' : 'Drop a PDF file here'} />
+      <DropZone multiple={slug === 'compare-pdfs' || slug === 'ocr-pdf'} files={files} onFiles={changeFiles} label={slug === 'compare-pdfs' ? 'Upload 2 PDFs (Original first, Revised second)' : 'Drop a PDF file here'} />
       {/* File bar (ZeroPDFs: name/size + Change file, above the workspace). */}
       {files.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] px-4 py-3 text-xs">
@@ -323,7 +410,7 @@ export default function AiSmartTools({ tool }: { tool: ToolDef }) {
               <span key={`${f.name}-${i}`} className="truncate font-semibold">{f.name} <span className="font-mono font-normal text-neutral-500">({formatBytes(f.size)})</span></span>
             ))}
           </div>
-          <button type="button" onClick={() => setFiles([])} className="shrink-0 rounded-full border px-3 py-1 text-xs font-semibold hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400">✕ Change file</button>
+          <button type="button" onClick={() => changeFiles([])} className="shrink-0 rounded-full border px-3 py-1 text-xs font-semibold hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400">✕ Change file</button>
         </div>
       )}
 
@@ -365,19 +452,32 @@ export default function AiSmartTools({ tool }: { tool: ToolDef }) {
       {(slug === 'chat-with-pdf' || slug === 'summarize-pdf') && (
         <div className="space-y-3 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 text-xs">
           <label className="block space-y-1">
-            <span className="font-medium">Google Gemini API Key ({slug === 'summarize-pdf' ? 'Optional — leave blank for 100% offline summary' : 'Optional — leave blank for local search answers (no AI key needed)'})</span>
-            <input type="password" value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder="AIza..." className="input-field" />
+            <span className="font-medium">Google Gemini API Key (optional; a configured custom provider may also enable connected AI)</span>
+            <input type="password" value={apiKey} onChange={(e) => changeKey(e.currentTarget.value)} placeholder="AIza..." className="input-field" />
           </label>
+          <p>Run locally does not send document text to an AI provider. {aiAvailable() ? <>You can also review an online request for {aiLabel()} and choose whether to send it.</> : <>Configure an AI provider to enable online review.</>}</p>
           {slug === 'chat-with-pdf' && (
-            <textarea rows={3} value={question} onChange={(e) => setQuestion(e.target.value)} className="input-field" placeholder="Ask anything about your PDF..." />
+            <textarea rows={3} value={question} onChange={(e) => changeQuestion(e.currentTarget.value)} className="input-field" placeholder="Ask anything about your PDF..." />
           )}
         </div>
       )}
 
       <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-3">
         <button type="button" disabled={!files.length || busy} onClick={run} className="btn-primary">
-          {busy ? 'Working...' : `Run ${tool.name}`}
+          {busy ? 'Working...' : pdfAi ? 'Run locally' : `Run ${tool.name}`}
         </button>
+        {pdfAi && <button type="button" className="btn-secondary" disabled={!files.length || busy || !aiAvailable()} onClick={reviewOnline}>Review online request</button>}
+        {pdfAi && review && (
+          <section className="w-full space-y-2 rounded-xl border p-3 text-xs" aria-label="Review online AI request">
+            <p><strong>Destination:</strong> {review.provider.name} ({review.provider.endpoint}), model {review.provider.model}.</p>
+            <p>Sending shares {review.textCount.toLocaleString()} characters of extracted PDF text{slug === 'chat-with-pdf' ? ' and your question' : ''} with this provider. The original PDF file is not posted. {review.provider.credentialNote} The provider also receives normal request information. Do not send confidential content.</p>
+            <details><summary className="cursor-pointer">Review the exact text request</summary><pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words">{review.prompt}</pre></details>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className="btn-primary" disabled={busy} onClick={() => sendReview(review)}>Send to {review.provider.name}</button>
+              <button type="button" className="btn-secondary" onClick={clearReview}>Cancel online request</button>
+            </div>
+          </section>
+        )}
         {output && (
           <>
             <button type="button" className="btn-secondary" onClick={() => navigator.clipboard.writeText(output)}>Copy Text</button>

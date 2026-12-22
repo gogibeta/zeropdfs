@@ -11,7 +11,7 @@ const sections = [
 
 <BaseLayout
   title="Settings — ZeroPDF"
-  description="Your ZeroPDF preferences: theme, accent, fonts, AI key, offline copies and your data. Everything is stored only in this browser."
+  description="Your ZeroPDF preferences, AI connections, offline copies and local data. AI requests connect to your chosen provider."
   noindex={true}
   canonicalPath="/settings/"
 >
@@ -532,7 +532,7 @@ const sections = [
   const maskKey = (k) => (k.length > 10 ? `${k.slice(0, 4)}…${k.slice(-4)}` : '••••');
   function refreshKeyState() {
     const k = readSetting(SETTINGS_KEYS.geminiKey, '');
-    $('gemini-state').textContent = k ? `Key saved (${maskKey(k)}). It stays in this browser only.` : 'No key saved.';
+    $('gemini-state').textContent = k ? `Key saved (${maskKey(k)}). Stored in this browser; sent to Google when you use Gemini or load its models.` : 'No key saved.';
     if (k) $('gemini-key').value = '';
     renderModels(readList(SETTINGS_KEYS.geminiModels), readSetting(SETTINGS_KEYS.geminiModel, ''));
   }

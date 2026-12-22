@@ -1,0 +1,147 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+const title = 'Help with ZeroPDF tools and downloads | ZeroPDF';
+const description = 'Resolve PDF and image problems, missing downloads, offline access and AI connections. Find the right tool or prepare a useful problem report.';
+const report = ['Tool or page URL:', 'Browser and device:', 'File type and approximate size:', 'Steps to reproduce:', 'Expected result:', 'What actually happened:'].join('\n');
+---
+<BaseLayout {title} {description} canonicalPath="/help/" noindex={true}>
+  <main class="help-page">
+    <header class="help-header">
+      <a class="help-link" href="/">← Back to home</a>
+      <h1>Help with ZeroPDF</h1>
+      <p>Start with the result you need. Keep your original file until you have opened and checked the new one.</p>
+    </header>
+
+    <nav class="help-topics" aria-label="Help topics">
+      <ul>
+        <li><a class="help-link" href="#pdf">PDFs</a></li>
+        <li><a class="help-link" href="#images">Images</a></li>
+        <li><a class="help-link" href="#browser">Downloads and offline use</a></li>
+        <li><a class="help-link" href="#connections">Connected features</a></li>
+        <li><a class="help-link" href="#report">Prepare a problem report</a></li>
+      </ul>
+    </nav>
+
+    <section id="pdf" aria-labelledby="pdf-title">
+      <h2 id="pdf-title">PDF problems</h2>
+      <article class="help-card">
+        <h3>Text looks right, but you cannot select or search it</h3>
+        <p>The PDF may contain scans rather than selectable text. Choose the document language in OCR PDF, run recognition, and open the new PDF. Search for a distinctive word and check names and numbers against your original.</p>
+        <ul class="help-links"><li><a class="help-link" href="/ocr-pdf/">OCR PDF</a></li></ul>
+      </article>
+      <article class="help-card">
+        <h3>Wrong page order, or a file that is still too large</h3>
+        <p>For a merge, check the file order and each page range before downloading. For compression, use the receiving site's file-size limit; reopen the result to check legibility, selectable text and links before replacing the original. If a file will not open, try repairing a copy.</p>
+        <ul class="help-links">
+          <li><a class="help-link" href="/merge-pdf/">Merge PDF</a></li>
+          <li><a class="help-link" href="/compress-pdf/">Compress PDF</a></li>
+          <li><a class="help-link" href="/repair-pdf/">Repair PDF</a></li>
+        </ul>
+      </article>
+      <article class="help-card">
+        <h3>A digital signature is not recognized</h3>
+        <p>Keep the signed original. Editing, merging or compressing its pages can invalidate the digital signature. Check the original signature and read the guide before changing the document.</p>
+        <ul class="help-links">
+          <li><a class="help-link" href="/pdf-signature-checker/">Check PDF signature</a></li>
+          <li><a class="help-link" href="/guides/fix-validity-unknown-pdf/">Understand “validity unknown”</a></li>
+        </ul>
+      </article>
+    </section>
+
+    <section id="images" aria-labelledby="images-title">
+      <h2 id="images-title">Image problems</h2>
+      <article class="help-card">
+        <h3>A photo is too large or no longer looks sharp</h3>
+        <p>Check the required file type and dimensions as well as the byte limit. Select the output format and adjust quality or size if the tool supports it. Compare a downloaded copy at its full size; a smaller file can lose detail, and converting does not always make a file smaller.</p>
+        <ul class="help-links"><li><a class="help-link" href="/image-compress/">Image Compress</a></li></ul>
+      </article>
+      <article class="help-card">
+        <h3>Background removal misses an edge</h3>
+        <p>Use a clear original photo, inspect the outline and downloaded image at full size, and keep your original. A model may need to download before the first run.</p>
+        <ul class="help-links"><li><a class="help-link" href="/remove-background/">Remove Background</a></li></ul>
+      </article>
+    </section>
+
+    <section id="browser" aria-labelledby="browser-title">
+      <h2 id="browser-title">Downloads and offline use</h2>
+      <article class="help-card">
+        <h3>Find a download or recover from an interrupted job</h3>
+        <p>Wait for the tool to finish, choose Download and check your browser's downloads list. If the result is a ZIP, extract it before opening the files inside. For a failed large job, close unused tabs, check free storage and try a smaller copy.</p>
+        <p>Local tools may still need to download assets such as an OCR language pack or model. Check Offline and app before disconnecting. Do not clear browser data or cached copies before saving work you want to keep.</p>
+        <ul class="help-links">
+          <li><a class="help-link" href="/settings/#offline">Offline and app settings</a></li>
+          <li><a class="help-link" href="/settings/#browser-data">Browser data settings</a></li>
+          <li><a class="help-link" href="/settings/#appearance">Appearance settings</a></li>
+        </ul>
+      </article>
+    </section>
+
+    <section id="connections" aria-labelledby="connections-title">
+      <h2 id="connections-title">Connected features</h2>
+      <article class="help-card">
+        <h3>Chat with PDF and Summarize PDF</h3>
+        <p>Run locally processes selectable PDF text without sending it to an AI provider, even if a connection is configured. Review online request prepares the text in your browser and shows the named provider, destination and exact request before you decide whether to send it. A blank key field can still allow an online review for a configured custom provider. Only choosing Send initiates an online request with up to 28,000 characters of extracted PDF text, and your question for Chat with PDF, for the provider shown in the review. Custom online providers need a direct HTTPS endpoint; explicit local loopback HTTP is not encrypted. Do not send confidential content.</p>
+        <ul class="help-links">
+          <li><a class="help-link" href="/settings/#ai">AI connections</a></li>
+          <li><a class="help-link" href="/chat-with-pdf/">Chat with PDF</a></li>
+          <li><a class="help-link" href="/summarize-pdf/">Summarize PDF</a></li>
+        </ul>
+      </article>
+      <article class="help-card">
+        <h3>Online subtitle translation</h3>
+        <p>Manual subtitle editing and export do not send captions to a translation service. In Subtitle Translator, online translation is optional: review the disclosure, acknowledge it and choose Send only if you want your cue text and language choices sent to the public LibreTranslate service. Avoid sending confidential captions.</p>
+        <ul class="help-links"><li><a class="help-link" href="/subtitle-translator/">Subtitle Translator</a></li></ul>
+      </article>
+    </section>
+
+    <section id="report" aria-labelledby="report-title">
+      <h2 id="report-title">Prepare a useful problem report</h2>
+      <div class="help-card">
+        <p>Copy this template into your own message or notes. Start with a small substitute file that reproduces the problem. Leave out passwords, API keys, personal details and confidential documents.</p>
+        <pre class="help-report">{report}</pre>
+        <p>This page does not submit a report, create a support ticket or send your file anywhere.</p>
+        <ul class="help-links"><li><a class="help-link" href="/tools/">Browse other tools</a></li></ul>
+      </div>
+    </section>
+  </main>
+</BaseLayout>
+
+<style>
+  .help-page {
+    --help-surface: #ffffff;
+    --help-text: #172033;
+    --help-muted: #475569;
+    --help-link: #1d4ed8;
+    --help-border: #cbd5e1;
+    --help-focus: #1d4ed8;
+    max-width: 56rem;
+    margin-inline: auto;
+    padding: 1.25rem 1rem 3rem;
+    color: var(--help-text);
+    font-size: 1rem;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+  }
+  :global(.dark) .help-page {
+    --help-surface: #202124;
+    --help-text: #f1f5f9;
+    --help-muted: #cbd5e1;
+    --help-link: #93c5fd;
+    --help-border: #525966;
+    --help-focus: #93c5fd;
+  }
+  .help-header h1 { margin: .5rem 0; font-size: clamp(1.75rem, 4vw, 2.75rem); font-weight: 750; line-height: 1.15; letter-spacing: -.03em; }
+  .help-page p { color: var(--help-muted); margin: .65rem 0; }
+  .help-topics { margin: 1rem 0; padding: .25rem 0; border-bottom: 1px solid var(--help-border); }
+  .help-topics ul, .help-links { display: flex; flex-wrap: wrap; gap: .25rem .75rem; list-style: none; padding: 0; margin: 0; }
+  .help-topics li, .help-links li { min-width: 0; }
+  .help-page section { margin-block: 2rem; scroll-margin-top: 5.5rem; }
+  .help-page h2 { font-size: clamp(1.3rem, 3vw, 1.65rem); line-height: 1.25; font-weight: 700; margin: 0 0 .75rem; }
+  .help-card { border: 1px solid var(--help-border); border-radius: .85rem; background: var(--help-surface); padding: 1rem; margin-bottom: .75rem; }
+  .help-card h3 { font-size: 1.05rem; line-height: 1.35; font-weight: 700; }
+  .help-link { color: var(--help-link); display: inline-flex; align-items: center; min-height: 44px; max-width: 100%; padding: .25rem .2rem; font-weight: 600; text-decoration: underline; text-underline-offset: .19em; }
+  .help-link:hover { text-decoration-thickness: 2px; }
+  .help-link:focus-visible { outline: 2px solid var(--help-focus); outline-offset: 3px; border-radius: .2rem; }
+  .help-report { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--help-text); border: 1px solid var(--help-border); padding: .75rem; border-radius: .5rem; margin: .8rem 0; font-size: .9rem; }
+  @media (min-width: 640px) { .help-page { padding: 2rem 1.5rem 4rem; } .help-card { padding: 1.25rem; } }
+</style>
