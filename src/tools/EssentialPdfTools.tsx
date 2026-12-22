@@ -1,5 +1,7 @@
 import { PDF_ESSENTIAL_ALIAS } from '../lib/slugAliases';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { createMergeOutput, mergePageIndices } from '../lib/mergePageSelection';
+import { captureCopiedNavigation, navigationMessage, writeCopiedNavigation, type NavigationReport } from '../lib/pdfCopyNavigation';
 import JSZip from 'jszip';
 import { PDFDocument } from 'pdf-lib';
 import { ToolDef } from '../data/tools';
@@ -32,13 +34,20 @@ import {
   loadPdfJs,
   autoTrimPdf,
 } from '../lib/pdfEngine';
-import { downloadBlob, downloadBytes, formatBytes, parsePageRange, stripExt } from '../lib/sanitize';
+import { downloadBlob, downloadBlobWithRevocation, downloadBytes, formatBytes, parsePageRange, stripExt } from '../lib/sanitize';
 import {
   readBookmarks, applyBookmarks, parseBookmarkText, bookmarksToText,
   detectChapterBookmarks, type BookmarkEntry,
 } from '../lib/pdfBookmarks';
 import { ensureDecrypted } from '../lib/qpdfDecrypt';
+import { parsePdfByteTarget } from '../lib/parsePdfByteTarget';
 import LoadingState, { useBusyJob } from '../components/LoadingState';
+
+function singlePdfSizeSummary(input: number, output: number): string {
+  const delta = output - input;
+  const change = delta === 0 ? 'same size' : `${Math.abs(delta)} B ${delta > 0 ? 'larger' : 'smaller'}`;
+  return `Input ${formatBytes(input)} · output ${formatBytes(output)} (${change})`;
+}
 
 export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
   const slug = PDF_ESSENTIAL_ALIAS[tool.slug] || tool.slug;
@@ -57,7 +66,7 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
   // Last produced file: rendered as a real Download button (a user gesture).
   // Auto-download from inside this async run is unreliable, so the button is
   // the primary path; the global DownloadBar is the fallback.
-  const [dl, setDl] = useState<{ blob: Blob; name: string } | null>(null);
+  const [dl, setDl] = useState<{ blob: Blob; name: string; mergeToken?: number } | null>(null);
   const saveBlob = (blob: Blob, name: string) => { setDl({ blob, name }); downloadBlob(blob, name); };
   const saveBytes = (bytes: Uint8Array, name: string, mime?: string) => {
     setDl({ blob: new Blob([bytes], { type: mime || 'application/pdf' }), name });
@@ -71,6 +80,8 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
   const [scale, setScale] = useState(1.6);
   const [grayscale, setGrayscale] = useState(false);
   const [targetKB, setTargetKB] = useState<number>(Number(tool.preset?.targetKB || 0));
+  const [singleTargetText, setSingleTargetText] = useState('0');
+  const [allowSingleRaster, setAllowSingleRaster] = useState(false);
   const [sizeCapKB, setSizeCapKB] = useState(500);
   const [halfMode, setHalfMode] = useState<'document' | 'slice-vertical' | 'slice-horizontal'>('slice-vertical');
   const [phrase, setPhrase] = useState('Invoice');
@@ -130,8 +141,17 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
   const [mergeOutName, setMergeOutName] = useState('merged_document.pdf');
   const [mergeBlankSep, setMergeBlankSep] = useState(false);
   const [mergeStripMeta, setMergeStripMeta] = useState(true);
-  const [mergePageCounts, setMergePageCounts] = useState<number[]>([]);
-  const [mergeRanges, setMergeRanges] = useState<string[]>([]);
+  const [mergePageCounts, setMergePageCounts] = useState(new Map<File, number>());
+  const [mergeRanges, setMergeRanges] = useState(new Map<File, string>());
+  const mergeCountRequest = useRef(0);
+  const [mergeOutput] = useState(createMergeOutput);
+  useEffect(() => () => { mergeCountRequest.current++; mergeOutput.retire(); }, [mergeOutput]);
+  const invalidateMerge = () => {
+    setDl(null);
+    setError('');
+    setStatus('');
+    return mergeOutput.retire();
+  };
   const [mergePageSize, setMergePageSize] = useState<'original' | 'a4' | 'letter'>('original');
   const [mergeDuplex, setMergeDuplex] = useState(false);
   const [mergeReverse2nd, setMergeReverse2nd] = useState(false);
@@ -145,21 +165,38 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
 
   const isMulti = ['merge-pdf', 'pdf-to-zip', 'alternate-mix-pdf', 'compress-pdf', 'rotate-pdf'].includes(slug) || slug.startsWith('compress-pdf-to-');
 
+  const preciseSingle = slug === 'compress-pdf' && files.length === 1;
+  const exactTarget = preciseSingle ? parsePdfByteTarget(singleTargetText) : { kind: 'manual' as const };
+  const exactTargetMode = preciseSingle && exactTarget.kind === 'target';
+
   const loadForOrganize = async (selected: File[]) => {
+    if (slug === 'compress-pdf') {
+      setAllowSingleRaster(false);
+      setCompressNote('');
+    }
     setFiles(selected);
     setAnalysis(null);
     setStatus('');
     setError('');
-    if (slug === 'merge-pdf' && selected.length) {
-      const counts: number[] = [];
+    if (slug === 'merge-pdf') {
+      invalidateMerge();
+      setMergeDragIdx(null);
+      // Do not overwrite edits made while a document's page count is pending.
+      setMergeRanges((prev) => new Map(selected.map((f) => [f, prev.get(f) ?? 'all'])));
+      const request = ++mergeCountRequest.current;
+      const counts = new Map<File, number>();
       for (const f of selected) {
+        if (mergePageCounts.has(f)) {
+          counts.set(f, mergePageCounts.get(f)!);
+          continue;
+        }
         try {
           const d = await PDFDocument.load(new Uint8Array(await f.arrayBuffer()), { ignoreEncryption: true });
-          counts.push(d.getPageCount());
-        } catch { counts.push(0); }
+          counts.set(f, d.getPageCount());
+        } catch { counts.set(f, 0); }
+        if (request !== mergeCountRequest.current) return;
       }
       setMergePageCounts(counts);
-      setMergeRanges(selected.map((_, i) => mergeRanges[i] || 'all'));
     }
     if (slug === 'split-pdf-by-bookmarks' && selected[0]) {
       try {
@@ -193,9 +230,15 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
     }
   };
 
+  const renderedMergeRevision = mergeOutput.snapshot();
   const run = async () => {
-    if (!files.length) return;
+    if (!files.length || (slug === 'merge-pdf' && !mergeOutput.current(renderedMergeRevision))) return;
+    const mergeToken = slug === 'merge-pdf' ? invalidateMerge() : undefined;
     await beginJob();
+    if (mergeToken !== undefined && !mergeOutput.current(mergeToken)) {
+      endJob();
+      return;
+    }
     setError('');
     setStatus('');
     setDl(null);
@@ -210,20 +253,22 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
         ? new Uint8Array(await f0.arrayBuffer())
         : await ensureDecrypted(new Uint8Array(await f0.arrayBuffer()), pdfPassword || undefined);
 
-      if (slug === 'merge-pdf') {
+      if (mergeToken !== undefined) {
+        if (!mergeOutput.current(mergeToken)) return;
         if (files.length < 2) throw new Error('Select at least 2 PDF files to merge.');
         const merged = await PDFDocument.create();
-        const docs: { src: PDFDocument; indices: number[] }[] = [];
+        const docs: {
+          indices: number[];
+          navigation: ReturnType<typeof captureCopiedNavigation>;
+          pageMap: Map<number, number>;
+        }[] = [];
         for (let i = 0; i < files.length; i++) {
           const b = await ensureDecrypted(new Uint8Array(await files[i].arrayBuffer()), pdfPassword || undefined);
           const src = await PDFDocument.load(b, { ignoreEncryption: true });
-          const rStr = (mergeRanges[i] || 'all').trim();
-          let indices = !rStr || rStr.toLowerCase() === 'all'
-            ? src.getPageIndices()
-            : parsePageRange(rStr, src.getPageCount()).map((n) => n - 1);
-          if (!indices.length) indices = src.getPageIndices();
+          if (!mergeOutput.current(mergeToken)) return;
+          let indices = mergePageIndices(mergeRanges.get(files[i]) ?? 'all', src.getPageCount(), i + 1);
           if (i === 1 && mergeReverse2nd) indices = [...indices].reverse();
-          docs.push({ src, indices });
+          docs.push({ indices, navigation: captureCopiedNavigation(src), pageMap: new Map() });
         }
         const addStdPage = (pg: any) => {
           if (mergePageSize !== 'original') {
@@ -240,16 +285,22 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
           for (let pIdx = 0; pIdx < maxLen; pIdx++) {
             for (const d of docs) {
               if (pIdx < d.indices.length) {
-                const [cp] = await merged.copyPages(d.src, [d.indices[pIdx]]);
+                const [cp] = await d.navigation.copyPages(merged, [d.indices[pIdx]]);
+                if (!mergeOutput.current(mergeToken)) return;
                 addStdPage(cp);
+                d.pageMap.set(d.indices[pIdx], merged.getPageCount() - 1);
               }
             }
             setProgress(Math.round(((pIdx + 1) / maxLen) * 100));
           }
         } else {
           for (let i = 0; i < docs.length; i++) {
-            const copied = await merged.copyPages(docs[i].src, docs[i].indices);
-            copied.forEach(addStdPage);
+            const copied = await docs[i].navigation.copyPages(merged, docs[i].indices);
+            if (!mergeOutput.current(mergeToken)) return;
+            copied.forEach((pg, j) => {
+              addStdPage(pg);
+              docs[i].pageMap.set(docs[i].indices[j], merged.getPageCount() - 1);
+            });
             if (mergeBlankSep && i < docs.length - 1) {
               const sz = mergePageSize === 'letter' ? [612, 792] : [595.28, 841.89];
               merged.addPage(sz as [number, number]);
@@ -257,11 +308,15 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
             setProgress(Math.round(((i + 1) / docs.length) * 100));
           }
         }
+        const report: NavigationReport = { outlines: 0, links: 0, skipped: 0 };
+        writeCopiedNavigation(merged, docs.flatMap(d => d.navigation.attach(merged, d.pageMap, mergePageSize === 'original', report)));
         if (mergeStripMeta) { merged.setTitle(''); merged.setAuthor(''); merged.setSubject(''); }
         const out = await merged.save({ useObjectStreams: true });
         const fname = mergeOutName.trim().endsWith('.pdf') ? mergeOutName.trim() : `${mergeOutName.trim() || 'merged'}.pdf`;
-        saveBytes(out, fname);
-        setStatus(`Merged ${files.length} PDFs (${merged.getPageCount()} pages, ${formatBytes(out.byteLength)}).`);
+        const blob = new Blob([out as BlobPart], { type: 'application/pdf' });
+        if (!mergeOutput.publish(mergeToken, () => downloadBlobWithRevocation(blob, fname))) return;
+        setDl({ blob, name: fname, mergeToken });
+        setStatus(`Merged ${files.length} PDFs (${merged.getPageCount()} pages, ${formatBytes(out.byteLength)}).` + navigationMessage(report));
       } else if (slug === 'pdf-to-zip') {
         const zip = new JSZip();
         for (const f of files) zip.file(f.name, await f.arrayBuffer());
@@ -269,7 +324,28 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
         saveBlob(blob, `${base}_bundle.zip`);
         setStatus(`Bundled ${files.length} PDF(s) into ZIP (${formatBytes(blob.size)}).`);
       } else if (slug === 'compress-pdf' || slug.startsWith('compress-pdf-to-')) {
-        if (files.length === 1) {
+        if (preciseSingle) {
+          setCompressNote('');
+          if (exactTarget.kind === 'invalid') throw new Error(exactTarget.message);
+          if (exactTarget.kind === 'target') {
+            const res = await compressPdfToTarget(bytes0, targetKB, setProgress, {
+              maxBytes: exactTarget.maxBytes,
+              allowRasterizedPages: allowSingleRaster,
+            });
+            saveBytes(res.bytes, `${base}_compressed.pdf`);
+            const reached = res.bytes.byteLength <= exactTarget.maxBytes;
+            setStatus(`Target ${exactTarget.maxBytes} B ${reached ? 'reached' : 'not reached'}. ${singlePdfSizeSummary(f0.size, res.bytes.byteLength)}.`);
+            if (!reached && !allowSingleRaster) {
+              setCompressNote('Structural compression did not reach the target. You can opt into image-based compression to try again.');
+            }
+          } else {
+            const out = await compressPdf(bytes0, {
+              quality, scale, grayscale, requireGrayscaleRaster: grayscale,
+            }, setProgress);
+            saveBytes(out, `${base}_compressed.pdf`);
+            setStatus(`${grayscale ? 'Grayscale image PDF' : 'PDF output'}: ${singlePdfSizeSummary(f0.size, out.byteLength)}.`);
+          }
+        } else if (files.length === 1) {
           if (targetKB > 0) {
             const res = await compressPdfToTarget(bytes0, targetKB, setProgress);
             const pct = Math.max(0, Math.round((1 - res.bytes.byteLength / Math.max(1, bytes0.byteLength)) * 100));
@@ -452,7 +528,7 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
       }
       setProgress(100);
     } catch (e) {
-      setError((e as Error).message || 'Processing failed.');
+      if (mergeToken === undefined || mergeOutput.current(mergeToken)) setError((e as Error).message || 'Processing failed.');
     } finally {
       endJob();
     }
@@ -476,7 +552,7 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
       {files.length > 0 && slug !== 'pdf-to-zip' && (
         <label className="block max-w-md text-xs space-y-1">
           <span className="font-medium">PDF password <span className="font-normal text-neutral-500">(only if the PDF is password-protected — restrictions-only files unlock automatically)</span></span>
-          <input type="password" value={pdfPassword} onChange={(e) => setPdfPassword(e.target.value)} placeholder="Open password" className="input-field" autoComplete="off" />
+          <input type="password" value={pdfPassword} onChange={(e) => { if (slug === 'merge-pdf') invalidateMerge(); setPdfPassword(e.currentTarget.value); }} placeholder="Open password" className="input-field" autoComplete="off" />
         </label>
       )}
 
@@ -516,14 +592,14 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
       {slug === 'merge-pdf' && files.length > 0 && (
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/60 p-3 text-xs">
           <label className="flex items-center gap-1.5 font-medium">Page Size:
-            <select value={mergePageSize} onChange={(e) => setMergePageSize(e.currentTarget.value as any)} className="input-field py-1 text-xs">
+            <select value={mergePageSize} onChange={(e) => { const next = e.currentTarget.value as typeof mergePageSize; if (next === mergePageSize) return; invalidateMerge(); setMergePageSize(next); }} className="input-field py-1 text-xs">
               <option value="original">Keep Original Sizes</option>
               <option value="a4">Standardize All to A4</option>
               <option value="letter">Standardize All to US Letter</option>
             </select>
           </label>
-          <label className="flex items-center gap-1.5"><input type="checkbox" checked={mergeDuplex} onChange={(e) => setMergeDuplex(e.currentTarget.checked)} /> Alternate &amp; Mix (Duplex Interleave)</label>
-          <label className="flex items-center gap-1.5"><input type="checkbox" checked={mergeReverse2nd} onChange={(e) => setMergeReverse2nd(e.currentTarget.checked)} /> Reverse 2nd File (Back-to-Front Scan)</label>
+          <label className="flex items-center gap-1.5"><input type="checkbox" checked={mergeDuplex} onChange={(e) => { invalidateMerge(); setMergeDuplex(e.currentTarget.checked); }} /> Alternate &amp; Mix (Duplex Interleave)</label>
+          <label className="flex items-center gap-1.5"><input type="checkbox" checked={mergeReverse2nd} onChange={(e) => { invalidateMerge(); setMergeReverse2nd(e.currentTarget.checked); }} /> Reverse 2nd File (Back-to-Front Scan)</label>
         </div>
       )}
       {slug === 'merge-pdf' && files.length > 0 && (
@@ -537,32 +613,38 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
                 onDrop={() => {
                   if (mergeDragIdx === null || mergeDragIdx === i) return;
                   const move = <T,>(arr: T[]): T[] => { const c = [...arr]; const [it] = c.splice(mergeDragIdx, 1); c.splice(i, 0, it); return c; };
-                  setFiles(move(files)); setMergeRanges(move(mergeRanges)); setMergePageCounts(move(mergePageCounts));
+                  invalidateMerge();
+                  setFiles(move(files));
                   setMergeDragIdx(null);
                 }}
                 className={`flex flex-wrap items-center gap-2 rounded-xl border p-2.5 ${mergeDragIdx === i ? 'border-blue-500 opacity-60' : 'border-neutral-200 dark:border-neutral-700'}`}>
                 <span className="cursor-grab text-neutral-400" title="Drag to reorder">⠿</span>
                 <span className="font-mono font-bold w-6">#{i + 1}</span>
                 <span className="font-semibold truncate max-w-[200px]">{f.name}</span>
-                <span className="rounded bg-neutral-100 dark:bg-neutral-800 px-1.5 py-0.5 font-mono text-[10px]">{mergePageCounts[i] || '?'} pg</span>
+                <span className="rounded bg-neutral-100 dark:bg-neutral-800 px-1.5 py-0.5 font-mono text-[10px]">{mergePageCounts.get(f) || '?'} pg</span>
                 <input
-                  value={mergeRanges[i] ?? 'all'}
-                  onChange={(e) => setMergeRanges((arr) => arr.map((v, idx) => idx === i ? e.target.value : v))}
+                  aria-label={`Pages for PDF #${i + 1}: ${f.name}`}
+                  value={mergeRanges.get(f) ?? 'all'}
+                  onChange={(e) => {
+                    const value = e.currentTarget.value;
+                    invalidateMerge();
+                    setMergeRanges((prev) => new Map(prev).set(f, value));
+                  }}
                   placeholder="Pages (all or 1-3, 5)"
                   className="input-field !w-36 !py-1 !text-xs font-mono"
                 />
                 <div className="ml-auto flex gap-1">
-                  <button type="button" className="btn-secondary !px-2 !py-1" title="Move up" onClick={() => { if (i === 0) return; const swap = <T,>(arr: T[]): T[] => { const c = [...arr]; [c[i-1], c[i]] = [c[i], c[i-1]]; return c; }; setFiles(swap(files)); setMergeRanges(swap(mergeRanges)); setMergePageCounts(swap(mergePageCounts)); }}>↑</button>
-                  <button type="button" className="btn-secondary !px-2 !py-1" title="Move down" onClick={() => { if (i === files.length - 1) return; const swap = <T,>(arr: T[]): T[] => { const c = [...arr]; [c[i+1], c[i]] = [c[i], c[i+1]]; return c; }; setFiles(swap(files)); setMergeRanges(swap(mergeRanges)); setMergePageCounts(swap(mergePageCounts)); }}>↓</button>
-                  <button type="button" className="btn-secondary !px-2 !py-1 !text-red-600" title="Remove from merge" onClick={() => { setFiles(files.filter((_, x) => x !== i)); setMergeRanges(mergeRanges.filter((_, x) => x !== i)); setMergePageCounts(mergePageCounts.filter((_, x) => x !== i)); }}>✕</button>
+                  <button type="button" className="btn-secondary !px-2 !py-1" title="Move up" onClick={() => { if (i === 0) return; const swap = <T,>(arr: T[]): T[] => { const c = [...arr]; [c[i-1], c[i]] = [c[i], c[i-1]]; return c; }; invalidateMerge(); setFiles(swap(files)); }}>↑</button>
+                  <button type="button" className="btn-secondary !px-2 !py-1" title="Move down" onClick={() => { if (i === files.length - 1) return; const swap = <T,>(arr: T[]): T[] => { const c = [...arr]; [c[i+1], c[i]] = [c[i], c[i+1]]; return c; }; invalidateMerge(); setFiles(swap(files)); }}>↓</button>
+                  <button type="button" className="btn-secondary !px-2 !py-1 !text-red-600" title="Remove from merge" onClick={() => loadForOrganize(files.filter((_, x) => x !== i))}>✕</button>
                 </div>
               </div>
             ))}
           </div>
           <div className="grid gap-3 sm:grid-cols-3 pt-2">
-            <input value={mergeOutName} onChange={(e) => setMergeOutName(e.target.value)} placeholder="Output filename.pdf" className="input-field font-mono" />
-            <label className="flex items-center gap-2"><input type="checkbox" checked={mergeBlankSep} onChange={(e) => setMergeBlankSep(e.target.checked)} /> Insert blank page between files</label>
-            <label className="flex items-center gap-2"><input type="checkbox" checked={mergeStripMeta} onChange={(e) => setMergeStripMeta(e.target.checked)} /> Strip hidden metadata</label>
+            <input value={mergeOutName} onChange={(e) => { invalidateMerge(); setMergeOutName(e.currentTarget.value); }} placeholder="Output filename.pdf" className="input-field font-mono" />
+            <label className="flex items-center gap-2"><input type="checkbox" checked={mergeBlankSep} onChange={(e) => { invalidateMerge(); setMergeBlankSep(e.currentTarget.checked); }} /> Insert blank page between files</label>
+            <label className="flex items-center gap-2"><input type="checkbox" checked={mergeStripMeta} onChange={(e) => { invalidateMerge(); setMergeStripMeta(e.currentTarget.checked); }} /> Strip hidden metadata</label>
           </div>
         </div>
       )}
@@ -571,20 +653,45 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4">
           <label className="text-xs space-y-1">
             <span className="font-medium">Target Size (KB, 0 = manual)</span>
-            <input type="number" min={0} value={targetKB} onChange={(e) => setTargetKB(Number(e.target.value))} className="input-field" />
+            <input type="number" min={0} step={preciseSingle ? 'any' : undefined}
+              value={preciseSingle ? singleTargetText : targetKB}
+              aria-invalid={preciseSingle && exactTarget.kind === 'invalid' ? true : undefined}
+              onChange={(e) => {
+                const value = e.currentTarget.value;
+                if (slug === 'compress-pdf') setSingleTargetText(value);
+                setTargetKB(Number(value));
+              }} className="input-field" />
           </label>
           <label className="text-xs space-y-1">
             <span className="font-medium">JPEG Quality ({Math.round(quality * 100)}%)</span>
-            <input type="range" min={0.25} max={0.95} step={0.05} value={quality} onChange={(e) => setQuality(Number(e.target.value))} className="w-full" />
+            <input type="range" min={0.25} max={0.95} step={0.05} value={quality} disabled={exactTargetMode} onChange={(e) => setQuality(Number(e.target.value))} className="w-full" />
           </label>
           <label className="text-xs space-y-1">
             <span className="font-medium">Render Scale ({scale}x)</span>
-            <input type="range" min={0.6} max={2.0} step={0.1} value={scale} onChange={(e) => setScale(Number(e.target.value))} className="w-full" />
+            <input type="range" min={0.6} max={2.0} step={0.1} value={scale} disabled={exactTargetMode} onChange={(e) => setScale(Number(e.target.value))} className="w-full" />
           </label>
           <label className="flex items-center gap-2 text-xs pt-4">
-            <input type="checkbox" checked={grayscale} onChange={(e) => setGrayscale(e.target.checked)} />
-            <span>Convert to grayscale</span>
+            <input type="checkbox" checked={grayscale} disabled={exactTargetMode} onChange={(e) => setGrayscale(e.target.checked)} />
+            <span>{preciseSingle ? 'Grayscale (rebuild pages as images)' : 'Convert to grayscale'}</span>
           </label>
+          {preciseSingle && exactTarget.kind === 'invalid' && (
+            <p role="alert" className="text-xs text-red-600 sm:col-span-2 lg:col-span-4">{exactTarget.message}</p>
+          )}
+          {preciseSingle && exactTarget.kind === 'manual' && (
+            <p className="text-xs text-neutral-600 dark:text-neutral-400 sm:col-span-2 lg:col-span-4">
+              Grayscale always rebuilds pages as images. Other manual settings may also rebuild pages to save space. Image PDFs do not carry over selectable text, links, annotations or forms.
+            </p>
+          )}
+          {exactTargetMode && (
+            <div className="space-y-1 text-xs sm:col-span-2 lg:col-span-4">
+              <p>Target mode sets its own compression settings.</p>
+              <label className="flex items-center gap-2">
+                <input type="checkbox" checked={allowSingleRaster} onChange={(e) => setAllowSingleRaster(e.currentTarget.checked)} />
+                Allow rebuilding pages as images to try to reach the target
+              </label>
+              <p>Rebuilding pages as images does not carry over selectable text, links, annotations or forms.</p>
+            </div>
+          )}
         </div>
       )}
 
@@ -853,12 +960,15 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
       )}
 
       <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-3">
-        <button type="button" disabled={!files.length || busy} onClick={run} className="btn-primary">
+        <button type="button" disabled={!files.length || busy || (preciseSingle && exactTarget.kind === 'invalid')} onClick={run} className="btn-primary">
           {busy ? `Processing (${progress}%)...` : `Run ${tool.name}`}
         </button>
         {status && <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">{status}</span>}
         {dl && (
-          <button type="button" className="btn-primary" onClick={() => downloadBlob(dl.blob, dl.name)}>
+          <button type="button" className="btn-primary" onClick={() => {
+            if (dl.mergeToken === undefined) downloadBlob(dl.blob, dl.name);
+            else mergeOutput.publish(dl.mergeToken, () => downloadBlobWithRevocation(dl.blob, dl.name));
+          }}>
             Download {dl.name}
           </button>
         )}

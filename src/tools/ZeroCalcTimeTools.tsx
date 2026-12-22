@@ -184,6 +184,30 @@ function SciCalc({ pro }: { pro: boolean }) {
   );
 }
 
+function FactorialCalculator() {
+  const [raw, setRaw] = useState('10');
+  const digits = raw.trim();
+  const n = Number(digits);
+  const valid = /^\d+$/.test(digits) && n <= 1000;
+  let result = BigInt(1);
+  if (valid) {
+    for (let i = 2; i <= n; i++) result *= BigInt(i);
+  }
+  return (
+    <div className="min-w-0 space-y-3 text-sm">
+      <label className="block">Number
+        <input className="input-field mt-1 font-mono" type="text" inputMode="numeric"
+          value={raw} onInput={(event) => setRaw(event.currentTarget.value)}
+          aria-describedby="factorial-limit" aria-invalid={!valid} />
+      </label>
+      <p id="factorial-limit" className="text-xs">Enter a whole number from 0 to 1000. The result is exact.</p>
+      {valid
+        ? <output className="block rounded-xl border p-4 font-mono" style={{ overflowWrap: 'anywhere' }}>{n}! = {result.toString()}</output>
+        : <p role="alert" className="font-medium text-red-600">Enter a whole number between 0 and 1000.</p>}
+    </div>
+  );
+}
+
 export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
   const s = tool.slug;
   const [a, setA] = useState(s === 'bmi-calculator' || s === 'calorie-calculator' ? 70 : s === 'discount-calculator' ? 200 : s === 'tip-calculator' || s === 'split-bill' ? 120 : s === 'percentage-calculator' ? 250 : 10000);
@@ -314,6 +338,8 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  if (s === 'factorial-calculator') return <FactorialCalculator />;
 
   // Dice Roller
   if (s === 'dice-roller') {
@@ -1143,11 +1169,6 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
       const nums = c !== 0 ? [Math.round(a), Math.round(b), Math.round(c)] : [Math.round(a), Math.round(b)];
       return `GCD(${nums.join(', ')}) = ${gcdN(nums)} • LCM = ${lcmN(nums)}`;
     }
-    if (s === 'factorial-calculator') {
-      const n = Math.min(170, Math.max(0, Math.floor(a)));
-      let f = 1; for (let i = 2; i <= n; i++) f *= i;
-      return `${n}! = ${f.toLocaleString()}`;
-    }
     if (s === 'exponent-calculator') return `${a}^${b} = ${Math.pow(a, b).toPrecision(10)}`;
     if (s === 'logarithm-calculator') return `log₁₀(${a}) = ${Math.log10(Math.max(1e-12, a)).toFixed(6)} • ln(${a}) = ${Math.log(Math.max(1e-12, a)).toFixed(6)}`;
     if (s === 'modulo-calculator') return `${a} mod ${b} = ${b ? (((a % b) + b) % b) : 'undefined'}`;
@@ -1184,7 +1205,7 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
         <NumField label={lblB} value={b} onChange={setB} />
         <NumField label={lblC} value={c} onChange={setC} />
       </div>
-      <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#171717] p-5 font-mono text-sm font-semibold" style={s === 'factorial-calculator' ? { overflowWrap: 'anywhere' } : undefined}>
+      <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#171717] p-5 font-mono text-sm font-semibold">
         {computeResult()}
       </div>
     </div>

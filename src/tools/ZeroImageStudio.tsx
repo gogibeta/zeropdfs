@@ -6,7 +6,7 @@ import { DropZone } from '../components/Layout';
 import LoadingState, { useBusyJob } from '../components/LoadingState';
 import QrGenerator from '../components/QrGenerator';
 import { CaptionOverlay, CaptionControls, CaptionDragChip, burnCaptionIntoBlob, drawCaptionOnCanvas, preloadCaptionDrawing, defaultCaption, type CaptionState } from '../components/CaptionOverlay';
-import { announceDownload, downloadBlob, downloadBytes, formatBytes, stripExt } from '../lib/sanitize';
+import { announceDownload, downloadBlob, downloadBlobWithRevocation, downloadBytes, formatBytes, stripExt } from '../lib/sanitize';
 import { fileToImage, processImageCanvas, removeAutoBackground, removeFastBackground, removePortraitBackground, removeHdBackground, getCachedBgModels, decodeGif, encodeGif, parseExif, encodeIco, FILTER_PRESETS as ENGINE_FILTERS, EFFECTS_21, type PixelOp, type CutoutProgress } from '../lib/imageEngine';
 import { encodeBarcode, validateBarcode, barcodeToSvg, BARCODE_FORMATS, type BarcodeFormat } from '../lib/barcode';
 import jsQR from 'jsqr';
@@ -16,6 +16,11 @@ import ScreenshotEditor from '../components/ScreenshotEditor';
 import { warmupBgMethod, cutoutInWorker, isBgWorkerAvailable } from '../lib/bgRemoveClient';
 import ManualErase from '../components/ManualErase';
 import MetadataCleaner from './MetadataCleaner';
+
+type StudioDownload = { blob: Blob; name: string };
+type BgOwner = { original: File; working: File; revoke: (() => void) | null };
+type BgAttempt = { owner: BgOwner; revision: number };
+type BgEditor = { attempt: BgAttempt; image: Blob; mode: 'post-ai' | 'manual'; resultName?: string };
 
 const SOCIAL_PRESETS: Record<string, [number, number]> = {
   'instagram-post-image': [1080, 1080],
@@ -293,7 +298,7 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
   // Last produced file: rendered as a real Download button (a user gesture).
   // Auto-download from inside an async job is unreliable, so the button is
   // the primary path; the global DownloadBar is the fallback.
-  const [dl, setDl] = useState<{ blob: Blob; name: string } | null>(null);
+  const [dl, setDl] = useState<StudioDownload | null>(null);
   // Caption / signature overlay (user order 2026-12-05): OFF by default.
   // When on, the caption is burned into every image download (saveBlob —
   // which also sets the dl blob the Download button re-downloads — the
@@ -332,45 +337,140 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
   // image button next to Download; falls back to an error, never a lie).
   const copyPreview = async () => {
     if (!preview) return;
+    const currentPreview = () => s !== 'remove-background' || bgPreviewRef.current === preview;
+    if (!currentPreview()) return;
     try {
       const res = await fetch(preview);
       const blob = await res.blob();
+      if (!currentPreview()) return;
       await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob } as { [key: string]: Blob })]);
-      setStatus('Image copied to the clipboard.');
+      if (currentPreview()) setStatus('Image copied to the clipboard.');
     } catch {
-      setError('Copying the image is not supported in this browser — download it instead.');
+      if (currentPreview()) setError('Copying the image is not supported in this browser — download it instead.');
     }
   };
-  // Manual eraser: Erase paints transparent, Restore paints the original
-  // photo back. Opens after the AI cutout (touch-up) or before it
-  // ("Erase manually first" — the edited image then feeds Run, or is
-  // downloaded as-is). The original upload is the Restore source.
-  const eraseOriginalRef = useRef<File | null>(null);
-  // Profile-picture preview wrapper — the CaptionDragChip measures drags
-  // against this box (hooks must stay top-level; the PP branch is conditional).
+  // External selection starts a new owner; an internal edited PNG retains its original.
+  const bgOwnerRef = useRef<BgOwner | null>(null);
+  const bgRevisionRef = useRef(0);
+  const bgJobRef = useRef<BgAttempt | null>(null);
+  const bgResultRef = useRef<StudioDownload | null>(null);
+  const bgPreviewRef = useRef('');
+  const bgEditorRef = useRef<BgEditor | null>(null);
+  const [eraseBase, setEraseBase] = useState<BgEditor | null>(null);
+  const eraseOpen = eraseBase !== null;
   const ppWrapRef = useRef<HTMLDivElement | null>(null);
-  const [eraseOpen, setEraseOpen] = useState(false);
-  const [eraseBase, setEraseBase] = useState<{ image: Blob; restore: Blob | null; mode: 'post-ai' | 'manual' } | null>(null);
-  const applyErase = async (blob: Blob) => {
-    const base = eraseBase;
-    setEraseOpen(false);
-    setEraseBase(null);
-    if (!base) return;
-    if (base.mode === 'manual') {
-      // Working file, not the final output — do NOT burn the caption here;
-      // it burns into the Run output via saveBlob instead.
-      const f0 = files[0];
-      const edited = new File([blob], f0 ? `${stripExt(f0.name)}_edited.png` : 'edited.png', { type: 'image/png' });
-      setFiles([edited]);
-      setPreview(URL.createObjectURL(blob));
-      setDl({ blob, name: edited.name });
-      setStatus('Edited image loaded — press Run to remove the background with AI, or Download to save it as-is.');
-    } else {
-      // Final output — burn the caption so preview and download match.
+
+  const releaseBgUrl = (url: string) => {
+    if (url.startsWith('blob:')) URL.revokeObjectURL(url);
+  };
+
+  const clearBgOwner = () => {
+    const old = bgOwnerRef.current;
+    bgOwnerRef.current = null;
+    bgRevisionRef.current++;
+    bgEditorRef.current = null;
+    bgResultRef.current = null;
+    releaseBgUrl(bgPreviewRef.current);
+    bgPreviewRef.current = '';
+    old?.revoke?.();
+  };
+
+  useEffect(() => {
+    if (s === 'remove-background') return clearBgOwner;
+  }, [s]);
+
+  const chooseStudioFiles = (fs: File[]) => {
+    if (s === 'remove-background') {
+      clearBgOwner();
+      const original = fs[0];
+      if (original) bgOwnerRef.current = { original, working: original, revoke: null };
+      setEraseBase(null);
+      setDl(null);
+      setPreview('');
+      setStatus('');
+      setError('');
+      setCutoutProgress(null);
+      setLastCutoutMode(null);
+    }
+    setFiles(fs);
+  };
+
+  const bgCurrent = (op: BgAttempt) => bgOwnerRef.current === op.owner && bgRevisionRef.current === op.revision;
+  const beginBgAttempt = (file: File | undefined): BgAttempt | null => {
+    const owner = bgOwnerRef.current;
+    if (!owner || owner.working !== file || bgEditorRef.current || bgJobRef.current || busy) return null;
+    return { owner, revision: ++bgRevisionRef.current };
+  };
+
+  const setOwnedBgResult = (owner: BgOwner, item: StudioDownload, url: string) => {
+    owner.revoke?.();
+    owner.revoke = null;
+    bgResultRef.current = item;
+    releaseBgUrl(bgPreviewRef.current);
+    bgPreviewRef.current = url;
+    setPreview(url);
+    setDl(item);
+  };
+
+  const downloadOwnedBgResult = (item: StudioDownload) => {
+    const owner = bgOwnerRef.current;
+    if (!owner || bgResultRef.current !== item) return;
+    owner.revoke?.();
+    owner.revoke = downloadBlobWithRevocation(item.blob, item.name);
+  };
+
+  const publishBgRun = async (op: BgAttempt, blob: Blob, name: string, url: string) => {
+    let accepted = false;
+    try {
+      if (!bgCurrent(op)) return false;
       const out = await burnCaptionIntoBlob(blob, caption);
-      setPreview(URL.createObjectURL(out));
-      setDl((d) => (d ? { blob: out, name: d.name } : { blob: out, name: `${stripExt(files[0]?.name || 'image')}_remove-background.png` }));
+      if (!bgCurrent(op)) return false;
+      const item = { blob: out, name };
+      setOwnedBgResult(op.owner, item, url);
+      accepted = true;
+      downloadOwnedBgResult(item);
+      return true;
+    } finally {
+      if (!accepted) releaseBgUrl(url);
+    }
+  };
+
+  const openBgEditor = (attempt: BgAttempt, image: Blob, mode: BgEditor['mode'], resultName?: string) => {
+    if (!bgCurrent(attempt)) return;
+    const editor = { attempt, image, mode, resultName };
+    bgEditorRef.current = editor;
+    setEraseBase(editor);
+  };
+
+  const closeBgEditor = (editor: BgEditor) => {
+    if (bgEditorRef.current !== editor || !bgCurrent(editor.attempt)) return;
+    bgRevisionRef.current++;
+    bgEditorRef.current = null;
+    setEraseBase(null);
+  };
+
+  const applyErase = async (editor: BgEditor, blob: Blob) => {
+    // An older canvas can finish toBlob after picker replacement or cancel.
+    if (bgEditorRef.current !== editor || !bgCurrent(editor.attempt)) return;
+    closeBgEditor(editor);
+    const owner = editor.attempt.owner;
+    const op = { owner, revision: bgRevisionRef.current };
+    if (editor.mode === 'manual') {
+      const edited = new File([blob], stripExt(owner.working.name) + '_edited.png', { type: 'image/png' });
+      owner.working = edited;
+      setFiles([edited]);
+      setOwnedBgResult(owner, { blob, name: edited.name }, URL.createObjectURL(blob));
+      setStatus('Edited image loaded — press Run to remove the background, or Download to save it as-is.');
+      return;
+    }
+    try {
+      const out = await burnCaptionIntoBlob(blob, caption);
+      if (!bgCurrent(op)) return;
+      const name = editor.resultName || (stripExt(owner.working.name) + '_remove-background.png');
+      setOwnedBgResult(owner, { blob: out, name }, URL.createObjectURL(out));
       setStatus('Touch-up applied — download the edited version below.');
+    } catch (e) {
+      if (bgCurrent(op)) setError((e as Error).message);
     }
   };
   const saveBytes = (bytes: Uint8Array, name: string, mime?: string) => {
@@ -772,13 +872,17 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
   const isMulti = s.startsWith('batch-') || s.includes('stitch') || s === 'image-combine' || s === 'contact-sheet' || s === 'sprite-sheet-generator' || s === 'image-compare' || s === 'gif-maker';
 
   const run = async () => {
-    if (!files.length) return;
-    await beginJob();
-    setError('');
-    setStatus('');
-    setCutoutProgress(null);
+    const f0 = files[0];
+    if (!f0) return;
+    const bgOp = s === 'remove-background' ? beginBgAttempt(f0) : null;
+    if (s === 'remove-background' && !bgOp) return;
+    if (bgOp) bgJobRef.current = bgOp;
     try {
-      const f0 = files[0];
+      await beginJob();
+      if (bgOp && !bgCurrent(bgOp)) return;
+      setError('');
+      setStatus('');
+      setCutoutProgress(null);
       const base = stripExt(f0.name);
 
       if (s === 'gif-frames') {
@@ -1212,39 +1316,42 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
         // failure (e.g. a very slow connection) falls back to colour.
         const isDecodeError = (msg: string) =>
           /Failed to decode|Could not identify|JPEG XL|HEIC decoder/i.test(msg);
-        if (isRemoveBg && s === 'remove-background' && removeMethod !== 'color') {
-          const runCutout = (m: 'auto' | 'fast' | 'portrait' | 'hd') =>
-            m === 'auto'
-              ? removeAutoBackground(f0, (p) => cutoutStage(p, 'auto'))
-              : m === 'portrait'
-              ? removePortraitBackground(f0, (p) => cutoutStage(p, 'portrait'))
-              : m === 'hd'
-              ? removeHdBackground(f0, (p) => cutoutStage(p, 'hd'))
-              : removeFastBackground(f0, (p) => cutoutStage(p, 'fast'));
+        if (bgOp && removeMethod !== 'color') {
+          const progress = (p: CutoutProgress) => { if (bgCurrent(bgOp)) cutoutStage(p, removeMethod); };
+          const runCutout = () => removeMethod === 'auto' ? removeAutoBackground(f0, progress)
+            : removeMethod === 'portrait' ? removePortraitBackground(f0, progress)
+            : removeMethod === 'hd' ? removeHdBackground(f0, progress) : removeFastBackground(f0, progress);
+          let r: Awaited<ReturnType<typeof removeAutoBackground>> | undefined;
           try {
-            const r = isBgWorkerAvailable()
-              ? await cutoutInWorker(f0, removeMethod, (p) => cutoutStage(p, removeMethod)).catch(() => runCutout(removeMethod))
-              : await runCutout(removeMethod);
-            const used = r.methodUsed || (removeMethod === 'auto' ? 'fast' : removeMethod);
-            setLastCutoutMode(used);
-            setCutoutProgress(null);
-            getCachedBgModels().then(setModelCached);
-            setPreview(r.dataUrl);
-            saveBlob(r.blob, `${base}_${s}.png`);
-            if (!eraseOriginalRef.current) eraseOriginalRef.current = f0;
-            setEraseBase({ image: r.blob, restore: eraseOriginalRef.current, mode: 'post-ai' });
-            setEraseOpen(true);
-            const modeLabel = used === 'color' ? 'Solid color cutout' : used === 'portrait' ? 'Portrait studio' : used === 'hd' ? 'HD cutout' : 'Fast cutout';
-            setStatus(`${modeLabel} complete (${(r.removed * 100).toFixed(1)}% transparent). ${formatBytes(f0.size)} → ${formatBytes(r.blob.size)} (${r.width}×${r.height}). Touch up any edge with the eraser below.`);
-            return;
+            r = isBgWorkerAvailable()
+              ? await cutoutInWorker(f0, removeMethod, progress).catch((e) => {
+                  if (!bgCurrent(bgOp)) throw e;
+                  return runCutout();
+                })
+              : await runCutout();
           } catch (e) {
+            if (!bgCurrent(bgOp)) return;
             const msg = (e as Error).message;
             if (isDecodeError(msg)) {
               setError(msg);
               return;
             }
             setCutoutProgress(null);
-            setStatus(`Smart cutout could not load (${msg}) — using solid color removal instead…`);
+            setStatus('Smart cutout could not load (' + msg + ') — using solid color removal instead…');
+          }
+          if (r) {
+            const name = base + '_remove-background.png';
+            if (!await publishBgRun(bgOp, r.blob, name, r.dataUrl) || !bgCurrent(bgOp)) return;
+            const used = r.methodUsed || (removeMethod === 'auto' ? 'fast' : removeMethod);
+            setLastCutoutMode(used);
+            setCutoutProgress(null);
+            getCachedBgModels().then((cached) => { if (bgCurrent(bgOp)) setModelCached(cached); });
+            openBgEditor(bgOp, r.blob, 'post-ai', name);
+            const label = used === 'color' ? 'Solid color cutout' : used === 'portrait' ? 'Portrait studio' : used === 'hd' ? 'HD cutout' : 'Fast cutout';
+            setStatus(label + ' complete (' + (r.removed * 100).toFixed(1) + '% transparent). '
+              + formatBytes(f0.size) + ' → ' + formatBytes(r.blob.size) + ' (' + r.width + '×' + r.height
+              + '). Touch up any edge with the eraser below.');
+            return;
           }
         }
         let targetRGB: [number, number, number] | undefined;
@@ -1304,6 +1411,7 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
         } else if (OP_CHAINS[s]) {
           pixelOp = OP_CHAINS[s];
         }
+        if (bgOp && !bgCurrent(bgOp)) return;
         const res = await processImageCanvas(f0, {
           format,
           quality,
@@ -1318,8 +1426,13 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
           pixelOp,
           removeBg: isRemoveBg ? { tolerance, targetRGB } : undefined,
         });
-        setPreview(res.dataUrl);
-        saveBlob(res.blob, `${base}_${s}.${res.blob.type.split('/')[1] || 'png'}`);
+        const name = base + '_' + s + '.' + (res.blob.type.split('/')[1] || 'png');
+        if (bgOp) {
+          if (!await publishBgRun(bgOp, res.blob, name, res.dataUrl) || !bgCurrent(bgOp)) return;
+        } else {
+          setPreview(res.dataUrl);
+          saveBlob(res.blob, name);
+        }
         if (isRemoveBg && res.removed !== undefined) {
           const pct = (res.removed * 100).toFixed(1);
           setStatus(res.removed < 0.01
@@ -1330,15 +1443,46 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
         }
       }
     } catch (e) {
-      setError((e as Error).message);
+      if (!bgOp || bgCurrent(bgOp)) setError((e as Error).message);
     } finally {
+      if (bgJobRef.current === bgOp) bgJobRef.current = null;
+      endJob();
+    }
+  };
+
+  const rerunBgHd = async () => {
+    const f0 = files[0];
+    const op = beginBgAttempt(f0);
+    if (!op) return;
+    bgJobRef.current = op;
+    try {
+      await beginJob();
+      if (!bgCurrent(op)) return;
+      setError('');
+      const input = op.owner.working;
+      const r = await removeHdBackground(input, (p) => { if (bgCurrent(op)) cutoutStage(p, 'hd'); });
+      const name = stripExt(input.name) + '_remove-background.png';
+      if (!await publishBgRun(op, r.blob, name, r.dataUrl) || !bgCurrent(op)) return;
+      setLastCutoutMode('hd');
+      setCutoutProgress(null);
+      getCachedBgModels().then((cached) => { if (bgCurrent(op)) setModelCached(cached); });
+      openBgEditor(op, r.blob, 'post-ai', name);
+      setStatus('HD cutout complete (' + (r.removed * 100).toFixed(1) + '% transparent). '
+        + formatBytes(input.size) + ' → ' + formatBytes(r.blob.size) + ' (' + r.width + '×' + r.height + ').');
+    } catch (e) {
+      if (bgCurrent(op)) {
+        setCutoutProgress(null);
+        setError((e as Error).message);
+      }
+    } finally {
+      if (bgJobRef.current === op) bgJobRef.current = null;
       endJob();
     }
   };
 
   return (
     <div className="space-y-4 text-xs">
-      <DropZone multiple={isMulti} accept="image/*" files={files} onFiles={(fs) => { setFiles(fs); if (fs[0]) eraseOriginalRef.current = fs[0]; }} label={isMulti ? 'Drop multiple images here' : 'Drop an image here or click to browse'} />
+      <DropZone multiple={isMulti} accept="image/*" files={files} onFiles={chooseStudioFiles} label={isMulti ? 'Drop multiple images here' : 'Drop an image here or click to browse'} />
 
       {s === 'image-compare' && compareUrls[0] && compareUrls[1] && (
         <div className="space-y-2">
@@ -1357,14 +1501,18 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
         <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 space-y-4">
           <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-neutral-500">Settings</div>
           <div className="space-y-3">
-        <select value={format} onChange={(e) => setFormat(e.target.value as typeof format)} className="input-field">
-          <option value="image/webp">WebP</option>
-          <option value="image/jpeg">JPEG</option>
-          <option value="image/png">PNG</option>
-        </select>
+        {s === 'remove-background' ? (
+          <p className="text-neutral-600 dark:text-neutral-400"><strong>Output: PNG (supports transparency).</strong></p>
+        ) : (
+          <select value={format} onChange={(e) => setFormat(e.target.value as typeof format)} className="input-field">
+            <option value="image/webp">WebP</option>
+            <option value="image/jpeg">JPEG</option>
+            <option value="image/png">PNG</option>
+          </select>
+        )}
         <input type="number" value={width} onChange={(e) => setWidth(Number(e.target.value))} placeholder="Width px (0=keep)" className="input-field" />
         <input type="number" value={height} onChange={(e) => setHeight(Number(e.target.value))} placeholder="Height px (0=keep)" className="input-field" />
-        {format !== 'image/png' && <label>Quality {Math.round(quality * 100)}%<input type="range" min={0.1} max={1} step={0.05} value={quality} onChange={(e) => setQuality(Number(e.target.value))} className="w-full" /></label>}
+        {s !== 'remove-background' && format !== 'image/png' && <label>Quality {Math.round(quality * 100)}%<input type="range" min={0.1} max={1} step={0.05} value={quality} onChange={(e) => setQuality(Number(e.target.value))} className="w-full" /></label>}
         <select value={rotate} onChange={(e) => setRotate(Number(e.target.value))} className="input-field">
           <option value={0}>Rotate 0°</option><option value={90}>90°</option><option value={180}>180°</option><option value={270}>270°</option>
         </select>
@@ -1648,40 +1796,22 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
           {s !== 'image-compare' && (
             <div className="space-y-2 border-t border-neutral-200 dark:border-neutral-800 pt-4">
               <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-neutral-500">Export</div>
-              <button type="button" disabled={!files.length || busy} onClick={run} className="btn-primary w-full">{busy ? 'Working…' : `Run ${tool.name}`}</button>
-              {s === 'remove-background' && files.length > 0 && !busy && (lastCutoutMode === 'fast' || lastCutoutMode === 'portrait') && (
-                <button type="button" className="btn-secondary w-full" onClick={async () => {
-                  if (!files[0] || !beginJob()) return;
-                  setError('');
-                  try {
-                    const f0 = files[0];
-                    const r = await removeHdBackground(f0, (p) => cutoutStage(p, 'hd'));
-                    setLastCutoutMode('hd');
-                    setCutoutProgress(null);
-                    getCachedBgModels().then(setModelCached);
-                    setPreview(r.dataUrl);
-                    saveBlob(r.blob, `${stripExt(f0.name)}_${s}.png`);
-                    if (!eraseOriginalRef.current) eraseOriginalRef.current = f0;
-                    setEraseBase({ image: r.blob, restore: eraseOriginalRef.current, mode: 'post-ai' });
-                    setEraseOpen(true);
-                    setStatus(`HD cutout complete (${(r.removed * 100).toFixed(1)}% transparent). ${formatBytes(f0.size)} → ${formatBytes(r.blob.size)} (${r.width}×${r.height}).`);
-                  } catch (e) {
-                    setCutoutProgress(null);
-                    setError((e as Error).message);
-                  } finally {
-                    endJob();
-                  }
-                }}>Not crisp enough? Re-run with HD Cutout</button>
+              <button type="button" disabled={!files.length || busy || (s === 'remove-background' && eraseOpen)} onClick={run} className="btn-primary w-full">{busy ? 'Working…' : `Run ${tool.name}`}</button>
+              {s === 'remove-background' && files.length > 0 && !busy && !eraseOpen && (lastCutoutMode === 'fast' || lastCutoutMode === 'portrait') && (
+                <button type="button" className="btn-secondary w-full" onClick={rerunBgHd}>Not crisp enough? Re-run with HD Cutout</button>
               )}
-              {s === 'remove-background' && files.length > 0 && !busy && (
-                <button type="button" className="btn-secondary w-full" onClick={() => { eraseOriginalRef.current = files[0]; setEraseBase({ image: files[0], restore: files[0], mode: 'manual' }); setEraseOpen(true); }}>Erase manually first</button>
+              {s === 'remove-background' && files.length > 0 && !busy && !eraseOpen && (
+                <button type="button" className="btn-secondary w-full" onClick={() => {
+                  const op = beginBgAttempt(files[0]);
+                  if (op) openBgEditor(op, op.owner.working, 'manual');
+                }}>Erase manually first</button>
               )}
               {status && <p className="text-emerald-600">{status}</p>}
               {error && <p className="text-red-600">{error}</p>}
               {dl && (
                 <>
                   <div className="truncate font-mono text-[11px] text-neutral-500 dark:text-neutral-400" title={dl.name}>{dl.name}</div>
-                  <button type="button" className="btn-primary w-full" onClick={() => downloadBlob(dl.blob, dl.name)}>
+                  <button type="button" className="btn-primary w-full" onClick={() => s === 'remove-background' ? downloadOwnedBgResult(dl) : downloadBlob(dl.blob, dl.name)}>
                     Download
                   </button>
                 </>
@@ -1741,11 +1871,16 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
       {gifFrames.length > 0 && (
         <p className="text-neutral-500">{gifFrames.length} frames extracted — delays: {gifFrames.map((f) => `${f.delay}ms`).slice(0, 8).join(', ')}{gifFrames.length > 8 ? '…' : ''}.</p>
       )}
-      {s === 'remove-background' && dl && !eraseOpen && (
-        <button type="button" className="btn-secondary" onClick={() => { setEraseBase({ image: dl.blob, restore: eraseOriginalRef.current, mode: 'post-ai' }); setEraseOpen(true); }}>Touch up manually (erase / restore)</button>
+      {s === 'remove-background' && dl && !eraseOpen && !busy && (
+        <button type="button" className="btn-secondary" onClick={() => {
+          if (bgResultRef.current !== dl) return;
+          const op = beginBgAttempt(files[0]);
+          if (op) openBgEditor(op, dl.blob, 'post-ai', dl.name);
+        }}>Touch up manually (erase / restore)</button>
       )}
-      {s === 'remove-background' && eraseOpen && eraseBase && (
-        <ManualErase image={eraseBase.image} restoreImage={eraseBase.restore} onApply={applyErase} onCancel={() => { setEraseOpen(false); setEraseBase(null); }} />
+      {s === 'remove-background' && eraseBase && (
+        <ManualErase key={eraseBase.attempt.revision} image={eraseBase.image} restoreImage={eraseBase.attempt.owner.original}
+          preserveRestoreAlpha trackCanvasContentPointer showPreviewBrushPresets onApply={(blob) => applyErase(eraseBase, blob)} onCancel={() => closeBgEditor(eraseBase)} />
       )}
       {metaText && <pre className="max-h-60 overflow-auto rounded-xl border p-3 font-mono whitespace-pre-wrap break-all">{metaText}</pre>}
       {asciiOut && <pre className="max-h-80 overflow-auto rounded-xl border p-3 font-mono text-[8px] leading-none">{asciiOut}</pre>}
