@@ -1,0 +1,33 @@
+name: Stage12 PPTX Node22 QA
+on:
+  push:
+    branches:
+      - 'zeropdf-review/stage12-pptx-node22-qa'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Confirm isolated QA-only commit
+        run: |
+          test "$(git rev-parse HEAD^)" = "8110264bb283953f5507f89981debf80e820db05"
+          test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/stage12-pptx-node22-qa.yml"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --version && npm --version
+      - run: npm ci
+      - run: npm run test:sitemap
+      - run: npm run build
+      - name: Confirm outputs and unchanged source
+        run: |
+          test -s dist/pdf-editor-pro/index.html
+          test -s dist/pdf-editor/index.html
+          test -s dist/sitemap.xml
+          git diff --exit-code -- src package.json package-lock.json scripts
