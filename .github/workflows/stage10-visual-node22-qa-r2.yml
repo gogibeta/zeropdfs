@@ -1,0 +1,39 @@
+name: Stage10 visual Node22 QA R2
+on:
+  push:
+    branches:
+      - 'zeropdf-review/stage10-visual-node22-qa-r2'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Confirm isolated QA-only commit
+        run: |
+          test "$(git rev-parse HEAD^)" = "88911a5934781bc0ac5d48d184c22676b0ea1446"
+          test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/stage10-visual-node22-qa-r2.yml"
+          git diff --exit-code HEAD^ HEAD -- src package.json package-lock.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --version && npm --version
+      - run: npm ci
+      - run: npm run test:sitemap
+      - run: npm run build
+        env:
+          ASTRO_TELEMETRY_DISABLED: '1'
+      - name: Confirm outputs and unchanged source
+        run: |
+          test -s dist/index.html
+          test -s dist/category/essential-pdf/index.html
+          test -s dist/category/image-and-design/index.html
+          test -s dist/pdf-to-audio/index.html
+          test -s dist/webcam-photo/index.html
+          test -s dist/sitemap.xml
+          git diff --exit-code -- src package.json package-lock.json
