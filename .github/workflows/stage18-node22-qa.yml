@@ -1,0 +1,31 @@
+name: Stage18 isolated Node22 QA
+on:
+  push:
+    branches: ['zeropdf-review/stage18-node22-qa']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Verify exact product parent and QA-only delta
+        run: |
+          test "$(git rev-parse HEAD^)" = "ab09322e6d306a5ccd28fceed8d3dcd989b3687c"
+          test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/stage18-node22-qa.yml"
+          test "$(git rev-parse HEAD^:src/lib/audioWork.ts)" = "72224bccff181d600049a095f9ec7ef88ce82cd8"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --version && npm --version && npm ci
+      - run: npm run test:sitemap
+      - run: npm run build
+        env:
+          ASTRO_TELEMETRY_DISABLED: '1'
+          NODE_OPTIONS: '--max-old-space-size=4096'
+      - run: node scripts/test-all-tools.mjs && node scripts/test-real-e2e.mjs
+      - run: test -f dist/audio-inspector/index.html
