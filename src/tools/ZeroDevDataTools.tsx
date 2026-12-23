@@ -1037,7 +1037,6 @@ Online: ${navigator.onLine}`}
         if (s === 'dice-roller') setOutput(`Rolled 2d6: ${1 + Math.floor(Math.random() * 6)} + ${1 + Math.floor(Math.random() * 6)}`);
         else if (s === 'uuid-generator') setOutput(Array.from({ length: 5 }, () => crypto.randomUUID()).join('\n'));
         else if (s === 'nanoid-generator') setOutput(Array.from({ length: 5 }, () => generateNanoId(21)).join('\n'));
-        else if (s === 'pin-generator') setOutput(Array.from({ length: 5 }, () => String(Math.floor(100000 + Math.random() * 900000))).join('\n'));
         else if (s === 'random-color') setOutput('#' + Array.from(crypto.getRandomValues(new Uint8Array(3))).map((b) => b.toString(16).padStart(2, '0')).join(''));
         else if (s === 'random-hex') setOutput(Array.from(crypto.getRandomValues(new Uint8Array(32))).map((b) => b.toString(16).padStart(2, '0')).join(''));
         else if (s === 'random-base64') setOutput(btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))));
@@ -1056,21 +1055,23 @@ Online: ${navigator.onLine}`}
         } else if (s === 'hash-generator') {
           const bytes = new TextEncoder().encode(input);
           setOutput(`SHA-256: ${await shaHex('SHA-256', bytes)}\nSHA-512: ${await shaHex('SHA-512', bytes)}\nSHA-1:   ${await shaHex('SHA-1', bytes)}\nMD5:     ${md5Hex(bytes)}`);
-        } else if (s.includes('passphrase')) {
-          // Real word passphrases from the BIP-39 wordlist (was: passwords).
-          const words = (n: number) => Array.from({ length: n }, () => BIP39_WORDS[Math.floor(Math.random() * BIP39_WORDS.length)]).join('-');
-          setOutput(Array.from({ length: 5 }, () => words(4)).join('\n'));
         } else {
+          if (!Number.isInteger(pwLen) || pwLen < 4 || pwLen > 128) {
+            throw new Error('Length must be a whole number between 4 and 128.');
+          }
+          if (!pwUpper && !pwLower && !pwDigits && !pwSymbols) {
+            throw new Error('Select at least one character set (A–Z, a–z, 0–9, or symbols).');
+          }
           setOutput(Array.from({ length: 5 }, () => generateSecurePassword(pwLen, { upper: pwUpper, lower: pwLower, digits: pwDigits, symbols: pwSymbols })).join('\n'));
         }
-      } catch (e) { setError('Invalid input format — please check that your text matches the expected encoding/syntax.'); }
+      } catch (e) { setOutput(''); setError(e instanceof Error && e.message ? e.message : 'Generation failed — please verify browser Web Crypto support and inputs.'); }
     };
     return (
       <div className="space-y-3 text-xs">
         {s === 'hash-generator' && <textarea rows={4} value={input} onChange={(e) => setInput(e.target.value)} className="input-field font-mono" />}
-        {(s.includes('password') || s.includes('passphrase')) && (
+        {(s === 'random-string' || s.includes('password') || s.includes('passphrase')) && (
           <div className="flex flex-wrap items-center gap-3 rounded-xl border border-neutral-200 dark:border-neutral-800 p-3">
-            <label>Length <input type="number" min={8} max={128} value={pwLen} onChange={(e) => setPwLen(Math.max(4, Math.min(128, Number(e.target.value) || 16)))} className="input-field w-20 ml-1" /></label>
+            <label>Length <input type="number" min={4} max={128} step={1} value={Number.isFinite(pwLen) ? pwLen : ''} onChange={(e) => { const raw = e.target.value.trim(); setPwLen(raw === '' ? Number.NaN : Number(raw)); }} className="input-field w-20 ml-1" /></label>
             <label className="flex items-center gap-1.5"><input type="checkbox" checked={pwUpper} onChange={(e) => setPwUpper(e.target.checked)} /> A–Z</label>
             <label className="flex items-center gap-1.5"><input type="checkbox" checked={pwLower} onChange={(e) => setPwLower(e.target.checked)} /> a–z</label>
             <label className="flex items-center gap-1.5"><input type="checkbox" checked={pwDigits} onChange={(e) => setPwDigits(e.target.checked)} /> 0–9</label>
@@ -1082,7 +1083,7 @@ Online: ${navigator.onLine}`}
           <button type="button" className="btn-primary" onClick={gen}>Generate ({tool.name})</button>
           {output && <button type="button" className="btn-secondary" onClick={() => { navigator.clipboard.writeText(output); setCopied(true); setTimeout(() => setCopied(false), 1200); }}>{copied ? 'Copied!' : 'Copy'}</button>}
         </div>
-        {error && <div className="text-red-600">{error}</div>}
+        {error && <div role="alert" className="text-red-600">{error}</div>}
         {output && <pre className="rounded-xl border p-4 font-mono whitespace-pre-wrap break-all max-h-80 overflow-auto">{output}</pre>}
       </div>
     );

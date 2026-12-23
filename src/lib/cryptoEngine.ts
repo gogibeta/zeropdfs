@@ -46,16 +46,43 @@ export function md5Hex(bytes: Uint8Array): string {
   return Array.from(out).map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+export function cryptoRandomInt(max: number): number {
+  if (!Number.isInteger(max) || max <= 0 || max > 0x100000000) {
+    throw new Error('cryptoRandomInt requires integer 1 <= max <= 2^32');
+  }
+  if (max === 1) return 0;
+  const limit = Math.floor(0x100000000 / max) * max;
+  const buf = new Uint32Array(8);
+  while (true) {
+    crypto.getRandomValues(buf);
+    for (let i = 0; i < buf.length; i++) {
+      if (buf[i] < limit) return buf[i] % max;
+    }
+  }
+}
+
 export function generateSecurePassword(length: number, opts: { upper: boolean; lower: boolean; digits: boolean; symbols: boolean }): string {
   let chars = '';
   if (opts.upper) chars += 'ABCDEFGHJKLMNPQRSTUVWXYZ';
   if (opts.lower) chars += 'abcdefghijkmnopqrstuvwxyz';
   if (opts.digits) chars += '23456789';
   if (opts.symbols) chars += '!@#$%^&*()-_=+[]{}';
-  if (!chars) chars = 'abcdefghijkmnopqrstuvwxyz23456789';
-  const arr = new Uint32Array(length);
-  crypto.getRandomValues(arr);
-  return Array.from(arr, (n) => chars[n % chars.length]).join('');
+  if (!chars) {
+    throw new Error('Select at least one character set (A–Z, a–z, 0–9, or symbols).');
+  }
+  if (!Number.isInteger(length) || length < 4 || length > 128) {
+    throw new Error('Length must be a whole number between 4 and 128.');
+  }
+  const limit = Math.floor(0x100000000 / chars.length) * chars.length;
+  const buf = new Uint32Array(Math.max(16, length * 2));
+  let out = '';
+  while (out.length < length) {
+    crypto.getRandomValues(buf);
+    for (let i = 0; i < buf.length && out.length < length; i++) {
+      if (buf[i] < limit) out += chars[buf[i] % chars.length];
+    }
+  }
+  return out;
 }
 
 export function generateNanoId(length = 21): string {

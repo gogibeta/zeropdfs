@@ -405,12 +405,12 @@ export default function AiSmartTools({ tool }: { tool: ToolDef }) {
       {/* File bar (ZeroPDFs: name/size + Change file, above the workspace). */}
       {files.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] px-4 py-3 text-xs">
-          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+          <div className="flex min-w-0 max-w-full flex-1 basis-[12rem] flex-wrap items-center gap-x-3 gap-y-1">
             {files.map((f, i) => (
-              <span key={`${f.name}-${i}`} className="truncate font-semibold">{f.name} <span className="font-mono font-normal text-neutral-500">({formatBytes(f.size)})</span></span>
+              <span key={`${f.name}-${i}`} className="min-w-0 max-w-full [overflow-wrap:anywhere] font-semibold">{f.name} <span className="font-mono font-normal text-slate-600 dark:text-slate-300">({formatBytes(f.size)})</span></span>
             ))}
           </div>
-          <button type="button" onClick={() => changeFiles([])} className="shrink-0 rounded-full border px-3 py-1 text-xs font-semibold hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400">✕ Change file</button>
+          <button type="button" onClick={() => changeFiles([])} className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full border px-3 py-1 text-xs font-semibold hover:border-blue-600 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:hover:border-blue-400 dark:hover:text-blue-300 dark:focus-visible:outline-blue-300">{files.length === 1 ? 'Clear file' : 'Clear files'}</button>
         </div>
       )}
 

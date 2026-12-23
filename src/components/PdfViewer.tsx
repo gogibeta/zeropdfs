@@ -779,6 +779,15 @@ export default function PdfViewer({ tool }: { tool: ToolDef }) {
     setZoomText(String(Math.round(next * 100)));
   }, []);
 
+  const commitZoomText = (raw: string) => {
+    const value = Number(raw);
+    if (!raw.trim() || !Number.isFinite(value)) {
+      setZoomText(String(Math.round(zoom * 100)));
+      return;
+    }
+    commitZoom(value / 100);
+  };
+
   const zoomPct = Math.round((previewZoom ?? zoom) * 100);
   const selectedAnnot = selectedId ? (annotations[page] || []).find((a) => a.id === selectedId) || null : null;
 
@@ -819,9 +828,12 @@ export default function PdfViewer({ tool }: { tool: ToolDef }) {
   // promises "Delete key to remove", so this must stay.)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!pdf) return;
-      const tag = (e.target as HTMLElement)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (!pdf || e.defaultPrevented || e.isComposing) return;
+      const interactive = 'input, textarea, select, button, a[href], summary, [role="button"], [role="link"], [role="textbox"], [role="slider"], [role="combobox"], [role="listbox"], [role="menuitem"], [role="checkbox"], [role="radio"], [role="switch"], [role="spinbutton"]';
+      const eventPath = typeof e.composedPath === 'function' ? e.composedPath() : [e.target];
+      if (eventPath.some((node) => node instanceof Element && (
+        (node as HTMLElement).isContentEditable || node.closest(interactive)
+      ))) return;
       if ((e.key === 'Delete' || e.key === 'Backspace') && selectedId) { e.preventDefault(); deleteSelected(); return; }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undo(); return; }
       if (((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') || ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'z')) { e.preventDefault(); redo(); return; }
@@ -1025,8 +1037,8 @@ export default function PdfViewer({ tool }: { tool: ToolDef }) {
                   max={400}
                   value={zoomText}
                   onInput={(e) => setZoomText((e.target as HTMLInputElement).value)}
-                  onKeyDown={(e) => { if (e.key === 'Enter') commitZoom(Number(zoomText) / 100); }}
-                  onBlur={() => commitZoom(Number(zoomText) / 100)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') commitZoomText(e.currentTarget.value); }}
+                  onBlur={(e) => commitZoomText(e.currentTarget.value)}
                   className="w-16 rounded border border-neutral-300 bg-white px-2 py-1 text-center text-sm dark:border-neutral-700 dark:bg-neutral-900"
                   aria-label="Zoom percent"
                 />
