@@ -668,26 +668,43 @@ function PdfBookmarksCreatorTool() {
               <button type="button" onClick={importBulk} className="btn-secondary text-xs min-h-[36px]">Add Lines to Outline</button>
             </div>
           )}
-          <div className="grid gap-2 sm:grid-cols-12">
-            <input value={newTitle} onChange={(e) => setNewTitle(e.currentTarget.value)} onKeyDown={(e) => e.key === 'Enter' && addBookmark()} placeholder="Bookmark title (e.g. Chapter 1: Thermodynamics)" className="input-field sm:col-span-6" aria-label="New bookmark title" />
-            <input type="number" min={1} max={pageCount} value={newPage} onChange={(e) => setNewPage(Number(e.currentTarget.value))} className="input-field sm:col-span-2" aria-label="Target page number" />
-            <select value={newLevel} onChange={(e) => setNewLevel(Number(e.currentTarget.value) as 0 | 1 | 2)} className="input-field sm:col-span-2" aria-label="Bookmark nesting level">
-              <option value={0}>Chapter</option><option value={1}>Sub-section</option><option value={2}>Sub-topic</option>
-            </select>
+          <div className="grid gap-2 sm:grid-cols-12 items-end">
+            <label className="block space-y-1 sm:col-span-6 text-xs">
+              <span className="font-medium">New bookmark title</span>
+              <input value={newTitle} onChange={(e) => setNewTitle(e.currentTarget.value)} onKeyDown={(e) => e.key === 'Enter' && addBookmark()} placeholder="e.g. Chapter 1: Thermodynamics" className="input-field min-h-[44px]" />
+            </label>
+            <label className="block space-y-1 sm:col-span-2 text-xs">
+              <span className="font-medium">Target page</span>
+              <input type="number" min={1} max={pageCount} value={newPage} onChange={(e) => setNewPage(Number(e.currentTarget.value))} className="input-field min-h-[44px]" />
+            </label>
+            <label className="block space-y-1 sm:col-span-2 text-xs">
+              <span className="font-medium">Level</span>
+              <select value={newLevel} onChange={(e) => setNewLevel(Number(e.currentTarget.value) as 0 | 1 | 2)} className="input-field min-h-[44px]">
+                <option value={0}>Chapter</option><option value={1}>Sub-section</option><option value={2}>Sub-topic</option>
+              </select>
+            </label>
             <button type="button" onClick={addBookmark} className="btn-secondary sm:col-span-2 min-h-[44px]">Add</button>
           </div>
           <div className="space-y-2">
             {bookmarks.length === 0 ? (
               <p className="text-xs text-zinc-500 py-4 text-center">No bookmarks yet. Add one above or use Bulk Import.</p>
             ) : bookmarks.map((b, i) => (
-              <div key={b.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-zinc-200 dark:border-zinc-800 p-2" style={{ marginLeft: `${b.level * 20}px` }}>
-                <input value={b.title} onChange={(e) => { const val = e.currentTarget.value; setBookmarks((prev) => prev.map((x) => (x.id === b.id ? { ...x, title: val } : x))); }} className="input-field flex-1 min-w-[160px]" aria-label={`Bookmark ${i + 1} title`} />
-                <label className="flex items-center gap-1 text-xs"><span>Pg</span><input type="number" min={1} max={pageCount} value={b.page} onChange={(e) => { const val = Math.max(1, Math.min(pageCount, Number(e.currentTarget.value) || 1)); setBookmarks((prev) => prev.map((x) => (x.id === b.id ? { ...x, page: val } : x))); }} className="input-field w-16" /></label>
-                <button type="button" title="Outdent" onClick={() => setBookmarks((prev) => prev.map((x) => (x.id === b.id ? { ...x, level: Math.max(0, x.level - 1) as 0 | 1 | 2 } : x)))} className="btn-secondary px-2 py-1 text-xs">←</button>
-                <button type="button" title="Indent" onClick={() => setBookmarks((prev) => prev.map((x) => (x.id === b.id ? { ...x, level: Math.min(2, x.level + 1) as 0 | 1 | 2 } : x)))} className="btn-secondary px-2 py-1 text-xs">→</button>
-                <button type="button" title="Move up" onClick={() => moveItem(i, -1)} className="btn-secondary px-2 py-1 text-xs">↑</button>
-                <button type="button" title="Move down" onClick={() => moveItem(i, 1)} className="btn-secondary px-2 py-1 text-xs">↓</button>
-                <button type="button" title="Remove" onClick={() => setBookmarks((prev) => prev.filter((x) => x.id !== b.id))} className="btn-secondary px-2 py-1 text-xs text-red-500">×</button>
+              <div key={b.id} className="flex flex-wrap items-end gap-2 rounded-lg border border-zinc-200 dark:border-zinc-800 p-2.5" style={{ marginLeft: `${Math.min(b.level * 12, 24)}px` }}>
+                <label className="block flex-1 min-w-[140px] space-y-1 text-xs">
+                  <span className="font-medium">Bookmark {i + 1} title</span>
+                  <input value={b.title} onChange={(e) => { const val = e.currentTarget.value; setBookmarks((prev) => prev.map((x) => (x.id === b.id ? { ...x, title: val } : x))); }} className="input-field min-h-[44px]" />
+                </label>
+                <label className="block space-y-1 text-xs">
+                  <span className="font-medium">Page</span>
+                  <input type="number" min={1} max={pageCount} value={b.page} onChange={(e) => { const val = Math.max(1, Math.min(pageCount, Number(e.currentTarget.value) || 1)); setBookmarks((prev) => prev.map((x) => (x.id === b.id ? { ...x, page: val } : x))); }} className="input-field w-20 min-h-[44px]" />
+                </label>
+                <div className="flex flex-wrap gap-1">
+                  <button type="button" title="Outdent" aria-label={`Outdent bookmark ${i + 1}`} onClick={() => setBookmarks((prev) => prev.map((x) => (x.id === b.id ? { ...x, level: Math.max(0, x.level - 1) as 0 | 1 | 2 } : x)))} className="btn-secondary min-h-[44px] min-w-[44px] px-2 text-xs">←</button>
+                  <button type="button" title="Indent" aria-label={`Indent bookmark ${i + 1}`} onClick={() => setBookmarks((prev) => prev.map((x) => (x.id === b.id ? { ...x, level: Math.min(2, x.level + 1) as 0 | 1 | 2 } : x)))} className="btn-secondary min-h-[44px] min-w-[44px] px-2 text-xs">→</button>
+                  <button type="button" title="Move up" aria-label={`Move bookmark ${i + 1} up`} onClick={() => moveItem(i, -1)} className="btn-secondary min-h-[44px] min-w-[44px] px-2 text-xs">↑</button>
+                  <button type="button" title="Move down" aria-label={`Move bookmark ${i + 1} down`} onClick={() => moveItem(i, 1)} className="btn-secondary min-h-[44px] min-w-[44px] px-2 text-xs">↓</button>
+                  <button type="button" title="Remove" aria-label={`Remove bookmark ${i + 1}`} onClick={() => setBookmarks((prev) => prev.filter((x) => x.id !== b.id))} className="btn-secondary min-h-[44px] min-w-[44px] px-2 text-xs text-red-600 dark:text-red-400">×</button>
+                </div>
               </div>
             ))}
           </div>

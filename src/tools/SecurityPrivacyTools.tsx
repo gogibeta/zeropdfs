@@ -583,15 +583,13 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
         <div className="space-y-3">
           {((slug === 'encrypt-pdf' || slug === 'pdf-restrict') || autoState === 'needs-password' || autoState === 'failed') && (
           <div className="max-w-md space-y-1 text-xs">
-            <label className="block space-y-1">
-              <span className="font-medium">{(slug === 'encrypt-pdf' || slug === 'pdf-restrict') ? (isRestrict ? 'Open password (optional — leave empty for restrictions only)' : 'Set PDF Open Password') : 'Existing PDF Password'}</span>
-              <span className="flex items-center gap-2">
-                <input type={showPassword ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && isUnlockSlug) run(); }} className="input-field" placeholder="Enter password..." autoComplete="off" />
-                <button type="button" onClick={() => setShowPassword(!showPassword)} className="btn-secondary shrink-0" aria-label={showPassword ? 'Hide password' : 'Show password'}>
-                  {showPassword ? 'Hide' : 'Show'}
-                </button>
-              </span>
-            </label>
+            <label htmlFor="security-pdf-password" className="block font-medium">{(slug === 'encrypt-pdf' || slug === 'pdf-restrict') ? (isRestrict ? 'Open password (optional — leave empty for restrictions only)' : 'Set PDF Open Password') : 'Existing PDF Password'}</label>
+            <div className="flex items-center gap-2">
+              <input id="security-pdf-password" type={showPassword ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && isUnlockSlug) run(); }} className="input-field min-h-11 min-w-0 flex-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:focus-visible:outline-blue-300" placeholder="Enter password..." autoComplete="off" />
+              <button type="button" onClick={() => setShowPassword(!showPassword)} className="btn-secondary min-h-11 min-w-11 shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:focus-visible:outline-blue-300" aria-label={showPassword ? 'Hide password' : 'Show password'}>
+                {showPassword ? 'Hide' : 'Show'}
+              </button>
+            </div>
             {isUnlockSlug && (
               <p className="text-neutral-500 dark:text-neutral-400">
                 Common ones: e-Aadhaar — first 4 letters of your name in CAPITALS + birth year. e-PAN — date of
