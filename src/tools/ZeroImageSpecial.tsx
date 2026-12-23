@@ -2,12 +2,12 @@
 // video-to-gif (real video -> animated GIF), background-generator (14 real
 // generator types), webcam-photo (getUserMedia capture), text-favicon
 // (letter/emoji favicon pack). Each is self-contained with its own UI.
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import JSZip from 'jszip';
 import { ToolDef } from '../data/tools';
 import { downloadBlob, downloadBytes, formatBytes } from '../lib/sanitize';
 import { encodeGif, encodeIco } from '../lib/imageEngine';
-import { CaptionOverlay, CaptionControls, CaptionDragChip, burnCaptionIntoBlob, drawCaptionOnCanvas, preloadCaptionDrawing, defaultCaption, type CaptionState } from '../components/CaptionOverlay';
+import { CaptionOverlay, CaptionControls, CaptionDragChip, burnCaptionIntoBlob, drawCaptionOnCanvas, preloadCaptionDrawing, captionHasContent, defaultCaption, type CaptionState } from '../components/CaptionOverlay';
 
 // ---------- video-to-gif ----------
 export function VideoToGif({ tool }: { tool: ToolDef }) {
@@ -251,41 +251,200 @@ export function WebcamPhoto() {
   // with the current caption position via the Download button below.
   const [caption, setCaption] = useState<CaptionState>(defaultCaption());
 
+  const cameraOwnerRef = useRef<MediaStream | null>(null);
+  const cameraRequestRef = useRef<{ cancelled: boolean } | null>(null);
+  const cameraMountedRef = useRef(false);
+  const [cancellingCamera, setCancellingCamera] = useState(false);
+
+  const stopCameraTracks = (owned: MediaStream) => {
+    // One failed track stop must not prevent stopping the other tracks.
+    try { for (const track of owned.getTracks()) { try { track.stop(); } catch { /* continue */ } } } catch { /* no available tracks */ }
+  };
+  const releaseCameraOwner = () => {
+    const owned = cameraOwnerRef.current;
+    cameraOwnerRef.current = null;
+    if (!owned) return;
+    const video = videoRef.current;
+    try { if (video?.srcObject === owned) video.srcObject = null; } catch { /* still stop tracks */ }
+    stopCameraTracks(owned);
+  };
+  useEffect(() => {
+    cameraMountedRef.current = true;
+    return () => {
+      cameraMountedRef.current = false;
+      const request = cameraRequestRef.current;
+      if (request) request.cancelled = true;
+      cameraRequestRef.current = null;
+      releaseCameraOwner();
+    };
+  }, []);
+
+  const attachCameraOwner = (owned: MediaStream | null) => {
+    if (!owned || !cameraMountedRef.current || cameraOwnerRef.current !== owned) return;
+    const video = videoRef.current;
+    try {
+      if (!video) throw new Error('Camera preview unavailable.');
+      video.srcObject = owned;
+    } catch {
+      releaseCameraOwner();
+      if (cameraMountedRef.current) {
+        setStream(null);
+        setError('Could not attach the camera preview. Camera stopped.');
+      }
+      return;
+    }
+    // Detach only that stream, not a newer stream that might own this video.
+    return () => {
+      try { if (video.srcObject === owned) video.srcObject = null; } catch { /* owner cleanup stops tracks */ }
+    };
+  };
+  // The video element is mounted only after stream state is published.
+  useEffect(() => attachCameraOwner(stream), [stream]);
+
   const start = async () => {
-    setBusy(true); setError('');
+    if (!cameraMountedRef.current || cameraRequestRef.current || cameraOwnerRef.current) return;
+    const request = { cancelled: false };
+    cameraRequestRef.current = request;
+    setBusy(true); setCancellingCamera(false); setError('');
     try {
       if (!navigator.mediaDevices?.getUserMedia) throw new Error('This browser does not support camera capture.');
-      const s = await navigator.mediaDevices.getUserMedia({ video: true });
-      setStream(s);
-      if (videoRef.current) videoRef.current.srcObject = s;
+      const acquired = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      if (request.cancelled || !cameraMountedRef.current || cameraRequestRef.current !== request) {
+        stopCameraTracks(acquired);
+        return;
+      }
+      cameraOwnerRef.current = acquired;
+      try { setStream(acquired); } catch (e) { releaseCameraOwner(); throw e; }
     } catch (e) {
-      setError(`No camera available: ${(e as Error).message}`);
-    } finally { setBusy(false); }
+      if (!request.cancelled && cameraMountedRef.current && cameraRequestRef.current === request) {
+        setError(`No camera available: ${(e as Error).message}`);
+      }
+    } finally {
+      if (cameraRequestRef.current === request) {
+        cameraRequestRef.current = null;
+        if (cameraMountedRef.current) { setBusy(false); setCancellingCamera(false); }
+      }
+    }
   };
-  const stop = () => { stream?.getTracks().forEach((t) => t.stop()); setStream(null); };
+  const stop = () => {
+    if (!cameraMountedRef.current) return;
+    const request = cameraRequestRef.current;
+    if (request) {
+      // A browser permission prompt cannot be cancelled by script. Retire
+      // its ownership and stop any late stream immediately when it resolves.
+      request.cancelled = true;
+      setCancellingCamera(true);
+    } else {
+      setBusy(false);
+      setCancellingCamera(false);
+    }
+    releaseCameraOwner();
+    setStream(null);
+  };
+  // Webcam exports must fail visibly if a requested drawing cannot be
+  // decoded or painted. Use the same decoded Image instance for drawing.
+  const drawWebcamCaption = async (ctx: CanvasRenderingContext2D, value: CaptionState, w: number, h: number) => {
+    if (!value.enabled || !value.drawDataUrl) {
+      await preloadCaptionDrawing(value);
+      drawCaptionOnCanvas(ctx, value, w, h);
+      return;
+    }
+    const url = value.drawDataUrl;
+    if (!/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(url)) {
+      throw new Error('Could not load the drawn signature.');
+    }
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const loaded = new Image();
+      const clear = () => { loaded.onload = null; loaded.onerror = null; };
+      loaded.onload = () => {
+        clear();
+        if (!Number.isFinite(loaded.naturalWidth) || !Number.isFinite(loaded.naturalHeight) || loaded.naturalWidth <= 0 || loaded.naturalHeight <= 0) reject(new Error('Could not load the drawn signature.'));
+        else resolve(loaded);
+      };
+      loaded.onerror = () => { clear(); reject(new Error('Could not load the drawn signature.')); };
+      loaded.src = url;
+    });
+    const dw = value.sizeFrac * w * 4;
+    const dh = (dw * img.naturalHeight) / Math.max(1, img.naturalWidth);
+    const cxC = Math.max(dw / 2 + 2, Math.min(w - dw / 2 - 2, value.x * w));
+    const cyC = Math.max(dh / 2 + 2, Math.min(h - dh / 2 - 2, value.y * h));
+    const alpha = Math.max(0, Math.min(1, value.opacity));
+    if (![dw, dh, cxC, cyC, alpha].every(Number.isFinite) || dw <= 0 || dh <= 0) {
+      throw new Error('Could not position the drawn signature.');
+    }
+    ctx.save();
+    try {
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(img, cxC - dw / 2, cyC - dh / 2, dw, dh);
+    } finally {
+      ctx.restore();
+    }
+  };
+
+  const encodeWebcamSignature = async (blob: Blob, value: CaptionState) => {
+    const bmp = await createImageBitmap(blob);
+    try {
+      if (!bmp.width || !bmp.height) throw new Error('Could not prepare the captured photo.');
+      const c = document.createElement('canvas');
+      c.width = bmp.width; c.height = bmp.height;
+      const ctx = c.getContext('2d');
+      if (!ctx) throw new Error('Could not prepare the captured photo.');
+      ctx.drawImage(bmp, 0, 0);
+      await drawWebcamCaption(ctx, value, c.width, c.height);
+      return await new Promise<Blob>((resolve, reject) => c.toBlob((b) => {
+        if (!b || !b.size || b.type !== 'image/png') reject(new Error('Could not encode the captured photo.'));
+        else resolve(b);
+      }, 'image/png'));
+    } finally {
+      bmp.close();
+    }
+  };
+
   const capture = async () => {
     const v = videoRef.current;
     if (!v || !v.videoWidth) return;
-    const c = document.createElement('canvas');
-    c.width = v.videoWidth; c.height = v.videoHeight;
-    c.getContext('2d')!.drawImage(v, 0, 0);
-    await preloadCaptionDrawing(caption);
-    drawCaptionOnCanvas(c.getContext('2d')!, caption, c.width, c.height);
-    c.toBlob((b) => {
-      if (!b) return;
-      setShot(URL.createObjectURL(b));
-      downloadBlob(b, 'webcam-photo.png');
-    }, 'image/png');
+    setError('');
+    try {
+      const c = document.createElement('canvas');
+      c.width = v.videoWidth; c.height = v.videoHeight;
+      const ctx = c.getContext('2d');
+      if (!ctx) throw new Error('Could not prepare the captured photo.');
+      ctx.drawImage(v, 0, 0);
+      const encodeShot = () => new Promise<Blob>((resolve, reject) => c.toBlob((b) => {
+        if (!b || !b.size || b.type !== 'image/png') reject(new Error('Could not encode the captured photo.'));
+        else resolve(b);
+      }, 'image/png'));
+      const clean = await encodeShot();
+      setShot(URL.createObjectURL(clean));
+      if (!captionHasContent(caption)) {
+        downloadBlob(clean, 'webcam-photo.png');
+        return;
+      }
+      await drawWebcamCaption(ctx, caption, c.width, c.height);
+      downloadBlob(await encodeShot(), 'webcam-photo.png');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not capture the photo.');
+    }
   };
-  // Re-download the captured shot with the CURRENT caption position — the
-  // caption may have been dragged on the preview after the auto-download.
+  // Apply the current caption once to the original clean shot, even if the
+  // caption has moved or changed since the initial capture.
   const downloadShot = async () => {
     if (!shot) return;
+    setError('');
     try {
       const blob = await (await fetch(shot)).blob();
-      const out = await burnCaptionIntoBlob(blob, caption);
+      const out = caption.enabled && caption.drawDataUrl
+        ? await encodeWebcamSignature(blob, caption)
+        : await burnCaptionIntoBlob(blob, caption);
+      if (captionHasContent(caption) && (out === blob || !out.size || out.type !== 'image/png')) {
+        throw new Error('Could not apply the caption. No photo was downloaded.');
+      }
       downloadBlob(out, 'webcam-photo.png');
     } catch {
+      if (captionHasContent(caption)) {
+        setError('Could not apply the caption. No photo was downloaded.');
+        return;
+      }
       const a = document.createElement('a');
       a.href = shot;
       a.download = 'webcam-photo.png';
@@ -298,7 +457,10 @@ export function WebcamPhoto() {
       <div className="space-y-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4">
         <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500">Camera</div>
         {!stream
-          ? <button type="button" disabled={busy} onClick={start} className="btn-primary w-full">{busy ? 'Starting…' : 'Start camera'}</button>
+          ? <div className="space-y-2">
+              <button type="button" disabled={busy} onClick={start} className="btn-primary w-full">{cancellingCamera ? 'Waiting for request to finish…' : busy ? 'Starting…' : 'Start camera'}</button>
+              {busy && !cancellingCamera && <button type="button" className="btn-secondary w-full" onClick={stop}>Cancel camera request</button>}
+            </div>
           : <div className="space-y-2">
             <button type="button" onClick={capture} className="btn-primary w-full">Capture photo</button>
             <button type="button" onClick={stop} className="btn-secondary w-full">Stop camera</button>

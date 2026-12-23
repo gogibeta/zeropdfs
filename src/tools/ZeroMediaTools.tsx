@@ -1000,6 +1000,10 @@ export default function ZeroMediaTools({ tool }: { tool: ToolDef }) {
     );
   }
 
+  if (s === 'screen-recorder' || s === 'voice-recorder' || s === 'webcam-recorder') {
+    return <OwnedMediaRecorder key={s} tool={tool} />;
+  }
+
   // Real Webcam / Voice / Screen Recorder (with Start, Stop, Playback, Download & Photo Capture)
   if (s.includes('recorder') || s === 'webcam-photo') {
     const startCapture = async () => {
@@ -1457,6 +1461,272 @@ export default function ZeroMediaTools({ tool }: { tool: ToolDef }) {
           {busy && <LoadingState status={status || 'Processing audio…'} variant="lines" />}
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Isolated owner for the three actual recorder routes. A pending request,
+ * active MediaRecorder, its chunks and stream belong to one run. */
+type CapturePhase = 'idle' | 'requesting' | 'preparing' | 'recording' | 'stopping' | 'cancelling';
+type CaptureRun = {
+  phase: CapturePhase;
+  cancelled: boolean;
+  stream: MediaStream | null;
+  recorder: MediaRecorder | null;
+  video: HTMLVideoElement | null;
+  tracks: MediaStreamTrack[];
+  ended: (() => void) | null;
+  chunks: Blob[];
+};
+
+function OwnedMediaRecorder({ tool }: { tool: ToolDef }) {
+  const s = tool.slug;
+  const [phase, setPhase] = useState<CapturePhase>('idle');
+  const [status, setStatus] = useState('');
+  const [error, setError] = useState('');
+  const [recUrl, setRecUrl] = useState('');
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const mountedRef = useRef(false);
+  const runRef = useRef<CaptureRun | null>(null);
+  const resultRef = useRef<{ url: string; revoke: () => void } | null>(null);
+
+  const current = (run: CaptureRun) => mountedRef.current && runRef.current === run && !run.cancelled;
+  const stopTracks = (tracks: MediaStreamTrack[]) => {
+    for (const track of tracks) { try { track.stop(); } catch { /* still stop remaining tracks */ } }
+  };
+  const releaseStream = (run: CaptureRun) => {
+    const owned = run.stream;
+    const video = run.video;
+    const tracks = run.tracks;
+    const ended = run.ended;
+    run.stream = null;
+    run.video = null;
+    run.tracks = [];
+    run.ended = null;
+    for (const track of tracks) {
+      if (ended) { try { track.removeEventListener('ended', ended); } catch { /* still stop tracks */ } }
+    }
+    if (video && owned) {
+      try { if (video.srcObject === owned) video.pause(); } catch { /* still detach */ }
+      try { if (video.srcObject === owned) video.srcObject = null; } catch { /* still stop tracks */ }
+    }
+    // A stream's track set may change. Stop both originally owned and
+    // currently exposed tracks, without stopping the same track twice.
+    const allTracks = new Set(tracks);
+    if (owned) { try { for (const track of owned.getTracks()) allTracks.add(track); } catch { /* still stop known tracks */ } }
+    stopTracks([...allTracks]);
+  };
+  const stopLateStream = (stream: MediaStream) => {
+    try { stopTracks(stream.getTracks()); } catch { /* browser did not expose tracks */ }
+  };
+  const retireResult = () => {
+    const result = resultRef.current;
+    resultRef.current = null;
+    if (result) {
+      try { result.revoke(); } catch { /* still release preview */ }
+      try { URL.revokeObjectURL(result.url); } catch { /* best effort */ }
+    }
+  };
+  const detachRecorder = (rec: MediaRecorder) => {
+    rec.ondataavailable = null;
+    rec.onstop = null;
+    rec.onerror = null;
+  };
+  const discardRun = (run: CaptureRun, message?: string, failed = false) => {
+    const owned = runRef.current === run;
+    if (owned) runRef.current = null;
+    run.cancelled = true;
+    const rec = run.recorder;
+    run.recorder = null;
+    run.chunks = [];
+    if (rec) {
+      try { detachRecorder(rec); } catch { /* current() still refuses old callbacks */ }
+      try { if (rec.state !== 'inactive') rec.stop(); } catch { /* still release tracks */ }
+    }
+    releaseStream(run);
+    if (owned && mountedRef.current) {
+      setPhase('idle');
+      if (failed) { setStatus(''); setError(message || 'Could not record from the selected media source.'); }
+      else setStatus(message || '');
+    }
+  };
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      const run = runRef.current;
+      if (run) discardRun(run);
+      retireResult();
+    };
+  }, []);
+
+  const finishRecording = (run: CaptureRun, rec: MediaRecorder) => {
+    // Always release capture tracks before any saving/preview work, including
+    // an old callback. Only the current recorder is allowed to publish.
+    releaseStream(run);
+    if (!current(run) || run.recorder !== rec) return;
+    run.phase = 'stopping';
+    setPhase('stopping');
+    try {
+      detachRecorder(rec);
+      run.recorder = null;
+      const type = s === 'voice-recorder' ? 'audio/webm' : 'video/webm';
+      const blob = new Blob(run.chunks, { type });
+      run.chunks = [];
+      if (!blob.size) throw new Error('The browser returned an empty recording.');
+      const url = URL.createObjectURL(blob);
+      let revoke: (() => void) | undefined;
+      try {
+        if (!current(run)) { URL.revokeObjectURL(url); return; }
+        revoke = downloadBlobWithRevocation(blob, `${s}_${Date.now()}.webm`);
+        if (!current(run)) { revoke(); URL.revokeObjectURL(url); return; }
+        resultRef.current = { url, revoke };
+        setRecUrl(url);
+        setStatus(`Recording saved (${formatBytes(blob.size)}).`);
+      } catch (failure) {
+        if (resultRef.current?.url === url) resultRef.current = null;
+        try { revoke?.(); } catch { /* still revoke preview */ }
+        try { URL.revokeObjectURL(url); } catch { /* best effort */ }
+        throw failure;
+      }
+    } catch (failure) {
+      if (current(run)) {
+        setStatus('');
+        setError(failure instanceof Error ? failure.message : 'Could not save the recording.');
+      }
+    } finally {
+      if (runRef.current === run) {
+        runRef.current = null;
+        if (mountedRef.current) setPhase('idle');
+      }
+    }
+  };
+
+  const stopAndSave = (run: CaptureRun) => {
+    if (!current(run) || run.phase !== 'recording' || !run.recorder) return;
+    run.phase = 'stopping';
+    setPhase('stopping');
+    setStatus('Stopping recording…');
+    try {
+      if (run.recorder.state !== 'inactive') run.recorder.stop();
+    } catch (failure) {
+      discardRun(run, failure instanceof Error ? failure.message : 'Could not stop the recording.', true);
+    } finally {
+      // stop() queues final dataavailable/stop events. Stop capture tracks now,
+      // not after a download, and keep this run's chunks until its stop event.
+      releaseStream(run);
+    }
+  };
+
+  const startCapture = async () => {
+    if (!mountedRef.current || runRef.current) return;
+    const run: CaptureRun = { phase: 'requesting', cancelled: false, stream: null, recorder: null, video: null, tracks: [], ended: null, chunks: [] };
+    runRef.current = run;
+    setRecUrl('');
+    retireResult();
+    // Retiring the global download can synchronously notify listeners.
+    // A listener may cancel or unmount this run before any permission request.
+    if (!current(run)) {
+      if (runRef.current === run) discardRun(run, 'Recording request cancelled.');
+      return;
+    }
+    setError(''); setStatus(''); setPhase('requesting');
+    try {
+      const acquired = s === 'screen-recorder'
+        ? await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true })
+        : await navigator.mediaDevices.getUserMedia({ video: s !== 'voice-recorder', audio: true });
+      if (!current(run)) {
+        stopLateStream(acquired);
+        if (runRef.current === run) discardRun(run, 'Recording request cancelled.');
+        return;
+      }
+      run.stream = acquired;
+      run.tracks = acquired.getTracks();
+      run.phase = 'preparing';
+      setPhase('preparing');
+      const ended = () => {
+        if (!current(run)) return;
+        if (run.phase === 'recording') stopAndSave(run);
+        else if (run.phase === 'preparing') discardRun(run, 'The media source ended before recording started.', true);
+      };
+      run.ended = ended;
+      for (const track of run.tracks) track.addEventListener('ended', ended);
+      if (!current(run)) return;
+      if (!run.tracks.length || run.tracks.some((track) => track.readyState === 'ended')) {
+        throw new Error('A selected media track is unavailable or has ended.');
+      }
+      if (s !== 'voice-recorder') {
+        const video = videoRef.current;
+        if (!video) throw new Error('Could not attach the recording preview.');
+        run.video = video;
+        video.srcObject = acquired;
+        await video.play();
+        if (!current(run)) return;
+      }
+      const mime = s === 'voice-recorder'
+        ? (MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '')
+        : (MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm');
+      const rec = mime ? new MediaRecorder(acquired, { mimeType: mime }) : new MediaRecorder(acquired);
+      run.recorder = rec;
+      rec.ondataavailable = (event) => {
+        if (current(run) && run.recorder === rec && event.data.size > 0) run.chunks.push(event.data);
+      };
+      rec.onstop = () => finishRecording(run, rec);
+      rec.onerror = () => {
+        if (current(run) && run.recorder === rec) discardRun(run, 'Recording failed. No recording was saved.', true);
+        else releaseStream(run);
+      };
+      run.phase = 'recording';
+      rec.start();
+      if (current(run) && run.phase === 'recording') {
+        setPhase('recording');
+        setStatus('Recording locally in your browser...');
+      }
+    } catch (failure) {
+      // If a permission request was cancelled, a later rejection is quiet.
+      if (current(run)) discardRun(run, failure instanceof Error ? failure.message : 'Camera, microphone, or screen permission was denied or unavailable in this browser.', true);
+      else if (runRef.current === run) discardRun(run, 'Recording request cancelled.');
+      else releaseStream(run);
+    }
+  };
+
+  const cancelRequest = () => {
+    const run = runRef.current;
+    if (!run || !mountedRef.current) return;
+    if (run.phase === 'requesting') {
+      // A permission prompt cannot be cancelled by script. Retire the
+      // request and wait for resolution, then release any late stream.
+      run.cancelled = true;
+      run.phase = 'cancelling';
+      setPhase('cancelling');
+      setStatus('Waiting for the media request to finish…');
+    } else if (run.phase === 'preparing') {
+      discardRun(run, 'Recording request cancelled.');
+    }
+  };
+
+  return (
+    <div className="space-y-4 text-xs">
+      <p className="text-neutral-600 dark:text-neutral-400">Recording is captured and encoded in your browser. Choose the media sources you want to record in the browser permission prompt.</p>
+      <div className="flex flex-wrap gap-2">
+        {phase === 'idle' ? (
+          <button type="button" className="btn-primary" onClick={startCapture}>Start {tool.name}</button>
+        ) : phase === 'recording' ? (
+          <button type="button" className="btn-secondary" onClick={() => { const run = runRef.current; if (run) stopAndSave(run); }}>Stop &amp; Save Recording</button>
+        ) : (
+          <>
+            <button type="button" className="btn-secondary" disabled>{phase === 'stopping' ? 'Stopping…' : phase === 'cancelling' ? 'Waiting for request…' : phase === 'preparing' ? 'Preparing…' : 'Requesting media…'}</button>
+            {(phase === 'requesting' || phase === 'preparing') && <button type="button" className="btn-secondary" onClick={cancelRequest}>Cancel request</button>}
+          </>
+        )}
+      </div>
+      {s !== 'voice-recorder' && <div className="relative w-full max-w-lg">
+        <video ref={videoRef} className="w-full max-w-lg rounded-xl border" playsInline muted />
+      </div>}
+      {recUrl && (s === 'voice-recorder' ? <audio controls src={recUrl} className="w-full max-w-md" /> : <video controls src={recUrl} className="w-full max-w-lg rounded-xl border" />)}
+      {status && <div role="status" className="text-emerald-600 dark:text-emerald-400">{status}</div>}
+      {error && <div role="alert" className="text-red-600 dark:text-red-400">{error}</div>}
     </div>
   );
 }
