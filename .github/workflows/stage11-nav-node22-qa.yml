@@ -1,0 +1,39 @@
+name: Stage11 navigation Node22 QA
+on:
+  push:
+    branches:
+      - 'zeropdf-review/stage11-nav-node22-qa'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Confirm isolated QA-only commit
+        run: |
+          test "$(git rev-parse HEAD^)" = "956c20db8696122ff764afb24f182d655fb4c1e3"
+          test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/stage11-nav-node22-qa.yml"
+          git diff --exit-code HEAD^ HEAD -- src package.json package-lock.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --version && npm --version
+      - run: npm ci
+      - run: npm run test:sitemap
+      - run: npm run build
+        env:
+          ASTRO_TELEMETRY_DISABLED: '1'
+      - name: Confirm outputs and unchanged source
+        run: |
+          test -s dist/tools/index.html
+          test -s dist/ar/index.html
+          test -s dist/ur/index.html
+          test -s dist/help/index.html
+          test -s dist/404.html
+          test -s dist/sitemap.xml
+          git diff --exit-code -- src package.json package-lock.json
