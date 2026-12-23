@@ -1,0 +1,37 @@
+name: Stage9 media Node22 QA
+on:
+  push:
+    branches:
+      - 'zeropdf-review/stage9-media-node22-qa'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Confirm isolated QA-only commit
+        run: |
+          test "$(git rev-parse HEAD^)" = "09b17b43912f9ba6a6f6a3f9780c06b83ca99c7c"
+          test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/stage9-media-node22-qa.yml"
+          git diff --exit-code HEAD^ HEAD -- src package.json package-lock.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --version && npm --version
+      - run: npm ci
+      - run: npm run test:sitemap
+      - run: npm run build
+        env:
+          ASTRO_TELEMETRY_DISABLED: '1'
+      - name: Confirm outputs and unchanged source
+        run: |
+          for route in voice-recorder webcam-recorder screen-recorder webcam-photo; do
+            test -s "dist/$route/index.html"
+          done
+          test -s dist/sitemap.xml
+          git diff --exit-code -- src package.json package-lock.json
