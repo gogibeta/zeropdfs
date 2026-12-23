@@ -1,0 +1,42 @@
+name: Stage7 Node22 build-only QA
+on:
+  push:
+    branches:
+      - zeropdf-review/stage7-node22-qa
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      ASTRO_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify candidate parent and workflow-only delta
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD^)" = "17c94971b86a1c83c8325312827eb772fee2de37"
+          test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/stage7-node22-qa.yml"
+          git diff --exit-code HEAD^ HEAD -- src package.json package-lock.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install exact locked dependencies
+        run: |
+          node --version
+          test "$(node -p 'process.versions.node.split(".")[0]')" = "22"
+          npm ci
+      - name: Verify sitemap tests
+        run: npm run test:sitemap
+      - name: Build static site without deployment
+        run: npm run build
+      - name: Verify expected routes and no source mutations
+        run: |
+          test -s dist/pdf-to-audio/index.html
+          test -s dist/aes-256-gcm-vault/index.html
+          test -s dist/sitemap.xml
+          git diff --exit-code -- src package.json package-lock.json
