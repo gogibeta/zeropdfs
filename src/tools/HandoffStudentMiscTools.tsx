@@ -293,11 +293,25 @@ export default function HandoffStudentMiscTools({ tool }: Props) {
   }
 
   if (slug === 'resume-builder') {
+    const escHtml = (s: string) => String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
     const printPdf = () => {
       const w = window.open('', '_blank', 'width=850,height=1050');
       if (!w) return;
-      w.document.write(`<html><head><title>${resName} — Resume</title><style>body{font-family:Georgia,serif;max-width:760px;margin:36px auto;color:#111;line-height:1.45}h1{margin:0;font-size:26px}h2{border-bottom:1.5px solid #222;font-size:13px;text-transform:uppercase;letter-spacing:1px;margin-top:20px;padding-bottom:3px}pre{font-family:inherit;white-space:pre-wrap;margin:6px 0}</style></head><body><h1>${resName}</h1><div><strong>${resTitle}</strong></div><div style="font-size:13px;color:#444;margin-top:4px">${resContact}</div><h2>Summary</h2><p>${resSummary}</p><h2>Experience</h2><pre>${resExp}</pre><h2>Skills</h2><p>${resSkills}</p><script>window.print()</script></body></html>`);
+      const safeName = escHtml(resName);
+      const safeTitle = escHtml(resTitle);
+      const safeContact = escHtml(resContact);
+      const safeSummary = escHtml(resSummary);
+      const safeExp = escHtml(resExp);
+      const safeSkills = escHtml(resSkills);
+      w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${safeName} — Resume</title><style>body{font-family:Georgia,serif;max-width:760px;margin:36px auto;color:#111;line-height:1.45}h1{margin:0;font-size:26px}h2{border-bottom:1.5px solid #222;font-size:13px;text-transform:uppercase;letter-spacing:1px;margin-top:20px;padding-bottom:3px}pre{font-family:inherit;white-space:pre-wrap;margin:6px 0}</style></head><body><h1>${safeName}</h1><div><strong>${safeTitle}</strong></div><div style="font-size:13px;color:#444;margin-top:4px">${safeContact}</div><h2>Summary</h2><p>${safeSummary}</p><h2>Experience</h2><pre>${safeExp}</pre><h2>Skills</h2><p>${safeSkills}</p></body></html>`);
       w.document.close();
+      w.focus();
+      w.print();
     };
     return (
       <div className="grid md:grid-cols-2 gap-4">

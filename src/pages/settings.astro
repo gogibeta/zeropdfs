@@ -595,7 +595,10 @@ const sections = [
       renderModels(models, readSetting(SETTINGS_KEYS.geminiModel, ''));
       playBlip();
     } catch (e) {
-      box.innerHTML = `<p class="text-xs text-red-600 dark:text-red-400">${(e && e.message) || 'Key check failed.'}</p>`;
+      const errEl = document.createElement('p');
+      errEl.className = 'text-xs text-red-600 dark:text-red-400';
+      errEl.textContent = (e && e.message) || 'Key check failed.';
+      box.replaceChildren(errEl);
     }
   });
 
