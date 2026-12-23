@@ -13,7 +13,6 @@ import {
 } from 'pdf-lib';
 import JSZip from 'jszip';
 import { Document as DocxDocument, Packer, Paragraph, TextRun as DocxTextRun } from 'docx';
-import PptxGenJS from 'pptxgenjs';
 import { encryptPDF } from '@pdfsmaller/pdf-encrypt-lite';
 import {
   loadPdfJs,
@@ -1052,6 +1051,7 @@ export async function exportPdfToDocx(pdfBytes: Uint8Array): Promise<Blob> {
 }
 
 export async function exportPdfToPptx(pdfBytes: Uint8Array): Promise<Blob> {
+  const { default: PptxGenJS } = await import('pptxgenjs');
   const pdf = await loadPdfJs(pdfBytes);
   const pptx = new PptxGenJS();
   pptx.layout = 'LAYOUT_16x9';

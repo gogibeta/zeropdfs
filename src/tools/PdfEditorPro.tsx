@@ -2404,6 +2404,8 @@ export default function PdfEditorPro() {
                           const blob = await exportPdfToPptx(session.current);
                           downloadBlob(blob, `${stripExt(session.fileName)}.pptx`);
                           showToast('Downloaded PowerPoint deck.');
+                        } catch {
+                          showToast('Could not build PowerPoint slides. Please retry.', 'err');
                         } finally { setBusyMsg(''); }
                       },
                     },
