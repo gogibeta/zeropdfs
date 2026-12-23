@@ -1162,12 +1162,42 @@ export function etaCalc(distanceKm: number, speedKmh: number, startIso = ''): st
   return lines.join('\n');
 }
 export function emailSignatureHtml(fields: { name: string; title: string; company: string; email: string; phone: string; website: string }): string {
-  const { name, title, company, email, phone, website } = fields;
+  const esc = (s: string) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  const safeMail = (m: string): string => {
+    const t = String(m || '').trim();
+    // Reject any query/fragment/header/control chars (?, #, &, ;, ,, %, whitespace, CR/LF) so mailto: cannot inject bcc/subject/body headers.
+    if (!t || t.length > 254 || /[?#&;,%"'<>\s\u0000-\u001f\u007f]/.test(t)) return '';
+    return /^[A-Za-z0-9._+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/.test(t) ? esc(t) : '';
+  };
+  const safeWeb = (u: string): string => {
+    const t = String(u || '').trim();
+    if (!t || /[\u0000-\u001f\u007f\s]/.test(t)) return '';
+    let candidate = t;
+    if (!/^[a-z][a-z0-9+.-]*:/i.test(candidate)) {
+      if (!/^[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?:[/?#].*)?$/.test(candidate)) return '';
+      candidate = 'https://' + candidate;
+    }
+    try {
+      const parsed = new URL(candidate);
+      if ((parsed.protocol === 'https:' || parsed.protocol === 'http:') && !parsed.username && !parsed.password && parsed.hostname.includes('.')) {
+        return esc(parsed.href);
+      }
+    } catch { /* invalid URL */ }
+    return '';
+  };
+  const name = esc(fields.name);
+  const title = esc(fields.title);
+  const company = esc(fields.company);
+  const emailHref = safeMail(fields.email);
+  const emailText = esc(fields.email);
+  const phone = esc(fields.phone);
+  const webHref = safeWeb(fields.website);
+  const webText = esc(fields.website);
   return `<table cellpadding="0" cellspacing="0" style="font-family: Arial, sans-serif; font-size: 14px; color: #222;">
   <tr><td style="font-size: 16px; font-weight: bold;">${name}</td></tr>
   <tr><td style="color: #555;">${title}${company ? ` · ${company}` : ''}</td></tr>
-  <tr><td style="padding-top: 6px;">${email ? `<a href="mailto:${email}" style="color: #1a73e8; text-decoration: none;">${email}</a>` : ''}${phone ? ` · ${phone}` : ''}</td></tr>
-  ${website ? `<tr><td><a href="${website}" style="color: #1a73e8; text-decoration: none;">${website}</a></td></tr>` : ''}
+  <tr><td style="padding-top: 6px;">${emailHref ? `<a href="mailto:${emailHref}" style="color: #1a73e8; text-decoration: none;">${emailText}</a>` : emailText}${phone ? ` · ${phone}` : ''}</td></tr>
+  ${webHref ? `<tr><td><a href="${webHref}" rel="noopener noreferrer" style="color: #1a73e8; text-decoration: none;">${webText}</a></td></tr>` : (webText ? `<tr><td>${webText}</td></tr>` : '')}
 </table>`;
 }
 

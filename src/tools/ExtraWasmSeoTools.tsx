@@ -44,12 +44,73 @@ function fromBase58(str: string): Uint8Array {
 /** Minimal safe markdown renderer for slide previews: headings, bold,
  * italic, inline code, links, bullet/numbered lists, hr. Escapes HTML first. */
 function renderMiniMd(src: string): string {
-  const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const inline = (t: string) => esc(t)
-    .replace(/`([^`]+)`/g, '<code class="bg-white/10 rounded px-1">$1</code>')
-    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-    .replace(/\*([^*]+)\*/g, '<em>$1</em>')
-    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" class="underline text-sky-300" target="_blank" rel="noreferrer">$1</a>');
+  const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  const safeLinkHref = (rawUrl: string): string => {
+    const trimmed = rawUrl.trim();
+    if (!trimmed || /[\u0000-\u001f\u007f]/.test(trimmed)) return '#';
+    if (/^#[A-Za-z0-9._:-]+$/.test(trimmed)) return trimmed;
+    if (/^mailto:[A-Za-z0-9._+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/i.test(trimmed)) return trimmed;
+    try {
+      const u = new URL(trimmed);
+      if ((u.protocol === 'https:' || u.protocol === 'http:') && !u.username && !u.password) return u.href;
+    } catch { /* fall through to safe anchor */ }
+    return '#';
+  };
+  const inline = (text: string, allowLinks = true): string => {
+    let out = '';
+    let i = 0;
+    const n = text.length;
+    while (i < n) {
+      // 1. Inline code span — literal escaped text, never linkified or formatted.
+      if (text[i] === '`') {
+        const end = text.indexOf('`', i + 1);
+        if (end !== -1 && end > i + 1) {
+          out += `<code class="bg-white/10 rounded px-1">${esc(text.slice(i + 1, end))}</code>`;
+          i = end + 1;
+          continue;
+        }
+      }
+      // 2. Link token [label](url) — raw URL validated & escaped BEFORE any formatting touches label.
+      if (allowLinks && text[i] === '[') {
+        const closeBracket = text.indexOf(']', i + 1);
+        if (closeBracket !== -1 && text[closeBracket + 1] === '(') {
+          const closeParen = text.indexOf(')', closeBracket + 2);
+          if (closeParen !== -1) {
+            const label = text.slice(i + 1, closeBracket);
+            const rawUrl = text.slice(closeBracket + 2, closeParen);
+            if (!/[\r\n]/.test(label) && !/[\r\n]/.test(rawUrl)) {
+              const href = safeLinkHref(rawUrl);
+              const labelHtml = inline(label, false);
+              out += `<a href="${esc(href)}" class="underline text-sky-300" target="_blank" rel="noopener noreferrer">${labelHtml}</a>`;
+              i = closeParen + 1;
+              continue;
+            }
+          }
+        }
+      }
+      // 3. Strong **...**
+      if (text[i] === '*' && text[i + 1] === '*') {
+        const end = text.indexOf('**', i + 2);
+        if (end !== -1 && end > i + 2) {
+          out += `<strong>${inline(text.slice(i + 2, end), allowLinks)}</strong>`;
+          i = end + 2;
+          continue;
+        }
+      }
+      // 4. Emphasis *...*
+      if (text[i] === '*') {
+        const end = text.indexOf('*', i + 1);
+        if (end !== -1 && end > i + 1) {
+          out += `<em>${inline(text.slice(i + 1, end), allowLinks)}</em>`;
+          i = end + 1;
+          continue;
+        }
+      }
+      out += esc(text[i]);
+      i++;
+    }
+    return out;
+  };
   const lines = src.split(/\r?\n/);
   const out: string[] = [];
   let list: 'ul' | 'ol' | null = null;
