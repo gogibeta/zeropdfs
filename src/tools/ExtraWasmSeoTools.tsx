@@ -1,6 +1,6 @@
 import JSZip from 'jszip';
 import { PDFDocument, StandardFonts, rgb, PageSizes } from 'pdf-lib';
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useLayoutEffect } from 'react';
 import QRCode from 'qrcode';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
@@ -9,7 +9,7 @@ import { extractAllPagesText, loadPdfJs } from '../lib/pdfEngine';
 import { shaHex, inspectPemCertificate } from '../lib/cryptoEngine';
 import { processImageCanvas, parseExif } from '../lib/imageEngine';
 import { audioBufferToWav } from '../lib/dataDevEngine';
-import { downloadBlob, formatBytes, stripExt } from '../lib/sanitize';
+import { downloadBlob, downloadBlobWithRevocation, formatBytes, stripExt } from '../lib/sanitize';
 import { parseYamlSubset, toYaml } from '../lib/yamlMini';
 import { CaptionOverlay, CaptionControls, burnCaptionIntoBlob, defaultCaption, type CaptionState } from '../components/CaptionOverlay';
 import {
@@ -224,6 +224,42 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
   // PEM text goes through `input`, raw DER bytes through this state.
   const [pemDer, setPemDer] = useState<Uint8Array | null>(null);
   const [vaultMode, setVaultMode] = useState<'encrypt' | 'decrypt'>('encrypt');
+  const [vaultPassphrase, setVaultPassphrase] = useState('');
+  const vaultDraft = useRef({ input, passphrase: '', mode: 'encrypt' as 'encrypt' | 'decrypt' });
+  const vaultRevision = useRef(0);
+  const [vaultResult, setVaultResult] = useState<{ revision: number; text: string } | null>(null);
+  const vaultDownload = useRef<(() => void) | null>(null);
+  const vaultDownloadEpoch = useRef(0);
+  const retireVaultDownload = () => {
+    const ticket = ++vaultDownloadEpoch.current;
+    const revoke = vaultDownload.current;
+    vaultDownload.current = null;
+    revoke?.();
+    return ticket;
+  };
+  const retireVault = () => {
+    ++vaultRevision.current;
+    retireVaultDownload();
+    setVaultResult(null);
+    setError('');
+  };
+  useLayoutEffect(() => () => { ++vaultRevision.current; retireVaultDownload(); }, [s]);
+  const updateVaultInput = (value: string) => {
+    retireVault();
+    vaultDraft.current.input = value;
+    setInput(value);
+  };
+  const updateVaultPassphrase = (value: string) => {
+    retireVault();
+    vaultDraft.current.passphrase = value;
+    setVaultPassphrase(value);
+  };
+  const updateVaultMode = (mode: 'encrypt' | 'decrypt') => {
+    if (vaultDraft.current.mode === mode) return;
+    retireVault();
+    vaultDraft.current.mode = mode;
+    setVaultMode(mode);
+  };
   const [sigName, setSigName] = useState('Asha Verma');
   const [sigTitle, setSigTitle] = useState('Product Designer');
   const [sigCompany, setSigCompany] = useState('ZeroPDF');
@@ -881,8 +917,68 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
     );
   }
 
+  const runVault = async () => {
+    retireVault();
+    const revision = vaultRevision.current;
+    const draft = { ...vaultDraft.current };
+    const publish = (text: string) => {
+      if (vaultRevision.current === revision) setVaultResult({ revision, text });
+    };
+    if (draft.passphrase.length === 0) {
+      setError('Enter a passphrase to encrypt or decrypt.');
+      return;
+    }
+    try {
+        // Encrypt AND decrypt (was: encrypt only, no way back).
+        const enc = new TextEncoder();
+        if (draft.mode === 'decrypt') {
+          const packed = Uint8Array.from(atob(draft.input.trim()), (c) => c.charCodeAt(0));
+          if (packed.length < 29) throw new Error('Not a vault ciphertext (too short).');
+          const salt = packed.slice(0, 16), iv = packed.slice(16, 28), ct = packed.slice(28);
+          const km = await crypto.subtle.importKey('raw', enc.encode(draft.passphrase), 'PBKDF2', false, ['deriveKey']);
+          const k = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt as unknown as BufferSource, iterations: 100000, hash: 'SHA-256' }, km, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+          const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv as unknown as BufferSource }, k, ct as unknown as BufferSource);
+          publish(new TextDecoder().decode(plain));
+        } else {
+          const salt = crypto.getRandomValues(new Uint8Array(16));
+          const iv = crypto.getRandomValues(new Uint8Array(12));
+          const km = await crypto.subtle.importKey('raw', enc.encode(draft.passphrase), 'PBKDF2', false, ['deriveKey']);
+          const k = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt as unknown as BufferSource, iterations: 100000, hash: 'SHA-256' }, km, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
+          const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv as unknown as BufferSource }, k, enc.encode(draft.input)));
+          const packed = new Uint8Array(salt.length + iv.length + ct.length);
+          packed.set(salt, 0); packed.set(iv, 16); packed.set(ct, 28);
+          publish(btoa(String.fromCharCode(...packed)));
+        }
+    } catch (e) {
+      if (vaultRevision.current === revision) setError(draft.mode === 'decrypt' ? 'Decryption failed. Check the passphrase and vault ciphertext.' : 'Encryption failed. Check your input and browser support.');
+    }
+  };
+  const visibleVaultResult = vaultResult?.revision === vaultRevision.current ? vaultResult : null;
+  const visibleOutput = s === 'aes-256-gcm-vault' ? visibleVaultResult?.text ?? '' : output;
+  const useVisibleOutput = (action: (value: string) => void) => {
+    if (s === 'aes-256-gcm-vault') {
+      if (!visibleVaultResult || visibleVaultResult.revision !== vaultRevision.current) return;
+      action(visibleVaultResult.text);
+    } else {
+      action(output);
+    }
+  };
+
+  const downloadVisibleOutput = () => useVisibleOutput((value) => {
+    const blob = new Blob([value], { type: 'text/plain' });
+    const filename = `${s}-output.txt`;
+    if (s !== 'aes-256-gcm-vault') { downloadBlob(blob, filename); return; }
+    const revision = vaultRevision.current;
+    const ticket = retireVaultDownload();
+    if (vaultDownloadEpoch.current !== ticket || !visibleVaultResult || visibleVaultResult.revision !== revision || vaultRevision.current !== revision) return;
+    const revoke = downloadBlobWithRevocation(blob, filename);
+    if (vaultRevision.current !== revision || vaultDownloadEpoch.current !== ticket) { revoke(); return; }
+    vaultDownload.current = revoke;
+  });
+
   // Generic fast action runner for all remaining Dev/Crypto/SEO/Validator tools
   const run = async () => {
+    if (s === 'aes-256-gcm-vault') return runVault();
     setError('');
     try {
       if (s === 'robots-txt-generator') {
@@ -910,27 +1006,6 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
         const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`${h}.${p}`)));
         const s64 = btoa(String.fromCharCode(...sig)).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
         setOutput(`${h}.${p}.${s64}`);
-      } else if (s === 'aes-256-gcm-vault') {
-        // Encrypt AND decrypt (was: encrypt only, no way back).
-        const enc = new TextEncoder();
-        if (vaultMode === 'decrypt') {
-          const packed = Uint8Array.from(atob(input.trim()), (c) => c.charCodeAt(0));
-          if (packed.length < 29) throw new Error('Not a vault ciphertext (too short).');
-          const salt = packed.slice(0, 16), iv = packed.slice(16, 28), ct = packed.slice(28);
-          const km = await crypto.subtle.importKey('raw', enc.encode(secret), 'PBKDF2', false, ['deriveKey']);
-          const k = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt as unknown as BufferSource, iterations: 100000, hash: 'SHA-256' }, km, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
-          const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv as unknown as BufferSource }, k, ct as unknown as BufferSource);
-          setOutput(new TextDecoder().decode(plain));
-        } else {
-          const salt = crypto.getRandomValues(new Uint8Array(16));
-          const iv = crypto.getRandomValues(new Uint8Array(12));
-          const km = await crypto.subtle.importKey('raw', enc.encode(secret), 'PBKDF2', false, ['deriveKey']);
-          const k = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt as unknown as BufferSource, iterations: 100000, hash: 'SHA-256' }, km, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
-          const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv as unknown as BufferSource }, k, enc.encode(input)));
-          const packed = new Uint8Array(salt.length + iv.length + ct.length);
-          packed.set(salt, 0); packed.set(iv, 16); packed.set(ct, 28);
-          setOutput(btoa(String.fromCharCode(...packed)));
-        }
       } else if (s === 'password-entropy-analyzer') {
         const COMMON = new Set(['123456', 'password', '123456789', '12345', '12345678', 'qwerty', '1234567', '111111', '1234567890', '123123', 'abc123', '1234', 'password1', 'iloveyou', '1q2w3e4r', '000000', 'qwerty123', 'password123', 'admin', 'letmein', 'welcome', 'monkey', 'dragon', 'football', 'sunshine', 'princess', 'qwertyuiop']);
         let pool = 0;
@@ -1065,8 +1140,14 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
 
   return (
     <div className="space-y-4 text-xs">
-      {(s === 'jwt-hs256-signer' || s === 'aes-256-gcm-vault') && (
+      {s === 'jwt-hs256-signer' && (
         <input type="password" value={secret} onChange={(e) => setSecret(e.currentTarget.value)} placeholder="Secret / Passphrase" className="input-field max-w-md" />
+      )}
+      {s === 'aes-256-gcm-vault' && (
+        <label className="block space-y-1">
+          <span className="font-medium">Passphrase</span>
+          <input type="password" value={vaultPassphrase} onInput={(e) => updateVaultPassphrase(e.currentTarget.value)} autoComplete="off" className="input-field max-w-md" />
+        </label>
       )}
       {s === 'base58-codec' && (
         <div className="flex gap-2">
@@ -1094,8 +1175,8 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
       )}
       {s === 'aes-256-gcm-vault' && (
         <div className="flex gap-2">
-          <button type="button" onClick={() => setVaultMode('encrypt')} className={`rounded-lg border px-3 py-1.5 ${vaultMode === 'encrypt' ? 'bg-indigo-600 text-white border-indigo-600' : ''}`}>Encrypt</button>
-          <button type="button" onClick={() => setVaultMode('decrypt')} className={`rounded-lg border px-3 py-1.5 ${vaultMode === 'decrypt' ? 'bg-indigo-600 text-white border-indigo-600' : ''}`}>Decrypt</button>
+          <button type="button" onClick={() => updateVaultMode('encrypt')} className={`rounded-lg border px-3 py-1.5 ${vaultMode === 'encrypt' ? 'bg-indigo-600 text-white border-indigo-600' : ''}`}>Encrypt</button>
+          <button type="button" onClick={() => updateVaultMode('decrypt')} className={`rounded-lg border px-3 py-1.5 ${vaultMode === 'decrypt' ? 'bg-indigo-600 text-white border-indigo-600' : ''}`}>Decrypt</button>
         </div>
       )}
       {s === 'pem-cert-inspector' && (
@@ -1113,14 +1194,18 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
           {pemDer && <span className="text-neutral-500">DER file loaded — click Run to inspect it.</span>}
         </label>
       )}
-      <textarea rows={6} value={input} onChange={(e) => setInput(e.currentTarget.value)} className="input-field font-mono" />
+      {s === 'aes-256-gcm-vault' ? (
+        <textarea rows={6} value={input} onInput={(e) => updateVaultInput(e.currentTarget.value)} className="input-field font-mono" />
+      ) : (
+        <textarea rows={6} value={input} onChange={(e) => setInput(e.currentTarget.value)} className="input-field font-mono" />
+      )}
       <div className="flex gap-2">
         <button type="button" className="btn-primary" onClick={run}>Run {tool.name}</button>
-        {output && <button type="button" className="btn-secondary" onClick={() => navigator.clipboard.writeText(output)}>Copy</button>}
-        {output && <button type="button" className="btn-secondary" onClick={() => downloadBlob(new Blob([output], { type: 'text/plain' }), `${s}-output.txt`)}>Download Result</button>}
+        {visibleOutput && <button type="button" className="btn-secondary" onClick={() => useVisibleOutput((value) => { void navigator.clipboard.writeText(value); })}>Copy</button>}
+        {visibleOutput && <button type="button" className="btn-secondary" onClick={downloadVisibleOutput}>Download Result</button>}
       </div>
       {error && <div className="text-red-600">{error}</div>}
-      {output && <pre className="max-h-80 overflow-auto rounded-xl border p-4 font-mono whitespace-pre-wrap break-all">{output}</pre>}
+      {visibleOutput && <pre className="max-h-80 overflow-auto rounded-xl border p-4 font-mono whitespace-pre-wrap break-all">{visibleOutput}</pre>}
     </div>
   );
 }

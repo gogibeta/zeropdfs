@@ -3697,7 +3697,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "pdf-to-audio",
     "name": "PDF to Audio",
-    "desc": "Read any PDF aloud with browser neural speech controls.",
+    "desc": "Extract PDF text and read an excerpt aloud with a browser-reported local voice.",
     "category": "Convert from PDF",
     "module": "from-pdf"
   },

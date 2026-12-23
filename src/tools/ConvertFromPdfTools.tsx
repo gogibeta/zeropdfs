@@ -1,5 +1,5 @@
 import { PDF_FROM_ALIAS } from '../lib/slugAliases';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
 import PdfPreview from '../components/PdfPreview';
@@ -19,6 +19,12 @@ import { downloadBlob, downloadBytes, formatBytes, stripExt } from '../lib/sanit
 
 export default function ConvertFromPdfTools({ tool }: { tool: ToolDef }) {
   const slug = PDF_FROM_ALIAS[tool.slug] || tool.slug;
+  if (slug === 'pdf-to-audio') return <LocalPdfAudio />;
+  return <OtherConvertFromPdfTools tool={tool} />;
+}
+
+function OtherConvertFromPdfTools({ tool }: { tool: ToolDef }) {
+  const slug = PDF_FROM_ALIAS[tool.slug] || tool.slug;
   const rawSlug = tool.slug;
 
   const [files, setFiles] = useState<File[]>([]);
@@ -27,7 +33,6 @@ export default function ConvertFromPdfTools({ tool }: { tool: ToolDef }) {
   const [hwText, setHwText] = useState('Write or paste your notes here to generate realistic ruled A4 handwritten pages.');
   const [inkColor, setInkColor] = useState('#1d3575');
   const [ruled, setRuled] = useState(true);
-  const [speaking, setSpeaking] = useState(false);
   const { busy, begin: beginJob, end: endJob } = useBusyJob();
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
@@ -120,21 +125,6 @@ export default function ConvertFromPdfTools({ tool }: { tool: ToolDef }) {
         const out = await textToHandwritingPdf(pages.join('\n\n') || '(No text found)', { inkColor, ruled, marginLine: true, fontSize: 28 });
         saveBytes(out, `${base}_handwritten.pdf`);
         setStatus(`Rendered handwritten PDF (${formatBytes(out.byteLength)}).`);
-      } else if (slug === 'pdf-to-audio') {
-        const pages = await extractAllPagesText(bytes0);
-        const full = pages.join(' ').trim();
-        setTextOut(full);
-        if (!full) throw new Error('No selectable text found to read aloud.');
-        if ('speechSynthesis' in window) {
-          window.speechSynthesis.cancel();
-          const u = new SpeechSynthesisUtterance(full.slice(0, 12000));
-          u.onend = () => setSpeaking(false);
-          setSpeaking(true);
-          window.speechSynthesis.speak(u);
-          setStatus('Reading PDF aloud via local browser speech engine.');
-        } else {
-          setStatus('Text extracted below (SpeechSynthesis unavailable in this browser).');
-        }
       } else if (slug === 'handwriting-to-pdf') {
         const w = window as unknown as { Tesseract?: { recognize: (src: HTMLCanvasElement | File, lang: string, opts?: Record<string, unknown>) => Promise<{ data: { text: string; confidence: number } }> } };
         if (!w.Tesseract) {
@@ -231,11 +221,6 @@ export default function ConvertFromPdfTools({ tool }: { tool: ToolDef }) {
         <button type="button" disabled={busy || (slug !== 'text-to-handwriting' && !files.length)} onClick={run} className="btn-primary">
           {busy ? 'Converting...' : `Run ${tool.name}`}
         </button>
-        {speaking && (
-          <button type="button" className="btn-secondary" onClick={() => { window.speechSynthesis.cancel(); setSpeaking(false); }}>
-            Stop Audio
-          </button>
-        )}
         {status && <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">{status}</span>}
         {dl && (
           <button type="button" className="btn-primary" onClick={() => downloadBlob(dl.blob, dl.name)}>
@@ -256,6 +241,257 @@ export default function ConvertFromPdfTools({ tool }: { tool: ToolDef }) {
           <pre className="max-h-96 overflow-auto whitespace-pre-wrap rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#171717] p-4 text-xs">{textOut}</pre>
         </div>
       )}
+    </div>
+  );
+}
+
+/** PDF text extraction is independent from speech. Only an explicit, currently
+ * browser-reported local voice may receive a user-reviewed excerpt. */
+function LocalPdfAudio() {
+  const [files, setFiles] = useState<File[]>([]);
+  const [result, setResult] = useState<{ text: string; file: File } | null>(null);
+  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [selected, setSelected] = useState('');
+  const [status, setStatus] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+  const fileRef = useRef<File | null>(null);
+  const resultRef = useRef<{ text: string; file: File } | null>(null);
+  const fileEpoch = useRef(0);
+  const speechEpoch = useRef(0);
+  const selectionRef = useRef('');
+  const ownedSpeech = useRef<SpeechSynthesis | null>(null);
+  const mounted = useRef(false);
+  const getSpeech = () => {
+    try { return window.speechSynthesis || null; } catch { return null; }
+  };
+  const voiceKey = (voice: SpeechSynthesisVoice) => JSON.stringify([voice.voiceURI, voice.name, voice.lang]);
+  const currentLocalVoices = (synthesis: SpeechSynthesis | null) => {
+    if (!synthesis) return [];
+    try {
+      const available = Array.from(synthesis.getVoices() || []);
+      return available.filter((voice) => voice.localService === true &&
+        typeof voice.lang === 'string' && !!voice.lang.trim() &&
+        typeof voice.voiceURI === 'string' && !!voice.voiceURI &&
+        available.filter((other) => voiceKey(other) === voiceKey(voice)).length === 1);
+    } catch { return []; }
+  };
+  const stop = (update = true) => {
+    ++speechEpoch.current;
+    const synthesis = ownedSpeech.current;
+    ownedSpeech.current = null;
+    if (synthesis) { try { synthesis.cancel(); } catch { /* no fallback */ } }
+    if (update && mounted.current) setSpeaking(false);
+  };
+  useEffect(() => {
+    mounted.current = true;
+    const synthesis = getSpeech();
+    let listening = false;
+    const refresh = () => {
+      if (!mounted.current) return;
+      const list = currentLocalVoices(synthesis);
+      setVoices(list);
+      if (!list.some((voice) => voiceKey(voice) === selectionRef.current)) {
+        selectionRef.current = '';
+        setSelected('');
+        stop();
+      }
+    };
+    refresh();
+    try {
+      if (synthesis && typeof synthesis.addEventListener === 'function' &&
+          typeof synthesis.removeEventListener === 'function') {
+        listening = true;
+        synthesis.addEventListener('voiceschanged', refresh);
+      }
+    } catch { /* extraction is still available; manual refresh remains */ }
+    return () => {
+      mounted.current = false;
+      ++fileEpoch.current;
+      stop(false);
+      if (listening) { try { synthesis!.removeEventListener('voiceschanged', refresh); } catch { /* already unmounted */ } }
+    };
+  }, []);
+  const chooseFiles = (next: File[]) => {
+    ++fileEpoch.current;
+    stop();
+    fileRef.current = next[0] || null;
+    resultRef.current = null;
+    setFiles(next.slice(0, 1));
+    setResult(null);
+    setBusy(false);
+    setStatus('');
+    setError('');
+  };
+  const extract = async () => {
+    const file = fileRef.current;
+    if (!file || file !== files[0]) return;
+    const token = ++fileEpoch.current;
+    stop();
+    resultRef.current = null;
+    setResult(null);
+    setBusy(true);
+    setError('');
+    setStatus('');
+    const current = () => mounted.current && fileEpoch.current === token && fileRef.current === file;
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      if (!current()) return;
+      const pages = await extractAllPagesText(bytes);
+      if (!current()) return;
+      const text = pages.join(' ').trim();
+      if (!text) throw new Error('No selectable text found. Try OCR for a scanned PDF.');
+      const output = { text, file };
+      resultRef.current = output;
+      setResult(output);
+      setStatus('Text extracted. Review it and choose a local voice to read an excerpt aloud.');
+    } catch (failure) {
+      if (current()) setError(failure instanceof Error ? failure.message : 'PDF text extraction failed.');
+    } finally {
+      if (current()) setBusy(false);
+    }
+  };
+  const chooseVoice = (key: string) => {
+    stop();
+    selectionRef.current = key;
+    setSelected(key);
+    setError('');
+  };
+  const refreshVoices = () => {
+    stop();
+    const list = currentLocalVoices(getSpeech());
+    setVoices(list);
+    if (!list.some((voice) => voiceKey(voice) === selectionRef.current)) {
+      selectionRef.current = '';
+      setSelected('');
+    }
+  };
+  const read = () => {
+    const output = resultRef.current;
+    const key = selectionRef.current;
+    if (!output || output !== result || output.file !== fileRef.current || !key || key !== selected) return;
+    stop();
+    const token = ++speechEpoch.current;
+    const revision = fileEpoch.current;
+    const synthesis = getSpeech();
+    const current = () => mounted.current && speechEpoch.current === token &&
+      fileEpoch.current === revision && resultRef.current === output && selectionRef.current === key;
+    const fail = () => {
+      if (current()) {
+        ownedSpeech.current = null;
+        setSpeaking(false);
+        setError('The selected local voice is unavailable. Text can still be copied or downloaded.');
+      }
+    };
+    setError('');
+    try {
+      if (!synthesis || typeof window.SpeechSynthesisUtterance !== 'function') { fail(); return; }
+      const local = currentLocalVoices(synthesis).find((voice) => voiceKey(voice) === key);
+      if (!current() || !local || local.localService !== true) { fail(); return; }
+      let excerpt = output.text.slice(0, 12000);
+      const lastUnit = excerpt.charCodeAt(excerpt.length - 1);
+      const nextUnit = output.text.charCodeAt(excerpt.length);
+      if (lastUnit >= 0xD800 && lastUnit <= 0xDBFF && nextUnit >= 0xDC00 && nextUnit <= 0xDFFF) {
+        excerpt = excerpt.slice(0, -1);
+      }
+      const utterance = new window.SpeechSynthesisUtterance(excerpt);
+      // Some implementations clear or replace voice when lang is assigned.
+      utterance.lang = local.lang;
+      utterance.voice = local;
+      const finalVoice = utterance.voice;
+      const listed = currentLocalVoices(synthesis).find((voice) => voiceKey(voice) === key);
+      if (!current() || !finalVoice || finalVoice.localService !== true ||
+          voiceKey(finalVoice) !== key || !listed || listed.localService !== true ||
+          utterance.voice !== finalVoice || utterance.lang !== local.lang ||
+          finalVoice.localService !== true || !current()) { fail(); return; }
+      utterance.onend = () => {
+        if (current()) { ownedSpeech.current = null; setSpeaking(false); setStatus('Reading ended.'); }
+      };
+      utterance.onerror = () => fail();
+      // Recheck after callbacks are installed, immediately before the only speak call.
+      if (!current() || utterance.voice !== finalVoice || finalVoice.localService !== true ||
+          utterance.lang !== local.lang) { fail(); return; }
+      ownedSpeech.current = synthesis;
+      setSpeaking(true);
+      setStatus('Reading an excerpt with the selected browser-reported local voice.');
+      synthesis.speak(utterance);
+    } catch {
+      if (current()) {
+        stop();
+        setError('The selected local voice could not read aloud. Text remains available.');
+      }
+    }
+  };
+  const copyText = async () => {
+    const output = resultRef.current;
+    if (!output || output !== result || output.file !== fileRef.current) return;
+    const revision = fileEpoch.current;
+    try {
+      if (!navigator.clipboard) throw new Error('Clipboard unavailable');
+      await navigator.clipboard.writeText(output.text);
+      if (mounted.current && revision === fileEpoch.current && resultRef.current === output) setStatus('Text copied.');
+    } catch {
+      if (mounted.current && revision === fileEpoch.current && resultRef.current === output) setError('Could not copy text.');
+    }
+  };
+  const downloadText = () => {
+    const output = resultRef.current;
+    if (!output || output !== result || output.file !== fileRef.current) return;
+    let url: string | null = null;
+    let link: HTMLAnchorElement | null = null;
+    try {
+      url = URL.createObjectURL(new Blob([output.text], { type: 'text/plain;charset=utf-8' }));
+      link = document.createElement('a');
+      link.href = url;
+      link.download = 'extracted.txt';
+      document.body.appendChild(link);
+      link.click();
+    } catch {
+      if (mounted.current && resultRef.current === output) setError('Could not download text.');
+    } finally {
+      link?.remove();
+      if (url) { const ownedUrl = url; setTimeout(() => URL.revokeObjectURL(ownedUrl), 1000); }
+    }
+  };
+  return (
+    <div className="space-y-5">
+      <DropZone accept=".pdf,application/pdf" files={files} onFiles={chooseFiles} />
+      {files[0] && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] px-4 py-3 text-xs">
+          <span className="min-w-0 break-all font-semibold">{files[0].name} <span className="font-mono font-normal text-neutral-500">({formatBytes(files[0].size)})</span></span>
+          <button type="button" onClick={() => chooseFiles([])} className="shrink-0 rounded-full border px-3 py-1 text-xs font-semibold hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400">✕ Change file</button>
+        </div>
+      )}
+      {files[0] && /\.pdf$/i.test(files[0].name) && <PdfPreview file={files[0]} title="Live preview" />}
+      <div className="space-y-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-3">
+        <p className="text-sm">Extract selectable text first. Reading aloud is optional and uses only a voice your browser reports as local; this is not an independent guarantee about its underlying speech service. No default or remote voice is used.</p>
+        <button type="button" disabled={busy || !files.length} onClick={extract} className="btn-primary">{busy ? 'Extracting…' : 'Extract text'}</button>
+        <label className="block space-y-1 text-sm">
+          <span className="font-medium">Local voice</span>
+          <select className="input-field w-full min-w-0" value={selected} onChange={(event) => chooseVoice(event.currentTarget.value)}>
+            <option value="">Choose a local voice</option>
+            {voices.map((voice) => <option key={voiceKey(voice)} value={voiceKey(voice)}>{voice.name} ({voice.lang})</option>)}
+          </select>
+        </label>
+        <button type="button" className="btn-secondary" onClick={refreshVoices}>Refresh voices</button>
+        {!voices.length && <p className="text-sm">No browser-reported local voice is available. You can still extract, copy and download text.</p>}
+        {result && <p className="text-sm">Read aloud uses up to the first 12,000 UTF-16 code units. Copy and download include all extracted text.</p>}
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="btn-primary" disabled={!result || !selected || speaking} onClick={read}>Read aloud</button>
+          <button type="button" className="btn-secondary" disabled={!speaking} onClick={() => { stop(); setStatus('Reading stopped.'); }}>Stop Audio</button>
+        </div>
+        {status && <p role="status" className="text-xs font-medium text-emerald-600 dark:text-emerald-400">{status}</p>}
+        {error && <p role="alert" className="text-xs font-medium text-red-600 dark:text-red-400">{error}</p>}
+      </div>
+      {busy && <LoadingState status="Extracting text…" variant="document" />}
+      {result && <div className="space-y-2">
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="btn-secondary" onClick={copyText}>Copy Text</button>
+          <button type="button" className="btn-secondary" onClick={downloadText}>Download .txt</button>
+        </div>
+        <pre className="max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#171717] p-4 text-xs">{result.text}</pre>
+      </div>}
     </div>
   );
 }

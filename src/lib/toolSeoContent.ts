@@ -1089,10 +1089,39 @@ function pdfAiGuide(tool: ToolDef): ToolSeoGuide {
   };
 }
 
+function pdfAudioGuide(tool: ToolDef): ToolSeoGuide {
+  return {
+    title: 'PDF to Audio — Read PDF Text Aloud | ZeroPDF',
+    description: tool.desc,
+    schemaCategory: 'MultimediaApplication',
+    specs: {
+      engine: 'Browser PDF text extraction and speech synthesis',
+      input: 'PDF documents with selectable text',
+      offline: 'Depends on cached assets and a browser-reported local voice',
+    },
+    featureList: ['Extract and review selectable PDF text', 'Read a bounded text excerpt with a selected browser-reported local voice', 'Copy or download extracted text'],
+    intro: [
+      'Open a PDF with selectable text. The tool extracts text for review before you choose to start speech. Scanned pages without a text layer need OCR first.',
+      'Speech uses the browser speech synthesis interface with a voice explicitly reported as local by the browser. A local-voice report is not an independent guarantee of an operating system’s speech processing or network behavior. If no local voice is reported, speech is unavailable; you can still extract and save text.',
+    ],
+    sections: [
+      { h2: 'Extract text and choose a local voice', paragraphs: ['Review the extracted text and choose a browser-reported local voice before starting speech. Voice availability and quality vary by browser, operating system, and installed voices. Speech reads a bounded excerpt, not an exported audio recording.'], steps: ['Open a PDF with selectable text.', 'Extract and review the text.', 'Choose an available browser-reported local voice and start reading when ready.', 'Stop speech when you finish; copy or download the extracted text if needed.'] },
+      { h2: 'What speech and text export do', paragraphs: ['PDF text extraction and text export run in the browser. This tool does not intentionally select a remote or unverified voice for speech. The browser-reported local-service flag does not independently prove what your device or operating system does. The site may make separate requests for resources or analytics.'] },
+    ],
+    faqs: [
+      { q: 'Does PDF to Audio upload my document for speech?', a: 'The tool extracts PDF text in the browser and uses only a voice that the browser reports as local. That report does not independently guarantee device or operating-system network behavior. No speech runs until you choose to start it.' },
+      { q: 'What if no local voice is available?', a: 'Speech is unavailable if the browser does not report a local voice. You can still review, copy, and download extracted text.' },
+      { q: 'Can I convert a scanned PDF or save an audio file?', a: 'A scan without selectable text needs OCR first. This tool offers browser speech playback and text export, not a downloadable audio recording.' },
+    ],
+    workflowLinks: [{ slug: 'ocr-pdf', name: 'OCR PDF', reason: 'Create selectable text from scanned pages before extracting text.' }],
+  };
+}
+
 export function getToolSeoGuide(tool: ToolDef): ToolSeoGuide {
   if (tool.slug === 'metadata-remover') return metadataRemoverGuide();
   if (tool.slug === 'subtitle-case-converter') return subtitleCaseGuide();
   if (tool.slug === 'subtitle-translator') return subtitleTranslatorGuide(tool);
+  if (tool.slug === 'pdf-to-audio') return pdfAudioGuide(tool);
   if (tool.slug === 'chat-with-pdf' || tool.slug === 'summarize-pdf') return pdfAiGuide(tool);
   const profile = classifyTool(tool);
   const seed = hashSlug(tool.slug);
