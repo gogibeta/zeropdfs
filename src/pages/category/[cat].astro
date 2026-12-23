@@ -2,7 +2,7 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ToolCard from '../../components/ToolCard.astro';
 import { CATEGORIES, TOOLS, ToolCategory } from '../../data/tools';
-import { CATEGORY_ACCENT, categoryToSlug } from '../../lib/catMeta';
+import { CATEGORY_ACCENT, CATEGORY_ICON_PATHS, categoryToSlug } from '../../lib/catMeta';
 import { getCategorySeoInfo } from '../../lib/toolSeoContent';
 
 export function getStaticPaths() {
@@ -68,12 +68,17 @@ const jsonLd = {
 
     <div class="mb-8 flex flex-wrap items-center justify-between gap-4">
       <div>
-        <div class="flex items-center gap-3">
+        <div class="flex flex-wrap items-center gap-3">
+          <span class={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${CATEGORY_ACCENT[category]}`} aria-hidden="true">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+              {CATEGORY_ICON_PATHS[category].map((d) => <path d={d} />)}
+            </svg>
+          </span>
           <h1 class="text-3xl font-bold tracking-[-0.02em] sm:text-4xl">{category}</h1>
           <span class={`rounded-full border px-3 py-1 text-xs font-mono font-semibold ${CATEGORY_ACCENT[category]}`}>{list.length} tools</span>
         </div>
-        <p class="mt-2 text-sm text-[#7b7f8a] dark:text-[#9a9aa0]">
-          Every {category.toLowerCase()} utility below executes 100% locally inside your browser with zero file uploads.
+        <p class="mt-2 text-sm text-slate-600 dark:text-slate-300">
+          Browse {category.toLowerCase()} tools. Local tools process files in your browser; check each tool’s notice for any optional connected service or offline asset requirements.
         </p>
       </div>
     </div>

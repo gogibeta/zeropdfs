@@ -4,7 +4,7 @@ import SearchIsland from '../components/SearchIsland';
 import DownloadBar from '../components/DownloadBar';
 import { CATEGORIES, TOOLS } from '../data/tools';
 import { LANGUAGES } from '../data/i18n';
-import { categoryToSlug, CATEGORY_ICON_BG } from '../lib/catMeta';
+import { categoryToSlug, CATEGORY_ICON_PATHS } from '../lib/catMeta';
 
 interface Props {
   title: string;
@@ -182,8 +182,10 @@ if (segments[0] === 'category' && segments[1]) {
           <div class="side-section-label mt-6 px-2 text-[11px] font-bold uppercase tracking-[0.18em] text-[#7b7f8a] dark:text-[#9a9aa0]">Categories ({CATEGORIES.length})</div>
           <nav class="mt-2 space-y-0.5 text-sm">
             {catCounts.map(({ cat, count }) => (
-              <a href={`/category/${categoryToSlug(cat)}/`} class="side-nav-item">
-                <span class={`flex h-5 w-5 shrink-0 items-center justify-center rounded text-[10px] font-bold text-white ${CATEGORY_ICON_BG[cat]}`}>{cat.charAt(0)}</span>
+              <a href={`/category/${categoryToSlug(cat)}/`} class="side-nav-item" aria-label={`${cat} (${count} tools)`} title={cat}>
+                <svg class="h-5 w-5 shrink-0 text-slate-600 dark:text-slate-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                  {CATEGORY_ICON_PATHS[cat].map((path) => <path d={path} />)}
+                </svg>
                 <span class="side-label min-w-0 flex-1 truncate">{cat}</span>
                 <span class="side-count text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{count}</span>
               </a>
@@ -219,6 +221,7 @@ if (segments[0] === 'category' && segments[1]) {
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <span>{canonicalPath === '/subtitle-translator/' ? '© 2026 ZeroPDF — Local editing · Optional online translation' : '© 2026 ZeroPDF — Local tools · Optional connected services · Free'}</span>
               <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                <a href="/help/" class="accent-hover inline-flex min-h-11 items-center text-slate-600 dark:text-slate-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-600 dark:focus-visible:outline-slate-300">Help (English)</a>
                 <a href="/about/" class="accent-hover">About</a>
                 <a href="/ilovepdf-alternative/" class="accent-hover">iLovePDF Alternative</a>
                 <a href="/smallpdf-alternative/" class="accent-hover">Smallpdf Alternative</a>
@@ -306,7 +309,9 @@ if (segments[0] === 'category' && segments[1]) {
           document.querySelectorAll('[data-fav]').forEach(function (b) {
             var on = favs.indexOf(b.getAttribute('data-fav')) >= 0;
             b.classList.toggle('is-fav', on);
-            b.setAttribute('aria-label', on ? 'Remove from favorites' : 'Add to favorites');
+            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+            var nm = b.getAttribute('data-fav-name');
+            b.setAttribute('aria-label', nm ? (on ? 'Remove ' + nm + ' from favorites' : 'Add ' + nm + ' to favorites') : (on ? 'Remove from favorites' : 'Add to favorites'));
           });
           var fc = document.getElementById('fav-count'); if (fc) fc.textContent = String(favs.length);
           var rc = document.getElementById('recent-count'); if (rc) rc.textContent = String(read(REC).length);
@@ -331,7 +336,7 @@ if (segments[0] === 'category' && segments[1]) {
           // Only real tool pages are "recent tools". Non-tool pages must not
           // pollute the list — /settings/ used to record itself, so the
           // settings count and the sidebar disagreed with what the user did.
-          var NON_TOOL = ['settings', 'tools', 'about', 'ilovepdf-alternative', 'smallpdf-alternative', 'adobe-acrobat-alternative'];
+          var NON_TOOL = ['settings', 'tools', 'about', 'help', 'ilovepdf-alternative', 'smallpdf-alternative', 'adobe-acrobat-alternative'];
           if (path && path.indexOf('/') < 0 && NON_TOOL.indexOf(path) < 0) {
             var rec = read(REC).filter(function (s) { return s !== path; });
             rec.unshift(path); write(REC, rec.slice(0, 8));

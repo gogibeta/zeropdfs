@@ -4,6 +4,23 @@ export function categoryToSlug(cat: ToolCategory): string {
   return cat.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }
 
+
+export const CATEGORY_ICON_PATHS: Record<ToolCategory, readonly string[]> = {
+  'Essential PDF': ['M6 3h9l5 5v13H6z', 'M15 3v5h5', 'M9 13h6', 'M9 17h4'],
+  'Edit & Annotate': ['M4 20h4l11-11-4-4L4 16v4z', 'M13.5 6.5l4 4'],
+  'Security & Privacy': ['M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z', 'M9.5 12.5l2 2 3.5-4'],
+  'AI & Smart': ['M12 3v3', 'M12 18v3', 'M3 12h3', 'M18 12h3', 'M7.8 7.8l2.1 2.1', 'M14.1 14.1l2.1 2.1', 'M16.2 7.8l-2.1 2.1', 'M9.9 14.1l-2.1 2.1', 'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6'],
+  'Convert to PDF': ['M5 3h9l5 5v13H5z', 'M14 3v5h5', 'M12 18v-6', 'M9 15l3-3 3 3'],
+  'Convert from PDF': ['M5 3h9l5 5v13H5z', 'M14 3v5h5', 'M12 12v6', 'M9 15l3 3 3-3'],
+  'Business & Collab': ['M3 8h18v12H3z', 'M8 8V6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2', 'M3 13h18'],
+  'Image & Design': ['M3 5h18v14H3z', 'M7 15l3-3 3 3 3-4 3 4', 'M8.5 9.5a1 1 0 1 0 0-.01'],
+  'CSS & Color Design': ['M12 3a9 9 0 1 0 0 18h1.5a2.5 2.5 0 0 0 0-5H12a2 2 0 0 1 0-4h4.5A4.5 4.5 0 0 0 12 3z', 'M7.5 10.5h.01', 'M10.5 7.5h.01', 'M14.5 7.5h.01'],
+  'Developer & Data': ['M8 8l-4 4 4 4', 'M16 8l4 4-4 4', 'M13.5 5l-3 14'],
+  'Text & Markdown': ['M4 6h16', 'M4 11h12', 'M4 16h16', 'M4 20h9'],
+  'Audio & Video': ['M3 6h18v12H3z', 'M10 9.5l5 2.5-5 2.5v-5z'],
+  'Calculators & Time': ['M5 3h14v18H5z', 'M8 7h8', 'M8 12h2', 'M14 12h2', 'M8 16h2', 'M14 16h2'],
+};
+
 export const CATEGORY_ICON_BG: Record<ToolCategory, string> = {
   'Essential PDF': 'bg-rose-500',
   'Edit & Annotate': 'bg-amber-500',
