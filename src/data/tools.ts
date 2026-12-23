@@ -7616,7 +7616,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "ai-humanizer",
     "name": "Plagiarism & AI Humanizer",
-    "desc": "Humanize AI-sounding text and documents in place (.docx .xlsx .zip code): 14 rewrite controls, fact audit, C2PA/metadata scrub, deterministic Rust/WASM, zero uploads.",
+    "desc": "Humanize AI-sounding text and documents in place (.docx .xlsx .zip code): 14 rewrite controls, fact audit, C2PA/metadata scrub, deterministic local browser engine, zero uploads.",
     "category": "AI & Smart",
     "module": "zp-viral",
     "badge": "ProseForge"
@@ -7624,7 +7624,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "ai-pattern-checker",
     "name": "AI Pattern & Signature Checker",
-    "desc": "AI writing risk score with tell families, burstiness, TTR, compression ratio, risky spans and sentence heatmap. Local Rust/WASM.",
+    "desc": "AI writing risk score with tell families, burstiness, TTR, compression ratio, risky spans and sentence heatmap. Runs locally in your browser.",
     "category": "AI & Smart",
     "module": "zp-viral",
     "badge": "ProseForge"

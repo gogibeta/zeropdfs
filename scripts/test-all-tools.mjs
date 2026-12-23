@@ -11,13 +11,28 @@ import { Document, Packer, Paragraph, TextRun } from 'docx';
 const DIST = path.resolve('dist');
 const toolsTs = fs.readFileSync(path.resolve('src/data/tools.ts'), 'utf8');
 const tools = JSON.parse(toolsTs.match(/export const TOOLS: ToolDef\[\] = (\[[\s\S]*?\]);/)[1]);
-const VALID_MODULES = new Set(['essential','edit','security','ai','to-pdf','from-pdf','business','zp-image','zp-design','zp-dev','zp-text','zp-media','zp-calc','zp-extra','zp-viral','zp-social', 'zp-hdev', 'zp-hcalc', 'zp-hmedia', 'zp-hmisc', 'zp-studio', 'zp-trends']);
+const VALID_MODULES = new Set(['essential','edit','security','ai','to-pdf','from-pdf','business','zp-image','zp-design','zp-dev','zp-text','zp-media','zp-calc','zp-extra','zp-viral','zp-social','zp-hdev','zp-hcalc','zp-hmedia','zp-hmisc','zp-studio','zp-trends','graph-studio','zp-devrel']);
 
 let passed = 0;
 const assert = (cond, msg) => { if (!cond) throw new Error('FAIL: ' + msg); passed++; };
 
-// 1. Audit ALL 668 tool routes exist as static HTML pages in dist/<slug>/index.html with valid canonical & JSON-LD & ZERO tech jargon
+// 1. Audit ALL 1,688 tool routes exist as static HTML pages in dist/<slug>/index.html with valid canonical & JSON-LD & ZERO tech jargon
 const FORBIDDEN = [/\bWASM\b/i, /\bWebAssembly\b/i, /\bAstro\b/, /\bPreact\b/i, /\bpdf-lib\b/i, /\bpdf\.js\b/i, /\bTesseract\.js\b/i];
+// Legitimate developer-tool subject phrases (e.g. the Astro Config Generator tool itself) are distinct from leaked site-infrastructure jargon.
+const ALLOWED_DEV_TOOL_PHRASES = [
+  /\bAstro Config Generator\b/g,
+  /\ban? Astro config(?:uration)?(?:\s+file)?\b/g,
+  /\bastro\.config\.(?:mjs|ts|js)\b/g,
+];
+function findLeakedTechTerm(visibleText) {
+  for (const re of FORBIDDEN) {
+    const candidate = re.source === '\\bAstro\\b'
+      ? ALLOWED_DEV_TOOL_PHRASES.reduce((acc, allowRe) => acc.replace(allowRe, ' '), visibleText)
+      : visibleText;
+    if (re.test(candidate)) return re;
+  }
+  return null;
+}
 const seenSlugs = new Set();
 for (const t of tools) {
   assert(!seenSlugs.has(t.slug), `Duplicate slug ${t.slug}`);
@@ -31,9 +46,8 @@ for (const t of tools) {
   assert(html.includes('astro-island'), `Missing interactive island on ${t.slug}`);
   // Strip <script> and <style> tags before checking visible user text for forbidden tech words
   const visible = html.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<[^>]+>/g, ' ');
-  for (const re of FORBIDDEN) {
-    assert(!re.test(visible), `Forbidden tech term ${re} leaked in visible text of /${t.slug}/`);
-  }
+  const leaked = findLeakedTechTerm(visible);
+  assert(!leaked, `Forbidden tech term ${leaked} leaked in visible text of /${t.slug}/`);
 }
 console.log(`PASS [1/5] All ${tools.length} static tool pages verified (canonical, JSON-LD, island, ZERO tech jargon leaked)!`);
 

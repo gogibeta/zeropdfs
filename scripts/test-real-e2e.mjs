@@ -2,7 +2,7 @@ import { webcrypto } from 'crypto';
 if (!globalThis.crypto) globalThis.crypto = webcrypto;
 /**
  * Real End-to-End Binary Functional Test Suite (Human-Like Real File Testing)
- * Tests actual compiled engine modules against real binary PDFs (including Physics_signed.pdf),
+ * Tests actual compiled engine modules against deterministic synthetic binary PDFs (optional ZEROPDF_E2E_PDF override),
  * real Office/ZIP outputs, real PCM WAV audio, and real WebCrypto/PKCS#7 cryptography.
  */
 import fs from 'fs';
@@ -12,7 +12,7 @@ import JSZip from 'jszip';
 import { PDFDocument } from 'pdf-lib';
 
 const ROOT = process.cwd();
-const REAL_PDF = '/working_dir/c_98e01c8cfe5d0548/user_uploaded_files/ttl=63d/user_uploaded/Physics_signed.pdf';
+const FIXTURE_PDF = process.env.ZEROPDF_E2E_PDF || path.join(ROOT, 'fixtures', 'sample-4page-unsigned.pdf');
 
 let passed = 0;
 let failed = 0;
@@ -48,10 +48,11 @@ try {
   const cryptoSign = await import(path.join(ROOT, '.e2e_pdfCryptoSign.mjs'));
   const cryptoEng = await import(path.join(ROOT, '.e2e_cryptoEngine.mjs'));
   const dataEng = await import(path.join(ROOT, '.e2e_dataDevEngine.mjs'));
-  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.js');
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const getPdfDocument = pdfjs.getDocument || pdfjs.default?.getDocument;
 
-  const physicsBytes = fs.existsSync(REAL_PDF)
-    ? new Uint8Array(fs.readFileSync(REAL_PDF))
+  const physicsBytes = fs.existsSync(FIXTURE_PDF)
+    ? new Uint8Array(fs.readFileSync(FIXTURE_PDF))
     : await (async () => {
         const d = await PDFDocument.create();
         for (let i = 0; i < 4; i++) d.addPage([595, 842]).drawText(`Page ${i + 1}`, { x: 50, y: 780 });
@@ -62,19 +63,19 @@ try {
 
   // 1. Cryptographic PDF Signing & Signature Checker
   let signedBytes;
-  await test('PDF Signature Checker detects unsigned / visual-only Physics_signed.pdf', async () => {
+  await test('PDF Signature Checker detects unsigned synthetic 4-page PDF fixture', async () => {
     const rep = cryptoSign.inspectPdfSignatures(physicsBytes);
     assert(rep.hasCryptographicSignature === false, 'Expected no cryptographic signature on original file');
   });
 
   await test('Sign PDF embeds real PKCS#7 / CMS detached signature + X.509 cert', async () => {
     const res = await cryptoSign.signPdfCryptographically(physicsBytes, {
-      signerName: 'Gogjfj',
-      organization: 'ZeroPDFs Verified',
-      email: 'test@zeropdfs.pages.dev',
-      country: 'IN',
+      signerName: 'Synthetic QA Signer',
+      organization: 'ZeroPDF Synthetic QA',
+      email: 'qa-synthetic@example.invalid',
+      country: 'US',
       reason: 'E2E Verification Test',
-      location: 'West Bengal, India',
+      location: 'Local Test Runner',
     });
     signedBytes = res.signedBytes;
     assert(signedBytes.length > physicsBytes.length, 'Signed PDF should be larger than unsigned');
@@ -83,7 +84,7 @@ try {
     assert(rep.signatures.length === 1, 'Expected exactly 1 signature');
     assert(rep.signatures[0].integrityValid === true, 'SHA-256 ByteRange digest must be valid');
     assert(rep.signatures[0].coversWholeDocument === true, 'Signature must cover 100% of file');
-    assert(rep.signatures[0].certificates[0].commonName === 'Gogjfj', 'Cert CN mismatch');
+    assert(rep.signatures[0].certificates[0].commonName === 'Synthetic QA Signer', 'Cert CN mismatch');
   });
 
   await test('Independent OpenSSL cms -verify -binary validates our signed PDF', async () => {
@@ -116,15 +117,20 @@ try {
     assert(Buffer.from(enc.subarray(0, 8)).toString('latin1').startsWith('%PDF-'), 'Not a valid PDF header');
     assert(Buffer.from(enc).includes('/Encrypt'), 'Missing /Encrypt dictionary');
 
+    // Pass fresh plain ArrayBuffer-backed Uint8Array copies so pdfjs-dist v6 worker transfer never detaches/fails on a shared Node Buffer.
     let rejected = false;
     try {
-      await pdfjs.default.getDocument({ data: enc, password: 'wrong' }).promise;
-    } catch {
-      rejected = true;
+      await getPdfDocument({ data: Uint8Array.from(enc), password: 'wrong', useSystemFonts: true }).promise;
+    } catch (err) {
+      if (err && (err.name === 'PasswordException' || /password/i.test(String(err.message || '')))) {
+        rejected = true;
+      } else {
+        throw err;
+      }
     }
     assert(rejected, 'Wrong password should throw PasswordException');
 
-    const okDoc = await pdfjs.default.getDocument({ data: enc, password: 'ZeroPDF2026!' }).promise;
+    const okDoc = await getPdfDocument({ data: Uint8Array.from(enc), password: 'ZeroPDF2026!', useSystemFonts: true }).promise;
     const origDoc = await PDFDocument.load(physicsBytes, { ignoreEncryption: true });
     assert(okDoc.numPages === origDoc.getPageCount(), `Page count mismatch: ${okDoc.numPages} vs ${origDoc.getPageCount()}`);
   });
