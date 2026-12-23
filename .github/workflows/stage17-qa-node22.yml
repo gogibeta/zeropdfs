@@ -1,0 +1,33 @@
+name: Stage 17 Node 22 verification
+on:
+  push:
+    branches: [zeropdf-review/stage17-node22-qa]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Verify exact candidate ancestry
+        run: |
+          test "$(git rev-parse HEAD^)" = "586ac043dd5b8ef98fc4ce433da359cca9463b60"
+          test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/stage17-qa-node22.yml"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node -v && npm -v
+      - run: npm ci
+      - run: npm run test:sitemap
+      - run: npm run build
+        env:
+          ASTRO_TELEMETRY_DISABLED: '1'
+      - run: node scripts/test-all-tools.mjs
+      - run: node scripts/test-real-e2e.mjs
+      - run: |
+          test -s dist/encrypt-pdf/index.html
+          test -s dist/pdf-bookmarks-creator/index.html
