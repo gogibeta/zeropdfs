@@ -1,0 +1,35 @@
+name: Stage 15 Node 22 verification
+on:
+  push:
+    branches: [zeropdf-review/stage15-node22-qa]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Verify exact candidate ancestry
+        run: |
+          test "$(git rev-parse HEAD^)" = "9f85f93f7756458da11bf4869395f711aceaa850"
+          test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/stage15-qa-node22.yml"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node -v && npm -v
+      - run: npm ci
+      - run: npm run test:sitemap
+      - run: npm run build
+        env:
+          ASTRO_TELEMETRY_DISABLED: '1'
+      - run: |
+          test -s dist/random-string/index.html
+          test -s dist/pdf-reader/index.html
+          test -s dist/summarize-pdf/index.html
+          test -s dist/sitemap.xml
+          test -s dist/search-index.json
+          test -s dist/llms.txt
