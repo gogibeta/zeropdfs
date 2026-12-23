@@ -158,6 +158,619 @@ async function buildBatchRenameZip(files: readonly File[], names: readonly strin
   return zip.generateAsync({ type: 'blob' });
 }
 
+function validatePasswordLength(raw: string): number {
+  if (!/^[0-9]+$/.test(raw)) throw new Error('Enter a whole password length between 8 and 128.');
+  const n = Number(raw);
+  if (!Number.isSafeInteger(n) || n < 8 || n > 128) throw new Error('Enter a whole password length between 8 and 128.');
+  return n;
+}
+
+function generatePasswordBatch(rng: Pick<Crypto, 'getRandomValues'>, length: number, alphabet: string): string {
+  if (!Number.isInteger(length) || length < 8 || length > 128 || !alphabet || alphabet.length > 256) throw new Error('Invalid password settings.');
+  const limit = Math.floor(256 / alphabet.length) * alphabet.length;
+  const buf = new Uint8Array(128);
+  let index = buf.length;
+  let fills = 0;
+  const rows: string[] = [];
+  try {
+    for (let i = 0; i < 5; i++) {
+      let row = '';
+      while (row.length < length) {
+        if (index === buf.length) {
+          if (++fills > 32) throw new Error('Secure random generation could not finish.');
+          rng.getRandomValues(buf);
+          index = 0;
+        }
+        const value = buf[index++];
+        if (value < limit) row += alphabet[value % alphabet.length];
+      }
+      rows.push(row);
+    }
+    return rows.join('\n');
+  } finally {
+    buf.fill(0);
+  }
+}
+
+function PasswordGeneratorTool() {
+  const [settings, setSettings] = useState({ length: '24', upper: true, lower: true, digits: true, symbols: true });
+  const settingsRef = useRef(settings);
+  const [output, setOutput] = useState('');
+  const [error, setError] = useState('');
+  const [status, setStatus] = useState('');
+  const [copyBusy, setCopyBusy] = useState(false);
+  const current = useRef('');
+  const revision = useRef(0);
+  const mounted = useRef(true);
+  const copyLock = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      ++revision.current;
+      current.current = '';
+    };
+  }, []);
+  const clear = () => {
+    ++revision.current;
+    current.current = '';
+    setOutput(''); setError(''); setStatus('');
+  };
+  const updateSettings = (next: typeof settings) => {
+    settingsRef.current = next;
+    setSettings(next);
+    clear();
+  };
+  const generate = () => {
+    if (!mounted.current) return;
+    clear();
+    const owner = revision.current;
+    try {
+      if (typeof globalThis.crypto?.getRandomValues !== 'function') throw new Error('Random generator unavailable.');
+      const selected = settingsRef.current;
+      const length = validatePasswordLength(selected.length);
+      let alphabet = '';
+      if (selected.upper) alphabet += 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+      if (selected.lower) alphabet += 'abcdefghijkmnopqrstuvwxyz';
+      if (selected.digits) alphabet += '23456789';
+      if (selected.symbols) alphabet += '!@#$%^&*()-_=+[]{}';
+      if (!alphabet) throw new Error('Select at least one character set.');
+      const next = generatePasswordBatch(globalThis.crypto, length, alphabet);
+      if (!mounted.current || revision.current !== owner) return;
+      current.current = next;
+      setOutput(next);
+      setStatus('Five passwords ready.');
+    } catch (error) {
+      if (mounted.current && revision.current === owner) setError(error instanceof Error ? error.message : 'Secure random generation failed. No passwords were kept.');
+    }
+  };
+  const copy = async () => {
+    if (!mounted.current || !current.current || copyLock.current) return;
+    const owner = revision.current;
+    const value = current.current;
+    copyLock.current = true;
+    setCopyBusy(true); setError(''); setStatus('');
+    try {
+      if (typeof navigator.clipboard?.writeText !== 'function') throw new Error('Clipboard unavailable.');
+      await navigator.clipboard.writeText(value);
+      if (mounted.current && revision.current === owner) setStatus('Copied to the clipboard.');
+    } catch {
+      if (mounted.current && revision.current === owner) setError('Could not copy. Select the displayed text manually.');
+    } finally {
+      copyLock.current = false;
+      if (mounted.current) setCopyBusy(false);
+    }
+  };
+  return (
+    <div className="space-y-3 text-xs">
+      <p>Generate five random passwords using browser-provided random values. Choosing a character class permits those characters; individual passwords are not guaranteed to contain every selected class.</p>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <label>Password length (8–128)
+          <input type="number" min={8} max={128} step={1} value={settings.length} onInput={e => updateSettings({ ...settingsRef.current, length: e.currentTarget.value })} className="input-field" />
+        </label>
+        <fieldset className="grid grid-cols-2 gap-2">
+          <legend>Permitted characters</legend>
+          <label className="flex min-h-[44px] items-center gap-2"><input type="checkbox" checked={settings.upper} onChange={e => updateSettings({ ...settingsRef.current, upper: e.currentTarget.checked })} /> Uppercase</label>
+          <label className="flex min-h-[44px] items-center gap-2"><input type="checkbox" checked={settings.lower} onChange={e => updateSettings({ ...settingsRef.current, lower: e.currentTarget.checked })} /> Lowercase</label>
+          <label className="flex min-h-[44px] items-center gap-2"><input type="checkbox" checked={settings.digits} onChange={e => updateSettings({ ...settingsRef.current, digits: e.currentTarget.checked })} /> Digits</label>
+          <label className="flex min-h-[44px] items-center gap-2"><input type="checkbox" checked={settings.symbols} onChange={e => updateSettings({ ...settingsRef.current, symbols: e.currentTarget.checked })} /> Symbols</label>
+        </fieldset>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" onClick={generate}>Generate passwords</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={clear}>Clear displayed passwords</button>
+        {output && <button type="button" className="btn-secondary min-h-[44px]" disabled={copyBusy} onClick={copy}>Copy</button>}
+      </div>
+      {error && <p role="alert">{error}</p>}
+      <p role="status">{status || 'Select Generate to create passwords.'}</p>
+      {output && <pre className="rounded-xl border p-4 font-mono whitespace-pre-wrap break-all max-h-80 overflow-auto">{output}</pre>}
+      <p className="text-[#475569] dark:text-[#cbd5e1]">This generator does not save generated passwords in browser storage. Clearing this display does not erase clipboard contents. Check your service’s requirements and use a password manager.</p>
+    </div>
+  );
+}
+
+const SECRET_ALPHABET_75 = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*()-_=+[]{}';
+
+function generatePinBatch(rng: Pick<Crypto, 'getRandomValues'>): string {
+  // 2^32 = 4294967296; floor(2^32 / 900000) = 4772 exact preimages per residue (100000..999999).
+  const RANGE = 900000;
+  const LIMIT = 4772 * RANGE; // 4294800000
+  const buf = new Uint32Array(16);
+  let idx = buf.length;
+  let fills = 0;
+  const rows: string[] = [];
+  try {
+    while (rows.length < 5) {
+      if (idx === buf.length) {
+        if (++fills > 32) throw new Error('Secure random generation could not finish.');
+        rng.getRandomValues(buf);
+        idx = 0;
+      }
+      const v = buf[idx++];
+      if (v < LIMIT) rows.push(String(100000 + (v % RANGE)));
+    }
+    return rows.join('\n');
+  } finally {
+    buf.fill(0);
+  }
+}
+
+function generatePassphraseBatch(rng: Pick<Crypto, 'getRandomValues'>, words: readonly string[]): string {
+  // BIP39_WORDS has 2048 distinct entries (2^11); Uint16Array gives exact 32 preimages per index.
+  if (words.length !== 2048) throw new Error('Wordlist integrity check failed.');
+  const buf = new Uint16Array(20);
+  try {
+    rng.getRandomValues(buf);
+    const rows: string[] = [];
+    for (let i = 0; i < 5; i++) {
+      const base = i * 4;
+      rows.push(`${words[buf[base] & 0x7ff]}-${words[buf[base + 1] & 0x7ff]}-${words[buf[base + 2] & 0x7ff]}-${words[buf[base + 3] & 0x7ff]}`);
+    }
+    return rows.join('\n');
+  } finally {
+    buf.fill(0);
+  }
+}
+
+function PinGeneratorTool() {
+  const [output, setOutput] = useState('');
+  const [error, setError] = useState('');
+  const [status, setStatus] = useState('');
+  const [copyBusy, setCopyBusy] = useState(false);
+  const current = useRef('');
+  const revision = useRef(0);
+  const mounted = useRef(true);
+  const copyLock = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; ++revision.current; current.current = ''; };
+  }, []);
+  const clear = () => { ++revision.current; current.current = ''; setOutput(''); setError(''); setStatus(''); };
+  const generate = () => {
+    if (!mounted.current) return;
+    clear();
+    const owner = revision.current;
+    try {
+      if (typeof globalThis.crypto?.getRandomValues !== 'function') throw new Error('Secure random generator unavailable.');
+      const next = generatePinBatch(globalThis.crypto);
+      if (!mounted.current || revision.current !== owner) return;
+      current.current = next;
+      setOutput(next);
+      setStatus('Five 6-digit PINs ready.');
+    } catch (e) {
+      if (mounted.current && revision.current === owner) setError(e instanceof Error ? e.message : 'Secure random generation failed. No PINs were kept.');
+    }
+  };
+  const copy = async () => {
+    if (!mounted.current || !current.current || copyLock.current) return;
+    const owner = revision.current;
+    const value = current.current;
+    copyLock.current = true; setCopyBusy(true); setError(''); setStatus('');
+    try {
+      if (typeof navigator.clipboard?.writeText !== 'function') throw new Error('Clipboard unavailable.');
+      await navigator.clipboard.writeText(value);
+      if (mounted.current && revision.current === owner) setStatus('Copied to the clipboard.');
+    } catch {
+      if (mounted.current && revision.current === owner) setError('Could not copy. Select the displayed text manually.');
+    } finally {
+      copyLock.current = false;
+      if (mounted.current) setCopyBusy(false);
+    }
+  };
+  return (
+    <div className="space-y-3 text-xs">
+      <p>Generate five unbiased six-digit numeric PINs (100000–999999) using Web Crypto rejection sampling. Nothing is saved to browser storage.</p>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" onClick={generate}>Generate PINs</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={clear}>Clear</button>
+        {output && <button type="button" className="btn-secondary min-h-[44px]" disabled={copyBusy} onClick={copy}>Copy</button>}
+      </div>
+      {error && <p role="alert" className="text-red-600">{error}</p>}
+      <p role="status">{status || 'Select Generate PINs to create values.'}</p>
+      {output && <pre className="rounded-xl border p-4 font-mono whitespace-pre-wrap break-all max-h-80 overflow-auto">{output}</pre>}
+    </div>
+  );
+}
+
+function PassphraseGeneratorTool() {
+  const [output, setOutput] = useState('');
+  const [error, setError] = useState('');
+  const [status, setStatus] = useState('');
+  const [copyBusy, setCopyBusy] = useState(false);
+  const current = useRef('');
+  const revision = useRef(0);
+  const mounted = useRef(true);
+  const copyLock = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; ++revision.current; current.current = ''; };
+  }, []);
+  const clear = () => { ++revision.current; current.current = ''; setOutput(''); setError(''); setStatus(''); };
+  const generate = () => {
+    if (!mounted.current) return;
+    clear();
+    const owner = revision.current;
+    try {
+      if (typeof globalThis.crypto?.getRandomValues !== 'function') throw new Error('Secure random generator unavailable.');
+      const next = generatePassphraseBatch(globalThis.crypto, BIP39_WORDS);
+      if (!mounted.current || revision.current !== owner) return;
+      current.current = next;
+      setOutput(next);
+      setStatus('Five 4-word passphrases ready.');
+    } catch (e) {
+      if (mounted.current && revision.current === owner) setError(e instanceof Error ? e.message : 'Secure random generation failed. No passphrases were kept.');
+    }
+  };
+  const copy = async () => {
+    if (!mounted.current || !current.current || copyLock.current) return;
+    const owner = revision.current;
+    const value = current.current;
+    copyLock.current = true; setCopyBusy(true); setError(''); setStatus('');
+    try {
+      if (typeof navigator.clipboard?.writeText !== 'function') throw new Error('Clipboard unavailable.');
+      await navigator.clipboard.writeText(value);
+      if (mounted.current && revision.current === owner) setStatus('Copied to the clipboard.');
+    } catch {
+      if (mounted.current && revision.current === owner) setError('Could not copy. Select the displayed text manually.');
+    } finally {
+      copyLock.current = false;
+      if (mounted.current) setCopyBusy(false);
+    }
+  };
+  return (
+    <div className="space-y-3 text-xs">
+      <p>Generate five four-word hyphenated passphrases chosen uniformly with Web Crypto from the 2,048-word BIP-39 wordlist (~44 bits per phrase). Nothing is saved to browser storage.</p>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" onClick={generate}>Generate passphrases</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={clear}>Clear</button>
+        {output && <button type="button" className="btn-secondary min-h-[44px]" disabled={copyBusy} onClick={copy}>Copy</button>}
+      </div>
+      {error && <p role="alert" className="text-red-600">{error}</p>}
+      <p role="status">{status || 'Select Generate passphrases to create values.'}</p>
+      {output && <pre className="rounded-xl border p-4 font-mono whitespace-pre-wrap break-all max-h-80 overflow-auto">{output}</pre>}
+    </div>
+  );
+}
+
+function SecretGeneratorTool() {
+  const [output, setOutput] = useState('');
+  const [error, setError] = useState('');
+  const [status, setStatus] = useState('');
+  const [copyBusy, setCopyBusy] = useState(false);
+  const current = useRef('');
+  const revision = useRef(0);
+  const mounted = useRef(true);
+  const copyLock = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; ++revision.current; current.current = ''; };
+  }, []);
+  const clear = () => { ++revision.current; current.current = ''; setOutput(''); setError(''); setStatus(''); };
+  const generate = () => {
+    if (!mounted.current) return;
+    clear();
+    const owner = revision.current;
+    try {
+      if (typeof globalThis.crypto?.getRandomValues !== 'function') throw new Error('Secure random generator unavailable.');
+      const next = generatePasswordBatch(globalThis.crypto, 24, SECRET_ALPHABET_75);
+      if (!mounted.current || revision.current !== owner) return;
+      current.current = next;
+      setOutput(next);
+      setStatus('Five 24-character secrets ready.');
+    } catch (e) {
+      if (mounted.current && revision.current === owner) setError(e instanceof Error ? e.message : 'Secure random generation failed. No secrets were kept.');
+    }
+  };
+  const copy = async () => {
+    if (!mounted.current || !current.current || copyLock.current) return;
+    const owner = revision.current;
+    const value = current.current;
+    copyLock.current = true; setCopyBusy(true); setError(''); setStatus('');
+    try {
+      if (typeof navigator.clipboard?.writeText !== 'function') throw new Error('Clipboard unavailable.');
+      await navigator.clipboard.writeText(value);
+      if (mounted.current && revision.current === owner) setStatus('Copied to the clipboard.');
+    } catch {
+      if (mounted.current && revision.current === owner) setError('Could not copy. Select the displayed text manually.');
+    } finally {
+      copyLock.current = false;
+      if (mounted.current) setCopyBusy(false);
+    }
+  };
+  return (
+    <div className="space-y-3 text-xs">
+      <p>Generate five unbiased 24-character secrets using Web Crypto rejection sampling over a 75-character alphabet. Nothing is saved to browser storage.</p>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" onClick={generate}>Generate secrets</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={clear}>Clear</button>
+        {output && <button type="button" className="btn-secondary min-h-[44px]" disabled={copyBusy} onClick={copy}>Copy</button>}
+      </div>
+      {error && <p role="alert" className="text-red-600">{error}</p>}
+      <p role="status">{status || 'Select Generate secrets to create values.'}</p>
+      {output && <pre className="rounded-xl border p-4 font-mono whitespace-pre-wrap break-all max-h-80 overflow-auto">{output}</pre>}
+    </div>
+  );
+}
+
+function TextCryptoTool({ initialMode }: { initialMode: 'encrypt' | 'decrypt' }) {
+  const [mode, setMode] = useState<'encrypt' | 'decrypt'>(initialMode);
+  const [passphrase, setPassphrase] = useState('');
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<{ revision: number; value: string } | null>(null);
+  const [error, setError] = useState('');
+  const [status, setStatus] = useState('');
+  const [copyBusy, setCopyBusy] = useState(false);
+  const draftRef = useRef({ mode: initialMode, passphrase: '', text: '' });
+  const revisionRef = useRef(0);
+  const mounted = useRef(true);
+  const copyLock = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; ++revisionRef.current; };
+  }, []);
+  const retire = () => {
+    ++revisionRef.current;
+    setResult(null);
+    setError('');
+    setStatus('');
+  };
+  const updateMode = (next: 'encrypt' | 'decrypt') => {
+    if (draftRef.current.mode === next) return;
+    retire();
+    draftRef.current.mode = next;
+    setMode(next);
+  };
+  const updatePassphrase = (next: string) => {
+    if (draftRef.current.passphrase === next) return;
+    retire();
+    draftRef.current.passphrase = next;
+    setPassphrase(next);
+  };
+  const updateText = (next: string) => {
+    if (draftRef.current.text === next) return;
+    retire();
+    draftRef.current.text = next;
+    setText(next);
+  };
+  const runCrypto = async () => {
+    if (!mounted.current) return;
+    retire();
+    const owner = revisionRef.current;
+    const draft = { ...draftRef.current };
+    if (draft.passphrase.length === 0) {
+      setError('Enter a passphrase to encrypt or decrypt.');
+      return;
+    }
+    if (draft.mode === 'decrypt' && !draft.text.trim()) {
+      setError('Paste ciphertext to decrypt.');
+      return;
+    }
+    setBusy(true);
+    try {
+      if (draft.mode === 'encrypt') {
+        const packed = await aesEncryptBytes(new TextEncoder().encode(draft.text), draft.passphrase);
+        const encoded = b64encode(packed);
+        if (mounted.current && revisionRef.current === owner) {
+          setResult({ revision: owner, value: encoded });
+          setStatus('Text encrypted locally with AES-256-GCM.');
+        }
+      } else {
+        const plain = await aesDecryptBytes(b64decode(draft.text), draft.passphrase);
+        const decoded = new TextDecoder().decode(plain);
+        if (mounted.current && revisionRef.current === owner) {
+          setResult({ revision: owner, value: decoded });
+          setStatus('Text decrypted locally.');
+        }
+      }
+    } catch {
+      if (mounted.current && revisionRef.current === owner) {
+        setError(draft.mode === 'decrypt'
+          ? 'Decryption failed. Check the passphrase and ciphertext.'
+          : 'Encryption failed. Check your input and browser Web Crypto support.');
+      }
+    } finally {
+      if (mounted.current && revisionRef.current === owner) setBusy(false);
+    }
+  };
+  const visible = result && result.revision === revisionRef.current ? result : null;
+  const copyResult = async () => {
+    if (!mounted.current || !visible || copyLock.current) return;
+    const owner = visible.revision;
+    const value = visible.value;
+    copyLock.current = true; setCopyBusy(true); setError(''); setStatus('');
+    try {
+      if (typeof navigator.clipboard?.writeText !== 'function') throw new Error('Clipboard unavailable.');
+      await navigator.clipboard.writeText(value);
+      if (mounted.current && revisionRef.current === owner) setStatus('Copied to the clipboard.');
+    } catch {
+      if (mounted.current && revisionRef.current === owner) setError('Could not copy. Select the displayed text manually.');
+    } finally {
+      copyLock.current = false;
+      if (mounted.current) setCopyBusy(false);
+    }
+  };
+  return (
+    <div className="space-y-3 text-xs">
+      <div className="flex gap-2">
+        <button type="button" onClick={() => updateMode('encrypt')} className={`min-h-[44px] rounded-lg border px-3 py-1.5 ${mode === 'encrypt' ? 'bg-indigo-600 text-white border-indigo-600' : ''}`}>Encrypt</button>
+        <button type="button" onClick={() => updateMode('decrypt')} className={`min-h-[44px] rounded-lg border px-3 py-1.5 ${mode === 'decrypt' ? 'bg-indigo-600 text-white border-indigo-600' : ''}`}>Decrypt</button>
+      </div>
+      <label className="block space-y-1">
+        <span className="font-medium">Passphrase</span>
+        <input type="password" value={passphrase} onInput={(e) => updatePassphrase(e.currentTarget.value)} autoComplete="off" placeholder="Enter passphrase (PBKDF2 100k + AES-256-GCM)" className="input-field max-w-md" />
+      </label>
+      <label className="block space-y-1">
+        <span className="font-medium">{mode === 'encrypt' ? 'Plain text' : 'Base64 ciphertext'}</span>
+        <textarea rows={6} value={text} onInput={(e) => updateText(e.currentTarget.value)} placeholder={mode === 'encrypt' ? 'Plain text to encrypt…' : 'Base64 ciphertext from this tool…'} className="input-field font-mono" />
+      </label>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" disabled={busy} className="btn-primary min-h-[44px]" onClick={runCrypto}>{busy ? 'Working…' : mode === 'encrypt' ? 'Encrypt text' : 'Decrypt text'}</button>
+        {visible && <button type="button" disabled={copyBusy} className="btn-secondary min-h-[44px]" onClick={copyResult}>Copy Result</button>}
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { retire(); draftRef.current.text = ''; setText(''); }}>Clear</button>
+      </div>
+      {error && <p role="alert" className="text-red-600">{error}</p>}
+      {status && <p role="status" className="text-emerald-600 dark:text-emerald-400">{status}</p>}
+      {visible && <textarea rows={6} readOnly value={visible.value} className="input-field font-mono bg-neutral-50 dark:bg-[#171717]" />}
+      <div className="text-neutral-500">Format: base64(salt 16B ‖ iv 12B ‖ ciphertext). Compatible with AES-256-GCM Vault. Nothing is saved to browser storage.</div>
+    </div>
+  );
+}
+
+function FileCryptoTool({ initialMode }: { initialMode: 'encrypt' | 'decrypt' }) {
+  const [mode, setMode] = useState<'encrypt' | 'decrypt'>(initialMode);
+  const [passphrase, setPassphrase] = useState('');
+  const [files, setFiles] = useState<File[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<{ revision: number; blob: Blob; filename: string; summary: string } | null>(null);
+  const [error, setError] = useState('');
+  const [status, setStatus] = useState('');
+  const draftRef = useRef<{ mode: 'encrypt' | 'decrypt'; passphrase: string; file: File | null }>({ mode: initialMode, passphrase: '', file: null });
+  const revisionRef = useRef(0);
+  const mounted = useRef(true);
+  const ownedUrl = useRef<string | null>(null);
+  const revokeOwned = () => {
+    const u = ownedUrl.current;
+    ownedUrl.current = null;
+    if (u) { try { URL.revokeObjectURL(u); } catch { /* ignore */ } }
+  };
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; ++revisionRef.current; revokeOwned(); };
+  }, []);
+  const retire = () => {
+    ++revisionRef.current;
+    revokeOwned();
+    setResult(null);
+    setError('');
+    setStatus('');
+  };
+  const updateMode = (next: 'encrypt' | 'decrypt') => {
+    if (draftRef.current.mode === next) return;
+    retire();
+    draftRef.current.mode = next;
+    setMode(next);
+  };
+  const updatePassphrase = (next: string) => {
+    if (draftRef.current.passphrase === next) return;
+    retire();
+    draftRef.current.passphrase = next;
+    setPassphrase(next);
+  };
+  const chooseFiles = (next: File[]) => {
+    retire();
+    const f = next[0] || null;
+    draftRef.current.file = f;
+    setFiles(f ? [f] : []);
+  };
+  const triggerPrivateDownload = (captured: { revision: number; blob: Blob; filename: string }) => {
+    if (!mounted.current || revisionRef.current !== captured.revision) return;
+    revokeOwned();
+    let url: string | null = null;
+    let a: HTMLAnchorElement | null = null;
+    try {
+      url = URL.createObjectURL(captured.blob);
+      ownedUrl.current = url;
+      a = document.createElement('a');
+      a.href = url;
+      a.download = captured.filename;
+      document.body.appendChild(a);
+      a.click();
+    } catch {
+      if (mounted.current && revisionRef.current === captured.revision) setError('Could not start local file download.');
+    } finally {
+      a?.remove();
+      if (url) {
+        const u = url;
+        window.setTimeout(() => { if (ownedUrl.current === u) ownedUrl.current = null; try { URL.revokeObjectURL(u); } catch { /* ignore */ } }, 1000);
+      }
+    }
+  };
+  const runCrypto = async () => {
+    if (!mounted.current) return;
+    retire();
+    const owner = revisionRef.current;
+    const draft = { ...draftRef.current };
+    if (!draft.file) { setError('Select a file first.'); return; }
+    if (draft.passphrase.length === 0) { setError('Enter a passphrase to encrypt or decrypt.'); return; }
+    setBusy(true);
+    try {
+      const bytes = new Uint8Array(await draft.file.arrayBuffer());
+      if (!mounted.current || revisionRef.current !== owner) return;
+      if (draft.mode === 'encrypt') {
+        const packed = await aesEncryptBytes(bytes, draft.passphrase);
+        if (!mounted.current || revisionRef.current !== owner) return;
+        const filename = `${draft.file.name}.enc`;
+        const blob = new Blob([packed.buffer as ArrayBuffer], { type: 'application/octet-stream' });
+        const summary = `Encrypted ${draft.file.name} (${formatBytes(bytes.byteLength)}) → ${filename} (${formatBytes(packed.length)}). AES-256-GCM, PBKDF2 100k.`;
+        const next = { revision: owner, blob, filename, summary };
+        setResult(next);
+        setStatus(summary);
+      } else {
+        const plain = await aesDecryptBytes(bytes, draft.passphrase);
+        if (!mounted.current || revisionRef.current !== owner) return;
+        const filename = draft.file.name.replace(/\.enc$/i, '') || 'decrypted.bin';
+        const blob = new Blob([plain.buffer as ArrayBuffer], { type: 'application/octet-stream' });
+        const summary = `Decrypted ${draft.file.name} (${formatBytes(bytes.byteLength)}) → ${filename} (${formatBytes(plain.length)}).`;
+        const next = { revision: owner, blob, filename, summary };
+        setResult(next);
+        setStatus(summary);
+      }
+    } catch {
+      if (mounted.current && revisionRef.current === owner) {
+        setError(draft.mode === 'decrypt'
+          ? 'Decryption failed. Check the passphrase and encrypted file.'
+          : 'Encryption failed. Check your file and browser Web Crypto support.');
+      }
+    } finally {
+      if (mounted.current && revisionRef.current === owner) setBusy(false);
+    }
+  };
+  const visible = result && result.revision === revisionRef.current ? result : null;
+  return (
+    <div className="space-y-4 text-xs">
+      <div className="flex gap-2">
+        <button type="button" onClick={() => updateMode('encrypt')} className={`min-h-[44px] rounded-lg border px-3 py-1.5 ${mode === 'encrypt' ? 'bg-indigo-600 text-white border-indigo-600' : ''}`}>Encrypt</button>
+        <button type="button" onClick={() => updateMode('decrypt')} className={`min-h-[44px] rounded-lg border px-3 py-1.5 ${mode === 'decrypt' ? 'bg-indigo-600 text-white border-indigo-600' : ''}`}>Decrypt</button>
+      </div>
+      <label className="block space-y-1">
+        <span className="font-medium">AES-256 Passphrase</span>
+        <input type="password" value={passphrase} onInput={(e) => updatePassphrase(e.currentTarget.value)} autoComplete="off" placeholder="Enter passphrase" className="input-field max-w-md" />
+      </label>
+      <DropZone multiple={false} accept="*/*" files={files} onFiles={chooseFiles} />
+      {files[0] && <p className="text-neutral-500">Selected: {files[0].name} ({formatBytes(files[0].size)})</p>}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" disabled={busy || !files[0]} className="btn-primary min-h-[44px]" onClick={runCrypto}>{busy ? 'Working…' : mode === 'encrypt' ? 'Encrypt file' : 'Decrypt file'}</button>
+        {visible && <button type="button" className="btn-secondary min-h-[44px]" onClick={() => triggerPrivateDownload(visible)}>Download {visible.filename}</button>}
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => chooseFiles([])}>Clear</button>
+      </div>
+      {error && <p role="alert" className="text-red-600">{error}</p>}
+      {status && <p role="status" className="text-emerald-600 dark:text-emerald-400">{status}</p>}
+      <div className="text-neutral-500">Format: salt 16B ‖ iv 12B ‖ AES-256-GCM ciphertext (PBKDF2 100k SHA-256). Private local download only; nothing is broadcast to the shared download bar or saved to browser storage.</div>
+    </div>
+  );
+}
+
 export default function ZeroDevDataTools({ tool }: { tool: ToolDef }) {
   const s = tool.slug;
   const [input, setInput] = useState(
@@ -407,43 +1020,14 @@ Online: ${navigator.onLine}`}
     );
   }
 
-  // AES-256-GCM text encrypt / decrypt (real crypto, round-trip).
-  if (s === 'encrypt-text' || s === 'decrypt-text') {
-    const [mode, setMode] = useState<'encrypt' | 'decrypt'>(s === 'encrypt-text' ? 'encrypt' : 'decrypt');
-    const [busy, setBusy] = useState(false);
-    const runCrypto = async () => {
-      setError('');
-      if (!secret) { setError('Enter a passphrase first.'); return; }
-      setBusy(true);
-      try {
-        if (mode === 'encrypt') {
-          const packed = await aesEncryptBytes(new TextEncoder().encode(input), secret);
-          setOutput(b64encode(packed));
-        } else {
-          const plain = await aesDecryptBytes(b64decode(input), secret);
-          setOutput(new TextDecoder().decode(plain));
-        }
-      } catch (e) { setError(`Decryption failed: ${(e as Error).message} — wrong passphrase or not an AES-256-GCM ciphertext from this tool.`); }
-      setBusy(false);
-    };
-    return (
-      <div className="space-y-3 text-xs">
-        <div className="flex gap-2">
-          <button type="button" onClick={() => setMode('encrypt')} className={`rounded-lg border px-3 py-1.5 ${mode === 'encrypt' ? 'bg-indigo-600 text-white border-indigo-600' : ''}`}>Encrypt</button>
-          <button type="button" onClick={() => setMode('decrypt')} className={`rounded-lg border px-3 py-1.5 ${mode === 'decrypt' ? 'bg-indigo-600 text-white border-indigo-600' : ''}`}>Decrypt</button>
-        </div>
-        <input type="password" value={secret} onChange={(e) => setSecret(e.target.value)} placeholder="Passphrase (PBKDF2 100k + AES-256-GCM)" className="input-field max-w-md" />
-        <textarea rows={6} value={input} onChange={(e) => setInput(e.target.value)} placeholder={mode === 'encrypt' ? 'Plain text to encrypt…' : 'Base64 ciphertext from this tool…'} className="input-field font-mono" />
-        <div className="flex gap-2">
-          <button type="button" disabled={busy} className="btn-primary" onClick={runCrypto}>{busy ? 'Working…' : mode === 'encrypt' ? 'Encrypt text' : 'Decrypt text'}</button>
-          {output && <button type="button" className="btn-secondary" onClick={() => navigator.clipboard.writeText(output)}>Copy Result</button>}
-        </div>
-        {error && <div className="text-red-600">{error}</div>}
-        {output && <textarea rows={6} readOnly value={output} className="input-field font-mono bg-neutral-50 dark:bg-[#171717]" />}
-        <div className="text-neutral-500">Format: base64(salt 16B ‖ iv 12B ‖ ciphertext). Same format as the AES-256-GCM Vault tool — either tool decrypts the other's output.</div>
-      </div>
-    );
-  }
+  // AES-256-GCM text & file encrypt / decrypt (dedicated revision-owned P0 components).
+  if (s === 'encrypt-text' || s === 'decrypt-text') return <TextCryptoTool initialMode={s === 'encrypt-text' ? 'encrypt' : 'decrypt'} />;
+  if (s === 'encrypt-file' || s === 'decrypt-file') return <FileCryptoTool initialMode={s === 'decrypt-file' ? 'decrypt' : 'encrypt'} />;
+
+  if (s === 'password-generator') return <PasswordGeneratorTool />;
+  if (s === 'pin-generator') return <PinGeneratorTool />;
+  if (s === 'passphrase-generator') return <PassphraseGeneratorTool />;
+  if (s === 'secret-generator') return <SecretGeneratorTool />;
 
   // Crypto / Password / UUID / Keys / Random / Dice
   if (s.includes('password') || s.includes('passphrase') || s.includes('pin-generator') || s.includes('secret-') || s.includes('uuid') || s.includes('nanoid') || s.startsWith('random-') || s === 'dice-roller' || s.includes('key-generator') || s === 'key-pair-generator' || s === 'totp-generator' || s === 'hash-generator') {
