@@ -1,0 +1,970 @@
+{
+  "baseline": "58c0160dad78e3def3e33c333a7c3639fa776639",
+  "recipes": [
+    {
+      "id": "C-18",
+      "scope": "Tiles positive dimension estimate refusal",
+      "identity": {
+        "pre": "196336085687e8cd44b26ffc749c323b3421e2c5"
+      },
+      "operations": [
+        {
+          "context": ".independent.3",
+          "path": null,
+          "before": "Area: 0 sq.ft → 1×1 ft tiles: 0 tiles (includes 10% wastage/cutting). Tile boxes (10 per box): 0.",
+          "after": ""
+        },
+        {
+          "context": ".independent.4",
+          "path": null,
+          "before": "Area: 1 sq.ft → 1×1 ft tiles: 2 tiles (includes 10% wastage/cutting). Tile boxes (10 per box): 1.",
+          "after": ""
+        },
+        {
+          "context": ".independent.5",
+          "path": null,
+          "before": "Area: 1 sq.ft → -1×-1 ft tiles: 2 tiles (includes 10% wastage/cutting). Tile boxes (10 per box): 1.",
+          "after": ""
+        },
+        {
+          "context": ".independent.6",
+          "path": null,
+          "before": "Area: NaN sq.ft → 1×1 ft tiles: NaN tiles (includes 10% wastage/cutting). Tile boxes (10 per box): NaN.",
+          "after": ""
+        },
+        {
+          "context": ".independent.7",
+          "path": null,
+          "before": "Area: Infinity sq.ft → 1×1 ft tiles: Infinity tiles (includes 10% wastage/cutting). Tile boxes (10 per box): Infinity.",
+          "after": ""
+        },
+        {
+          "context": ".independent.8",
+          "path": null,
+          "before": "Area: 0 sq.ft → 1×1 ft tiles: 0 tiles (includes 10% wastage/cutting). Tile boxes (10 per box): 0.",
+          "after": ""
+        },
+        {
+          "context": ".independent.9",
+          "path": null,
+          "before": "Area: 1e-300 sq.ft → 1e+150×1e+150 ft tiles: 0 tiles (includes 10% wastage/cutting). Tile boxes (10 per box): 0.",
+          "after": ""
+        },
+        {
+          "context": ".independent.10",
+          "path": null,
+          "before": "Area: 1 sq.ft → 1e-200×1e-200 ft tiles: Infinity tiles (includes 10% wastage/cutting). Tile boxes (10 per box): Infinity.",
+          "after": ""
+        },
+        {
+          "context": ".independent.11",
+          "path": null,
+          "before": "Area: 10000000000000000 sq.ft → 1×1 ft tiles: 11000000000000000 tiles (includes 10% wastage/cutting). Tile boxes (10 per box): 1100000000000000.",
+          "after": ""
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "C-21",
+      "scope": "Percentage comparison denominator/nonfinite result",
+      "identity": {
+        "pre": "5da927122bf01de1ad6a7b113e0cf43f6bbc19b1"
+      },
+      "operations": [
+        {
+          "context": ".independent.0",
+          "path": null,
+          "before": "20% of 100 = 20.0000 • 20 is 0% of 0",
+          "after": "20% of 100 = 20.0000 • Percentage comparison is undefined: the comparison value cannot be zero."
+        },
+        {
+          "context": ".independent.1",
+          "path": null,
+          "before": "20% of NaN = NaN • 20 is 400.00% of 5",
+          "after": "Percentage of base value is outside the supported number range. • 20 is 400.00% of 5"
+        },
+        {
+          "context": ".independent.2",
+          "path": null,
+          "before": "20% of 100 = 20.0000 • 20 is 0% of NaN",
+          "after": "20% of 100 = 20.0000 • Percentage comparison is outside the supported number range."
+        },
+        {
+          "context": ".independent.3",
+          "path": null,
+          "before": "Infinity% of 100 = Infinity • Infinity is Infinity% of 5",
+          "after": "Percentage of base value is outside the supported number range. • Percentage comparison is outside the supported number range."
+        },
+        {
+          "context": ".independent.6",
+          "path": null,
+          "before": "20% of 100 = 20.0000 • 20 is Infinity% of 5e-324",
+          "after": "20% of 100 = 20.0000 • Percentage comparison is outside the supported number range."
+        },
+        {
+          "context": ".independent.7",
+          "path": null,
+          "before": "2% of 1.7976931348623157e+308 = Infinity • 2 is 100.00% of 2",
+          "after": "Percentage of base value is outside the supported number range. • 2 is 100.00% of 2"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "C-22",
+      "scope": "Temperature Celsius absolute-zero/finite guard",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "path": "src/tools/ZeroCalcTimeTools.tsx",
+        "pre": {
+          "bytes": 73220,
+          "sha256": "38dde07fa850289fc3eb6c819c2f4731bafb0a41f87f5d6353654ebdcae86dc8",
+          "gitblob": "5da927122bf01de1ad6a7b113e0cf43f6bbc19b1"
+        },
+        "post": {
+          "bytes": 73613,
+          "sha256": "1e31c35aaf89d2228de8143c9d07e37d7b0ef36ccb514f30bc344dc83910fcd7",
+          "gitblob": "51085cbd250509f51ca38d432aff18b4fbc76070"
+        }
+      },
+      "operations": [
+        {
+          "context": ".cases.6",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "-273.150001°C = -459.67°F = -0.00K",
+          "after": "Enter a temperature of −273.15°C (absolute zero) or above."
+        },
+        {
+          "context": ".cases.7",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "-300°C = -508.00°F = -26.85K",
+          "after": "Enter a temperature of −273.15°C (absolute zero) or above."
+        },
+        {
+          "context": ".cases.8",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "1e+308°C = Infinity°F = 1e+308K",
+          "after": "This temperature is outside the supported number range."
+        },
+        {
+          "context": ".cases.9",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "Infinity°C = Infinity°F = InfinityK",
+          "after": "Enter a finite temperature in degrees Celsius."
+        },
+        {
+          "context": ".cases.10",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "-Infinity°C = -Infinity°F = -InfinityK",
+          "after": "Enter a finite temperature in degrees Celsius."
+        },
+        {
+          "context": ".cases.11",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "NaN°C = NaN°F = NaNK",
+          "after": "Enter a finite temperature in degrees Celsius."
+        },
+        {
+          "context": ".extra.4",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "2.0174111846788212e+307°C = Infinity°F = 2.0174111846788212e+307K",
+          "after": "This temperature is outside the supported number range."
+        },
+        {
+          "context": ".extra.5",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "3e+307°C = Infinity°F = 3e+307K",
+          "after": "This temperature is outside the supported number range."
+        },
+        {
+          "context": ".extra.6",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "-273.15000000000003°C = -459.67°F = -0.00K",
+          "after": "Enter a temperature of −273.15°C (absolute zero) or above."
+        },
+        {
+          "context": ".extra.7",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "1.7976931348623157e+308°C = Infinity°F = 1.7976931348623157e+308K",
+          "after": "This temperature is outside the supported number range."
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "C-26",
+      "scope": "Five marketing metric zero denominator/finite guard",
+      "identity": {
+        "pre": "5da927122bf01de1ad6a7b113e0cf43f6bbc19b1"
+      },
+      "operations": [
+        {
+          "context": ".independent.3",
+          "path": null,
+          "before": "ROAS: 0x (0%)",
+          "after": "ROAS is undefined when ad spend is zero."
+        },
+        {
+          "context": ".independent.4",
+          "path": null,
+          "before": "ROAS: NaNx (NaN%)",
+          "after": "ROAS is outside the supported number range."
+        },
+        {
+          "context": ".independent.5",
+          "path": null,
+          "before": "ROAS: 0x (0%)",
+          "after": "ROAS is outside the supported number range."
+        },
+        {
+          "context": ".independent.6",
+          "path": null,
+          "before": "ROAS: Infinityx (Infinity%)",
+          "after": "ROAS is outside the supported number range."
+        },
+        {
+          "context": ".independent.7",
+          "path": null,
+          "before": "ROAS: 1e+308x (Infinity%)",
+          "after": "ROAS is outside the supported number range."
+        },
+        {
+          "context": ".independent.12",
+          "path": null,
+          "before": "Conversion Rate: 0%",
+          "after": "Conversion rate is undefined when total visitors is zero."
+        },
+        {
+          "context": ".independent.13",
+          "path": null,
+          "before": "Conversion Rate: NaN%",
+          "after": "Conversion rate is outside the supported number range."
+        },
+        {
+          "context": ".independent.14",
+          "path": null,
+          "before": "Conversion Rate: 0%",
+          "after": "Conversion rate is outside the supported number range."
+        },
+        {
+          "context": ".independent.15",
+          "path": null,
+          "before": "Conversion Rate: Infinity%",
+          "after": "Conversion rate is outside the supported number range."
+        },
+        {
+          "context": ".independent.16",
+          "path": null,
+          "before": "Conversion Rate: Infinity%",
+          "after": "Conversion rate is outside the supported number range."
+        },
+        {
+          "context": ".independent.21",
+          "path": null,
+          "before": "CPC: 0 per click",
+          "after": "Cost per click is undefined when clicks are zero."
+        },
+        {
+          "context": ".independent.22",
+          "path": null,
+          "before": "CPC: NaN per click",
+          "after": "Cost per click is outside the supported number range."
+        },
+        {
+          "context": ".independent.23",
+          "path": null,
+          "before": "CPC: 0 per click",
+          "after": "Cost per click is outside the supported number range."
+        },
+        {
+          "context": ".independent.24",
+          "path": null,
+          "before": "CPC: Infinity per click",
+          "after": "Cost per click is outside the supported number range."
+        },
+        {
+          "context": ".independent.30",
+          "path": null,
+          "before": "CPM: 0 per 1,000 impressions",
+          "after": "Cost per thousand impressions is undefined when impressions are zero."
+        },
+        {
+          "context": ".independent.31",
+          "path": null,
+          "before": "CPM: NaN per 1,000 impressions",
+          "after": "Cost per thousand impressions is outside the supported number range."
+        },
+        {
+          "context": ".independent.32",
+          "path": null,
+          "before": "CPM: 0 per 1,000 impressions",
+          "after": "Cost per thousand impressions is outside the supported number range."
+        },
+        {
+          "context": ".independent.33",
+          "path": null,
+          "before": "CPM: Infinity per 1,000 impressions",
+          "after": "Cost per thousand impressions is outside the supported number range."
+        },
+        {
+          "context": ".independent.34",
+          "path": null,
+          "before": "CPM: Infinity per 1,000 impressions",
+          "after": "Cost per thousand impressions is outside the supported number range."
+        },
+        {
+          "context": ".independent.39",
+          "path": null,
+          "before": "CTR: 0%",
+          "after": "Click-through rate is undefined when impressions are zero."
+        },
+        {
+          "context": ".independent.40",
+          "path": null,
+          "before": "CTR: NaN%",
+          "after": "Click-through rate is outside the supported number range."
+        },
+        {
+          "context": ".independent.41",
+          "path": null,
+          "before": "CTR: 0%",
+          "after": "Click-through rate is outside the supported number range."
+        },
+        {
+          "context": ".independent.42",
+          "path": null,
+          "before": "CTR: Infinity%",
+          "after": "Click-through rate is outside the supported number range."
+        },
+        {
+          "context": ".independent.43",
+          "path": null,
+          "before": "CTR: Infinity%",
+          "after": "Click-through rate is outside the supported number range."
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "C-27",
+      "scope": "Rule of72 positive finite rate heuristic",
+      "identity": {
+        "pre": "5da927122bf01de1ad6a7b113e0cf43f6bbc19b1"
+      },
+      "operations": [
+        {
+          "context": ".independent.0",
+          "path": null,
+          "before": "Doubling time at 0% = 7200.00 years",
+          "after": "No positive-rate doubling estimate: enter a growth rate greater than zero."
+        },
+        {
+          "context": ".independent.1",
+          "path": null,
+          "before": "Doubling time at -5e-324% = 7200.00 years",
+          "after": "No positive-rate doubling estimate: enter a growth rate greater than zero."
+        },
+        {
+          "context": ".independent.2",
+          "path": null,
+          "before": "Doubling time at NaN% = NaN years",
+          "after": "Enter a finite positive growth rate."
+        },
+        {
+          "context": ".independent.3",
+          "path": null,
+          "before": "Doubling time at Infinity% = 0.00 years",
+          "after": "Enter a finite positive growth rate."
+        },
+        {
+          "context": ".independent.6",
+          "path": null,
+          "before": "Doubling time at 0.009% = 7200.00 years",
+          "after": "Doubling time at 0.009% = 8000.00 years"
+        },
+        {
+          "context": ".independent.7",
+          "path": null,
+          "before": "Doubling time at 0.0001% = 7200.00 years",
+          "after": "Doubling time at 0.0001% = 720000.00 years"
+        },
+        {
+          "context": ".independent.8",
+          "path": null,
+          "before": "Doubling time at 5e-324% = 7200.00 years",
+          "after": "This growth rate is outside the supported number range."
+        },
+        {
+          "context": ".independent.9",
+          "path": null,
+          "before": "Doubling time at 1e-300% = 7200.00 years",
+          "after": "Doubling time at 1e-300% = 7.2e+301 years"
+        },
+        {
+          "context": ".independent.11",
+          "path": null,
+          "before": "Doubling time at 14401% = 0.00 years",
+          "after": "Doubling time at 14401% = 5.000e-3 years"
+        },
+        {
+          "context": ".independent.12",
+          "path": null,
+          "before": "Doubling time at 1.7976931348623157e+308% = 0.00 years",
+          "after": "Doubling time at 1.7976931348623157e+308% = 4.005e-307 years"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "C-29",
+      "scope": "VAT inverse zero/Unit Price denominator finite guard",
+      "identity": {
+        "pre": "5da927122bf01de1ad6a7b113e0cf43f6bbc19b1"
+      },
+      "operations": [
+        {
+          "context": ".independent.0",
+          "path": null,
+          "before": "Price per unit: 0",
+          "after": "Price per unit is undefined when the quantity is zero."
+        },
+        {
+          "context": ".independent.3",
+          "path": null,
+          "before": "Price per unit: Infinity",
+          "after": "Price per unit is outside the supported number range."
+        },
+        {
+          "context": ".independent.4",
+          "path": null,
+          "before": "Price per unit: 0",
+          "after": "Price per unit is outside the supported number range."
+        },
+        {
+          "context": ".independent.5",
+          "path": null,
+          "before": "Price per unit: NaN",
+          "after": "Price per unit is outside the supported number range."
+        },
+        {
+          "context": ".independent.6",
+          "path": null,
+          "before": "VAT (-100%): -100.00 • Gross (Incl. VAT): 0.00 • If 100 is Gross → Net: Infinity",
+          "after": "VAT (-100%): -100.00 • Gross (Incl. VAT): 0.00 • Net from gross is undefined at a −100% rate."
+        },
+        {
+          "context": ".independent.7",
+          "path": null,
+          "before": "VAT (-100%): 100.00 • Gross (Incl. VAT): 0.00 • If -100 is Gross → Net: -Infinity",
+          "after": "VAT (-100%): 100.00 • Gross (Incl. VAT): 0.00 • Net from gross is undefined at a −100% rate."
+        },
+        {
+          "context": ".independent.8",
+          "path": null,
+          "before": "VAT (-99%): -Infinity • Gross (Incl. VAT): -Infinity • If 1.7976931348623157e+308 is Gross → Net: Infinity",
+          "after": "VAT is outside the supported number range. • Gross amount is outside the supported number range. • Net amount is outside the supported number range."
+        },
+        {
+          "context": ".independent.10",
+          "path": null,
+          "before": "VAT (100%): Infinity • Gross (Incl. VAT): Infinity • If 1e+308 is Gross → Net: 5e+307",
+          "after": "VAT is outside the supported number range. • Gross amount is outside the supported number range. • If 1e+308 is Gross → Net: 5e+307"
+        },
+        {
+          "context": ".independent.11",
+          "path": null,
+          "before": "VAT (-100%): 0.00 • Gross (Incl. VAT): 0.00 • If 0 is Gross → Net: NaN",
+          "after": "VAT (-100%): 0.00 • Gross (Incl. VAT): 0.00 • Net from gross is undefined at a −100% rate."
+        },
+        {
+          "context": ".independent.12",
+          "path": null,
+          "before": "VAT (2%): NaN • Gross (Incl. VAT): NaN • If NaN is Gross → Net: NaN",
+          "after": "Enter finite values for the VAT calculation."
+        },
+        {
+          "context": ".independent.13",
+          "path": null,
+          "before": "VAT (Infinity%): Infinity • Gross (Incl. VAT): Infinity • If 2 is Gross → Net: 0.00",
+          "after": "Enter finite values for the VAT calculation."
+        },
+        {
+          "context": ".independent.15",
+          "path": null,
+          "before": "VAT (0.5%): 8.988465674311578e+305 • Gross (Incl. VAT): Infinity • If 1.7976931348623157e+308 is Gross → Net: 1.7887493879227024e+308",
+          "after": "VAT (0.5%): 8.988465674311578e+305 • Gross amount is outside the supported number range. • If 1.7976931348623157e+308 is Gross → Net: 1.7887493879227024e+308"
+        },
+        {
+          "context": ".independent.16",
+          "path": null,
+          "before": "VAT (-99.99%): -9.999e+305 • Gross (Incl. VAT): 1.0000000000002007e+302 • If 1e+306 is Gross → Net: Infinity",
+          "after": "VAT (-99.99%): -9.999e+305 • Gross (Incl. VAT): 1.0000000000002007e+302 • Net amount is outside the supported number range."
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "C-30",
+      "scope": "Ratio/Proportion zero-base/undefined guard",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "path": "src/tools/ZeroCalcTimeTools.tsx",
+        "pre": {
+          "bytes": 73220,
+          "sha256": "38dde07fa850289fc3eb6c819c2f4731bafb0a41f87f5d6353654ebdcae86dc8",
+          "gitblob": "5da927122bf01de1ad6a7b113e0cf43f6bbc19b1"
+        },
+        "post": {
+          "bytes": 73975,
+          "sha256": "c7555f7833dfbb18144075128838c33aa7724d92bf649a2340ee2747564cf1f8",
+          "gitblob": "caae3c2a58bd3853eb98d17c66025aaa16416094"
+        }
+      },
+      "operations": [
+        {
+          "context": ".cases.7",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "Simplified Ratio: 0:1 • If first = 6, second = 0",
+          "after": "Simplified Ratio: 0:1 • Scaled result: undefined when the first ratio term is zero."
+        },
+        {
+          "context": ".cases.8",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "Simplified Ratio: 0:0 • If first = 3, second = 0",
+          "after": "Simplified Ratio: undefined when both rounded terms are zero. • Scaled result: undefined when the first ratio term is zero."
+        },
+        {
+          "context": ".cases.9",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "Simplified Ratio: 0:0 • If first = 1, second = 2.000",
+          "after": "Simplified Ratio: undefined when both rounded terms are zero. • If first = 1, second = 2.000"
+        },
+        {
+          "context": ".cases.10",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "Simplified Ratio: 0:0 • If first = 1, second = 2.000",
+          "after": "Simplified Ratio: undefined when both rounded terms are zero. • If first = 1, second = 2.000"
+        },
+        {
+          "context": ".cases.11",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "Simplified Ratio: 0:0 • If first = 2, second = 0",
+          "after": "Simplified Ratio: undefined when both rounded terms are zero. • Scaled result: undefined when the first ratio term is zero."
+        },
+        {
+          "context": ".cases.12",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "Simplified Ratio: 1:2 • If first = Infinity, second = Infinity",
+          "after": "Simplified Ratio: 1:2 • Scaled result: unavailable — enter finite values."
+        },
+        {
+          "context": ".cases.13",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "Simplified Ratio: 1:2 • If first = NaN, second = NaN",
+          "after": "Simplified Ratio: 1:2 • Scaled result: unavailable — enter finite values."
+        },
+        {
+          "context": ".cases.14",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "Simplified Ratio: Infinity:1 • If first = 3, second = 0.000",
+          "after": "Simplified Ratio: unavailable — enter finite ratio terms. • Scaled result: unavailable — enter finite values."
+        },
+        {
+          "context": ".cases.15",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "Simplified Ratio: NaN:1 • If first = 3, second = 0",
+          "after": "Simplified Ratio: unavailable — enter finite ratio terms. • Scaled result: unavailable — enter finite values."
+        },
+        {
+          "context": ".cases.16",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "Simplified Ratio: 1:-Infinity • If first = 3, second = -Infinity",
+          "after": "Simplified Ratio: unavailable — enter finite ratio terms. • Scaled result: unavailable — enter finite values."
+        },
+        {
+          "context": ".cases.17",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "Simplified Ratio: 1:1e+308 • If first = 2, second = Infinity",
+          "after": "Simplified Ratio: 1:1e+308 • Scaled result: outside the supported number range."
+        },
+        {
+          "context": ".cases.18",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "Simplified Ratio: 1:1 • If first = 2, second = Infinity",
+          "after": "Simplified Ratio: 1:1 • Scaled result: outside the supported number range."
+        },
+        {
+          "context": ".cases.27",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "Simplified Ratio: 0:1 • If first = 6, second = 0",
+          "after": "Simplified Ratio: 0:1 • Scaled result: undefined when the first ratio term is zero."
+        },
+        {
+          "context": ".cases.28",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "Simplified Ratio: 0:0 • If first = 3, second = 0",
+          "after": "Simplified Ratio: undefined when both rounded terms are zero. • Scaled result: undefined when the first ratio term is zero."
+        },
+        {
+          "context": ".cases.29",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "Simplified Ratio: 0:0 • If first = 1, second = 2.000",
+          "after": "Simplified Ratio: undefined when both rounded terms are zero. • If first = 1, second = 2.000"
+        },
+        {
+          "context": ".cases.30",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "Simplified Ratio: 0:0 • If first = 1, second = 2.000",
+          "after": "Simplified Ratio: undefined when both rounded terms are zero. • If first = 1, second = 2.000"
+        },
+        {
+          "context": ".cases.31",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "Simplified Ratio: 0:0 • If first = 2, second = 0",
+          "after": "Simplified Ratio: undefined when both rounded terms are zero. • Scaled result: undefined when the first ratio term is zero."
+        },
+        {
+          "context": ".cases.32",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "Simplified Ratio: 1:2 • If first = Infinity, second = Infinity",
+          "after": "Simplified Ratio: 1:2 • Scaled result: unavailable — enter finite values."
+        },
+        {
+          "context": ".cases.33",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "Simplified Ratio: 1:2 • If first = NaN, second = NaN",
+          "after": "Simplified Ratio: 1:2 • Scaled result: unavailable — enter finite values."
+        },
+        {
+          "context": ".cases.34",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "Simplified Ratio: Infinity:1 • If first = 3, second = 0.000",
+          "after": "Simplified Ratio: unavailable — enter finite ratio terms. • Scaled result: unavailable — enter finite values."
+        },
+        {
+          "context": ".cases.35",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "Simplified Ratio: NaN:1 • If first = 3, second = 0",
+          "after": "Simplified Ratio: unavailable — enter finite ratio terms. • Scaled result: unavailable — enter finite values."
+        },
+        {
+          "context": ".cases.36",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "Simplified Ratio: 1:-Infinity • If first = 3, second = -Infinity",
+          "after": "Simplified Ratio: unavailable — enter finite ratio terms. • Scaled result: unavailable — enter finite values."
+        },
+        {
+          "context": ".cases.37",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "Simplified Ratio: 1:1e+308 • If first = 2, second = Infinity",
+          "after": "Simplified Ratio: 1:1e+308 • Scaled result: outside the supported number range."
+        },
+        {
+          "context": ".cases.38",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "Simplified Ratio: 1:1 • If first = 2, second = Infinity",
+          "after": "Simplified Ratio: 1:1 • Scaled result: outside the supported number range."
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "S-06",
+      "scope": "BMI prospective raw/math aligned dedicated guide",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639"
+      },
+      "operations": [
+        {
+          "context": ".files.0.hunks.0",
+          "path": "src/data/tools.ts",
+          "before": "    \"desc\": \"Calculate a weight-and-height BMI value and broad adult screening category for people aged 20 or older.\",",
+          "after": "    \"desc\": \"Calculate adult BMI from positive decimal weight and height, with broad screening categories for people aged 20 or older.\","
+        },
+        {
+          "context": ".files.1.hunks.0",
+          "path": "src/lib/toolSeoContent.ts",
+          "before": "    description: 'Calculate BMI from weight in kilograms and height in centimetres, with broad adult screening categories and current input limitations.',",
+          "after": "    description: 'Calculate adult BMI from positive decimal weight and height, with broad screening categories and explicit input and arithmetic limits.',"
+        },
+        {
+          "context": ".files.1.hunks.1",
+          "path": "src/lib/toolSeoContent.ts",
+          "before": "    specs: { engine: 'Browser calculation', input: 'Weight (kg) and height (cm)', offline: 'Page resources may require a connection' },",
+          "after": "    specs: { engine: 'Browser calculation', input: 'Positive finite decimal weight (kg) and height (cm)', offline: 'Page resources may require a connection' },"
+        },
+        {
+          "context": ".files.1.hunks.2",
+          "path": "src/lib/toolSeoContent.ts",
+          "before": "      'Ordinary finite BMI results formatted to two decimal places',",
+          "after": "      'Ordinary BMI display uses two decimals, with extra digits when rounding would obscure a threshold or tiny positive result',"
+        },
+        {
+          "context": ".files.1.hunks.3",
+          "path": "src/lib/toolSeoContent.ts",
+          "before": "          'Enter the weight in kilograms and height in centimetres. These two values drive the computation; an age field, if present, does not affect the output. The result uses metric units, and this interface has no separate Copy or export action.',",
+          "after": "          'Enter weight in kilograms and height in centimetres as positive plain decimal numbers, such as 70 or 175.5. Use a dot for decimals and do not enter signs, exponents or grouping separators. Edge spaces are ignored. These two current values drive the result; this interface has no age field, separate Copy or export action.',"
+        },
+        {
+          "context": ".files.1.hunks.4",
+          "path": "src/lib/toolSeoContent.ts",
+          "before": "          'For ordinary positive inputs, BMI is weight divided by the square of height in metres. Ordinary finite results are formatted to two decimal places; the category is selected using the calculated value before display rounding.',",
+          "after": "          'BMI is weight divided by the square of height in metres. The category uses the calculated value before display rounding. Ordinary results use two decimal places, but more digits or scientific notation are shown when rounding would display zero or cross a category threshold.',"
+        },
+        {
+          "context": ".files.1.hunks.5",
+          "path": "src/lib/toolSeoContent.ts",
+          "before": "          'The current interface displays Underweight for BMI below 18.5, Normal for 18.5 to less than 25, Overweight for 25 to less than 30, and Obese for 30 or above. These broad thresholds correspond to the CDC adult screening ranges; the wording in this interface differs and it does not show obesity subclasses.',",
+          "after": "          'The interface displays Underweight for BMI below 18.5, Healthy weight for 18.5 to less than 25, Overweight for 25 to less than 30, and Obesity for 30 or above. These are broad CDC adult screening ranges; this calculator does not show obesity subclasses.',"
+        },
+        {
+          "context": ".files.1.hunks.6",
+          "path": "src/lib/toolSeoContent.ts",
+          "before": "        h2: 'Current input limitations',",
+          "after": "        h2: 'Input validation and limitations',"
+        },
+        {
+          "context": ".files.1.hunks.7",
+          "path": "src/lib/toolSeoContent.ts",
+          "before": "          'The calculation currently substitutes a height of 50 cm whenever the entered height is less than 50 cm. It does not provide complete invalid-input validation. Do not interpret a result from a nonpositive, non-finite or substituted measurement as valid BMI.',",
+          "after": "          'The calculator uses the entered positive, finite weight and height without silently increasing a short height. Empty, malformed, nonpositive or unsupported numeric values show an error instead of a BMI result. This checks numeric input and calculation range, not whether a measurement is plausible for an adult.',"
+        },
+        {
+          "context": ".files.1.hunks.8",
+          "path": "src/lib/toolSeoContent.ts",
+          "before": "      { q: 'Which measurements does this BMI calculator use?', a: 'It uses weight in kilograms and height in centimetres. Age, if displayed, does not change this formula.' },",
+          "after": "      { q: 'Which measurements does this BMI calculator use?', a: 'It uses positive, finite weight in kilograms and height in centimetres, entered as plain decimal numbers. Adult age context is separate from the formula.' },"
+        },
+        {
+          "context": ".files.1.hunks.9",
+          "path": "src/lib/toolSeoContent.ts",
+          "before": "      { q: 'What happens with a height below 50 cm?', a: 'The current implementation uses 50 cm instead. This can produce an unsuitable result, and the calculator does not fully validate invalid measurements.' },",
+          "after": "      { q: 'What happens with an incomplete or invalid entry?', a: 'The calculator does not show a previous BMI result when either current entry is invalid. It uses the supplied numeric height without substituting 50 cm and refuses unsupported calculations.' },"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "C-45",
+      "scope": "Six-category actual Unit Converter dedicated raw/absolute-zero/range",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "path": "src/tools/ZeroCalcTimeTools.tsx",
+        "pre": "5da927122bf01de1ad6a7b113e0cf43f6bbc19b1",
+        "post": "452428bb3896667029cfde0acf00315a4d63c16c"
+      },
+      "operations": [
+        {
+          "context": ".hunks.0",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "  const [unitTo, setUnitTo] = useState('km');",
+          "after": "  const [unitTo, setUnitTo] = useState('km');\n  const [unitRaw, setUnitRaw] = useState('10000');"
+        },
+        {
+          "context": ".hunks.1",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "    const cats = Object.keys(UNITS);\n    const opts = UNITS[unitCat] || UNITS.length;\n    const from = opts.find((u) => u[1] === unitFrom) || opts[0];\n    const to = opts.find((u) => u[1] === unitTo) || opts[1] || opts[0];\n    let out: number;\n    if (unitCat === 'temperature') {\n      const toC = unitFrom === 'C' ? a : unitFrom === 'F' ? (a - 32) * 5 / 9 : a - 273.15;\n      out = unitTo === 'C' ? toC : unitTo === 'F' ? toC * 9 / 5 + 32 : toC + 273.15;\n    } else {\n      out = (a * from[2]) / to[2];\n    }",
+          "after": "    const cats = Object.keys(UNITS);\n    const cat = Object.prototype.hasOwnProperty.call(UNITS, unitCat) ? unitCat : 'length';\n    const opts = UNITS[cat];\n    const from = opts.find((u) => u[1] === unitFrom) || opts[0];\n    const to = opts.find((u) => u[1] === unitTo) || opts[1] || opts[0];\n    const raw = unitRaw.length <= 128 ? unitRaw.trim() : '';\n    const match = raw.match(/^([+-]?)(?:(\\d+)(?:\\.(\\d*))?|\\.(\\d+))(?:[eE]([+-]?\\d+))?$/);\n    const value = match ? Number(raw) : NaN;\n    const fraction = match?.[3] ?? match?.[4] ?? '';\n    const digits = ((match?.[2] ?? '') + fraction).replace(/^0+/, '');\n    let error = !match || !Number.isFinite(value) || (digits !== '' && value === 0)\n      ? 'Enter a finite decimal or scientific number within the supported range.' : '';\n    let out = 0;\n    if (!error && cat === 'temperature') {\n      const minFor = (unit: string) => unit === 'C' ? -273.15 : unit === 'F' ? -459.67 : 0;\n      const minimum = minFor(from[1]);\n      // A decimal just below absolute zero can round to the boundary as a\n      // Number. Check the original magnitude at that endpoint.\n      let below = value < minimum;\n      if (value === minimum && minimum < 0 && match?.[1] === '-') {\n        const bound = from[1] === 'C' ? '27315' : '45967';\n        const wholeDigits = digits.length + Number(match[5] ?? 0) - fraction.length;\n        const leading = digits.slice(0, 5).padEnd(5, '0');\n        below = wholeDigits > 3 || (wholeDigits === 3 &&\n          (leading > bound || (leading === bound && /[1-9]/.test(digits.slice(5)))));\n      }\n      if (below) {\n        error = 'Temperature cannot be below absolute zero in the selected source unit.';\n      } else if (from[1] === to[1]) {\n        // A same-unit conversion is the identity, not a round-trip offset.\n        out = value;\n      } else if (value === minimum) {\n        out = minFor(to[1]);\n      } else {\n        let toC = from[1] === 'C' ? value : from[1] === 'F' ? (value - 32) * 5 / 9 : value - 273.15;\n        if (!Number.isFinite(toC) && from[1] === 'F') toC = (value - 32) * (5 / 9);\n        out = to[1] === 'C' ? toC : to[1] === 'F' ? toC * 9 / 5 + 32 : toC + 273.15;\n        if (!Number.isFinite(out) && to[1] === 'F') out = toC * (9 / 5) + 32;\n        if (out < minFor(to[1])) error = 'The converted temperature exceeds the supported numerical precision.';\n      }\n    } else if (!error) {\n      const direct = (value * from[2]) / to[2];\n      out = Number.isFinite(direct) ? direct : value * (from[2] / to[2]);\n    }\n    if (!error && !Number.isFinite(out)) error = 'The selected conversion is outside the supported number range.';"
+        },
+        {
+          "context": ".hunks.2",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "            <select value={unitCat} onChange={(e) => { const nc = e.target.value; setUnitCat(nc); const nu = UNITS[nc]; setUnitFrom(nu[0][1]); setUnitTo(nu[1] ? nu[1][1] : nu[0][1]); }} className=\"input-field mt-1\">",
+          "after": "            <select value={cat} onChange={(e) => { const nc = e.target.value; setUnitCat(nc); const nu = UNITS[nc]; setUnitFrom(nu[0][1]); setUnitTo(nu[1] ? nu[1][1] : nu[0][1]); }} className=\"input-field mt-1\">"
+        },
+        {
+          "context": ".hunks.3",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "          <label>Value <input type=\"number\" step=\"any\" value={a} onChange={(e) => setA(Number(e.target.value))} className=\"input-field mt-1 font-mono\" /></label>",
+          "after": "          <label>Value <input type=\"text\" inputMode=\"decimal\" value={unitRaw} onInput={(e) => setUnitRaw(e.currentTarget.value)} className=\"input-field mt-1 font-mono\" aria-describedby=\"unit-value-format\" aria-invalid={!!error} /></label>"
+        },
+        {
+          "context": ".hunks.4",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "        <div className=\"rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#171717] p-5 font-mono text-sm font-semibold\">\n          {fmt(a)} {from[1]} = {fmt(out)} {to[1]}\n        </div>",
+          "after": "        <p id=\"unit-value-format\" className=\"text-xs\">Enter a decimal or scientific number (up to 128 characters, no grouping commas).</p>\n        {error ? <p role=\"alert\" className=\"text-sm font-medium text-red-600 dark:text-red-400\">{error}</p> : (\n          <output className=\"block rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#171717] p-5 font-mono text-sm font-semibold\" style={{ overflowWrap: 'anywhere' }}>\n            {fmt(value)} {from[1]} = {fmt(out)} {to[1]}\n          </output>\n        )}"
+        },
+        {
+          "context": ".controls.15",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "1.000000e+308 mi = Infinity km",
+          "after": "1.000000e+308 mi = 1.609344e+308 km"
+        },
+        {
+          "context": ".controls.16",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "1.000000e+306 t = Infinity t",
+          "after": "1.000000e+306 t = 1.000000e+306 t"
+        },
+        {
+          "context": ".controls.17",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "1.000000e+303 wk = Infinity d",
+          "after": "1.000000e+303 wk = 7.000000e+303 d"
+        },
+        {
+          "context": ".controls.18",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "1.000000e+300 TB = Infinity GB",
+          "after": "1.000000e+300 TB = 1.024000e+303 GB"
+        },
+        {
+          "context": ".controls.19",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "2.000000e+305 m3 = Infinity gal",
+          "after": "2.000000e+305 m3 = 5.283444e+307 gal"
+        },
+        {
+          "context": ".controls.20",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "1.000000e+308 km = Infinity mm",
+          "after": ""
+        },
+        {
+          "context": ".controls.21",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "1.000000e+308 F = Infinity C",
+          "after": "1.000000e+308 F = 5.555556e+307 C"
+        },
+        {
+          "context": ".controls.22",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "5.000000e+307 C = Infinity F",
+          "after": "5.000000e+307 C = 9.000000e+307 F"
+        },
+        {
+          "context": ".controls.23",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "1.000000e+308 C = Infinity F",
+          "after": ""
+        },
+        {
+          "context": ".controls.24",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "1.000000e+308 F = Infinity F",
+          "after": "1.000000e+308 F = 1.000000e+308 F"
+        },
+        {
+          "context": ".controls.32",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "25 C = 25 K",
+          "after": "25 C = 298.15 K"
+        },
+        {
+          "context": ".controls.33",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "25 C = 298.15 F",
+          "after": "25 C = 77 F"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "S-09",
+      "scope": "ISO 8601 Formatter current/future civil guide",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639"
+      },
+      "operations": [
+        {
+          "context": ".files.0.hunks.0",
+          "path": "src/data/tools.ts",
+          "before": "    \"desc\": \"Select a start date to display the UTC ISO-8601 string for its local-midnight timestamp.\",",
+          "after": "    \"desc\": \"Select a civil date to format its local-midnight timestamp as a UTC ISO-8601 string when that midnight exists.\","
+        },
+        {
+          "context": ".files.1.hunks.0",
+          "path": "src/lib/toolSeoContent.ts",
+          "before": "    description: 'Choose a calendar date and display the ISO-8601 UTC representation of its local-midnight timestamp. This is a date-only formatter.',",
+          "after": "    description: 'Format a civil date as the UTC ISO-8601 representation of its available local-midnight instant. This is a date-only formatter.',"
+        },
+        {
+          "context": ".files.1.hunks.1",
+          "path": "src/lib/toolSeoContent.ts",
+          "before": "    specs: { engine: 'Browser local-date conversion', input: 'Start Date and End Date', offline: 'Page resources may require a connection' },",
+          "after": "    specs: { engine: 'Browser civil dates and local-midnight conversion', input: 'Start Date and End Date (years 0001–9999)', offline: 'Page resources may require a connection' },"
+        },
+        {
+          "context": ".files.1.hunks.2",
+          "path": "src/lib/toolSeoContent.ts",
+          "before": "      'ISO-8601 UTC string for the start date at local midnight',\n      'Unix timestamp in seconds for the same local instant',\n      'Related date difference and weekday estimate',",
+          "after": "      'ISO-8601 UTC string for an available local start-date midnight',\n      'Unix timestamp in seconds for the same local instant',\n      'Related signed civil-day and weekday counts and ISO week-year',"
+        },
+        {
+          "context": ".files.1.hunks.3",
+          "path": "src/lib/toolSeoContent.ts",
+          "before": "      'ISO 8601 Formatter takes a selected start date, interprets it at midnight in the browser’s local timezone and displays that instant in UTC using an ISO-8601 string.',",
+          "after": "      'ISO 8601 Formatter takes a selected civil start date, checks that its midnight exists in the browser’s local timezone, and displays that local instant in UTC using an ISO-8601 string when available.',"
+        },
+        {
+          "context": ".files.1.hunks.4",
+          "path": "src/lib/toolSeoContent.ts",
+          "before": "          'Choose a Start Date using the date field. The calculation constructs a local-midnight instant for that date and displays its Unix timestamp in seconds and its ISO-8601 UTC representation.',",
+          "after": "          'Choose a valid Start Date from year 0001 through 9999. When local midnight is available for that civil date, the result displays the instant as Unix seconds and an ISO-8601 UTC string.',"
+        },
+        {
+          "context": ".files.1.hunks.5",
+          "path": "src/lib/toolSeoContent.ts",
+          "before": "          'The End Date field affects the related date difference and weekday estimate, not the ISO string or timestamp for the start date. There is no time-of-day entry or timezone selector on this page.',",
+          "after": "          'The End Date field affects the related signed civil-day and weekday counts, not the ISO string or timestamp for the start date. There is no time-of-day entry or timezone selector on this page.',"
+        },
+        {
+          "context": ".files.1.hunks.6",
+          "path": "src/lib/toolSeoContent.ts",
+          "before": "          'This is not a conversion of the selected civil date directly to UTC midnight. Local timezone rules and date transitions can affect the interpreted instant.',",
+          "after": "          'This is not a conversion directly to UTC midnight. If the local timezone skips the selected date or would normalize midnight to another local time, the timestamp and ISO string are unavailable rather than silently substituted.',"
+        },
+        {
+          "context": ".files.1.hunks.7",
+          "path": "src/lib/toolSeoContent.ts",
+          "before": "        h2: 'Current limits and other results',",
+          "after": "        h2: 'Input limits and other results',"
+        },
+        {
+          "context": ".files.1.hunks.8",
+          "path": "src/lib/toolSeoContent.ts",
+          "before": "          'Use valid calendar dates. An incomplete or invalid start date can cause the current formatter to fail to render, rather than show a usable ISO string.',",
+          "after": "          'Invalid or incomplete civil dates show an error. If both civil dates are valid but local start-date midnight is unavailable, the civil-day, weekday and week-year results remain available without a replacement timestamp.',"
+        },
+        {
+          "context": ".files.1.hunks.9",
+          "path": "src/lib/toolSeoContent.ts",
+          "before": "          'The shared result also shows a date difference, weekday estimate and a week number. Its current week formula is Sunday-based rather than true ISO week-year numbering; the weekday loop is limited to 3650 steps and does not check holidays.',",
+          "after": "          'The shared result also shows signed civil-day and weekday counts and the ISO week-year of the start date. Weekdays are Monday to Friday, including the earlier date and excluding the later date, without holidays or a 3650-step cap within the supported range; ISO weeks start Monday and week one contains January 4.',"
+        },
+        {
+          "context": ".files.1.hunks.10",
+          "path": "src/lib/toolSeoContent.ts",
+          "before": "          'The timestamp is a date-conversion result, not a legal time, deadline or authoritative schedule. This page does not parse arbitrary timestamps or provide a separate Copy or export action.',",
+          "after": "          'These results are date-conversion helpers, not legal times, deadlines or authoritative schedules. This page does not parse arbitrary timestamps or provide a separate Copy or export action.',"
+        },
+        {
+          "context": ".files.1.hunks.11",
+          "path": "src/lib/toolSeoContent.ts",
+          "before": "      { q: 'Can I paste an ISO timestamp to parse or reformat it?', a: 'No. This page uses calendar date fields, with the start date interpreted at local midnight.' },",
+          "after": "      { q: 'Can I paste an ISO timestamp to parse or reformat it?', a: 'No. This page uses civil date fields and, where available, interprets the start date at local midnight.' },"
+        },
+        {
+          "context": ".files.1.hunks.12",
+          "path": "src/lib/toolSeoContent.ts",
+          "before": "      { q: 'Why does the displayed ISO string end in Z?', a: 'The string is the UTC representation of the selected start date’s local-midnight instant.' },",
+          "after": "      { q: 'Why does the displayed ISO string end in Z?', a: 'When available, the string is the UTC representation of the selected start date’s local-midnight instant.' },"
+        },
+        {
+          "context": ".files.1.hunks.13",
+          "path": "src/lib/toolSeoContent.ts",
+          "before": "      { q: 'Can I choose a timezone or time of day?', a: 'Not on this page. It uses the browser’s local timezone and midnight for the selected start date.' },",
+          "after": "      { q: 'Can I choose a timezone or time of day?', a: 'Not on this page. It uses the browser’s local timezone for the selected date’s midnight, or reports that this instant is unavailable.' },"
+        },
+        {
+          "context": ".files.1.hunks.14",
+          "path": "src/lib/toolSeoContent.ts",
+          "before": "      { q: 'Does the current week number use ISO week-year rules?', a: 'No. The current shared week calculation is Sunday-based; the ISO timestamp string is a separate result.' },",
+          "after": "      { q: 'What if local midnight is unavailable?', a: 'The timestamp and ISO string are withheld instead of normalizing to a different instant. Valid civil-day, weekday and ISO week-year results remain available.' },"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    }
+  ]
+}

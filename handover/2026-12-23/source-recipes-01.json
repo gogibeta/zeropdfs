@@ -1,0 +1,466 @@
+{
+  "baseline": "58c0160dad78e3def3e33c333a7c3639fa776639",
+  "recipes": [
+    {
+      "id": "D-02",
+      "scope": "Optional rail + sidebar glyph increments",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "preBlob": "db07d08a24e7c93b2da65310fcb64e4716b15e6b",
+        "path": "src/layouts/BaseLayout.astro"
+      },
+      "operations": [
+        {
+          "context": ".hunks.0",
+          "path": "src/layouts/BaseLayout.astro",
+          "before": "import { categoryToSlug, CATEGORY_ICON_BG } from '../lib/catMeta';",
+          "after": "import { categoryToSlug, CATEGORY_ICON_PATHS } from '../lib/catMeta';"
+        },
+        {
+          "context": ".hunks.1",
+          "path": "src/layouts/BaseLayout.astro",
+          "before": "              <a href={`/category/${categoryToSlug(cat)}/`} class=\"side-nav-item\">\n                <span class={`flex h-5 w-5 shrink-0 items-center justify-center rounded text-[10px] font-bold text-white ${CATEGORY_ICON_BG[cat]}`}>{cat.charAt(0)}</span>",
+          "after": "              <a href={`/category/${categoryToSlug(cat)}/`} class=\"side-nav-item\" aria-label={`${cat} (${count} tools)`} title={cat}>\n                <svg class=\"h-5 w-5 shrink-0 text-slate-600 dark:text-slate-300\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\">\n                  {CATEGORY_ICON_PATHS[cat].map((path) => <path d={path} />)}\n                </svg>"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "D-03",
+      "scope": "Shared tool DropZone",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "path": "src/components/Layout.tsx"
+      },
+      "operations": [
+        {
+          "context": ".hunks.0",
+          "path": "src/components/Layout.tsx",
+          "before": "import React, { useEffect, useState } from 'react';",
+          "after": "import React, { useEffect, useRef, useState } from 'react';"
+        },
+        {
+          "context": ".hunks.1",
+          "path": "src/components/Layout.tsx",
+          "before": "}> = ({ accept = '.pdf,application/pdf', multiple = false, label = 'DROP A FILE TO PROCESS', files, onFiles }) => {\n  const [drag, setDrag] = useState(false);",
+          "after": "}> = ({ accept = '.pdf,application/pdf', multiple = false, label = 'Choose a file to process', files, onFiles }) => {\n  const pickerRef = useRef<HTMLInputElement>(null);\n  const [drag, setDrag] = useState(false);"
+        },
+        {
+          "context": ".hunks.2",
+          "path": "src/components/Layout.tsx",
+          "before": "    <div className=\"space-y-4\">\n      <label\n        onDragOver={(e) => { e.preventDefault(); setDrag(true); }}\n        onDragLeave={() => setDrag(false)}\n        onDrop={(e) => { e.preventDefault(); setDrag(false); handleList(e.dataTransfer.files); }}\n        className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-6 py-9 text-center transition-colors duration-150 ${\n          drag ? 'border-[#1a1a1a] bg-neutral-100/80 dark:border-white dark:bg-white/5' : 'border-black/20 dark:border-white/20 bg-white dark:bg-[#18181b] hover:border-black/40 dark:hover:border-white/40'\n        }`}\n      >\n        <div className=\"mb-4 flex h-11 w-11 items-center justify-center rounded-lg border border-black/[0.08] dark:border-white/10 bg-[#f4f4f4] text-[#1a1a1a] dark:bg-[#222226] dark:text-[#f2f2f2]\">\n          <svg className=\"h-7 w-7\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" strokeWidth=\"2.2\" strokeLinecap=\"round\" strokeLinejoin=\"round\">\n            <path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\" />\n            <polyline points=\"17 8 12 3 7 8\" />\n            <line x1=\"12\" y1=\"3\" x2=\"12\" y2=\"15\" />\n          </svg>\n        </div>\n        <span className=\"text-base sm:text-lg font-medium text-[#1a1a1a] dark:text-[#f2f2f2]\">\n          {label}\n        </span>\n        <span className=\"mt-1.5 text-xs text-neutral-600 dark:text-neutral-300\">\n          Drag &amp; drop, browse, or paste from clipboard (Ctrl+V)\n        </span>\n        <span className=\"mt-4 inline-flex items-center justify-center rounded-lg bg-[#1a1a1a] dark:bg-[#f2f2f2] text-white dark:text-[#111113] px-5 py-2 text-xs font-medium hover:bg-[#333333] transition-colors\">\n          Choose file{multiple ? 's' : ''}\n        </span>\n        <span className=\"mt-5 inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-neutral-700 dark:text-neutral-200\">\n          <span className=\"inline-block h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-emerald-400/30\" />\n          YOUR FILES STAY ON THIS DEVICE\n        </span>\n        <input type=\"file\" accept={accept} multiple={multiple} className=\"hidden\" onChange={(e) => { const input = e.currentTarget; const fl = input.files; handleList(fl); setTimeout(() => { try { input.value = ''; } catch {} }, 50); }} />\n      </label>",
+          "after": "    <div className=\"space-y-3\">\n      <label\n        onDragOver={(e) => { e.preventDefault(); setDrag(true); }}\n        onDragLeave={() => setDrag(false)}\n        onDrop={(e) => { e.preventDefault(); setDrag(false); handleList(e.dataTransfer.files); }}\n        className={`flex cursor-pointer flex-col items-center gap-3 rounded-xl border px-4 py-4 text-center motion-safe:transition-colors focus-within:ring-2 focus-within:ring-blue-600 focus-within:ring-offset-2 dark:focus-within:ring-blue-400 dark:focus-within:ring-offset-[#1b1b1e] sm:px-6 sm:py-5 ${\n          drag ? 'border-dashed border-blue-600 bg-blue-50 dark:border-blue-400 dark:bg-blue-500/10' : 'border-slate-300 bg-white dark:border-slate-600 dark:bg-[#18181b] hover:border-blue-600 dark:hover:border-blue-400'\n        }`}\n      >\n        <svg aria-hidden=\"true\" className=\"h-7 w-7 text-slate-700 dark:text-slate-200\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" strokeWidth=\"2\" strokeLinecap=\"round\" strokeLinejoin=\"round\">\n          <path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\" />\n          <polyline points=\"17 8 12 3 7 8\" />\n          <line x1=\"12\" y1=\"3\" x2=\"12\" y2=\"15\" />\n        </svg>\n        <span className=\"text-sm sm:text-base font-semibold text-slate-900 dark:text-slate-100\">\n          {label}\n        </span>\n        <span aria-hidden=\"true\" className=\"inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[#1a1a1a] px-5 text-sm font-semibold text-white dark:bg-[#f2f2f2] dark:text-[#111113]\">\n          Choose file{multiple ? 's' : ''}\n        </span>\n        <span className=\"text-xs text-slate-600 dark:text-slate-300\">\n          Or drop files here or paste from the clipboard (Ctrl+V).\n        </span>\n        <input ref={pickerRef} type=\"file\" aria-label={multiple ? 'Choose files' : 'Choose file'} accept={accept} multiple={multiple} className=\"sr-only\" onChange={(e) => { const input = e.currentTarget; const fl = input.files; handleList(fl); setTimeout(() => { try { input.value = ''; } catch {} }, 50); }} />\n      </label>"
+        },
+        {
+          "context": ".hunks.3",
+          "path": "src/components/Layout.tsx",
+          "before": "            <div key={`${f.name}-${idx}`} className=\"flex items-center justify-between rounded-lg border border-black/10 dark:border-white/10 bg-white dark:bg-[#18181b] px-3.5 py-2.5 text-xs\">\n              <div className=\"flex items-center gap-2.5 truncate\">\n                <span className=\"inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#1a1917] text-[#f5f1e8] dark:bg-[#e8e2d5] dark:text-[#1a1917] font-mono text-[10px] font-bold\">\n                  {idx + 1}\n                </span>\n                <span className=\"truncate font-semibold\">{f.name}</span>\n                <span className=\"text-neutral-500 font-mono tabular-nums shrink-0\">{formatBytes(f.size)}</span>\n              </div>\n              <button type=\"button\" onClick={() => onFiles(files.filter((_, i) => i !== idx))} className=\"ml-2 text-neutral-400 hover:text-red-500 font-bold\" aria-label=\"Remove file\">✕</button>\n            </div>",
+          "after": "            <div key={`${f.name}-${idx}`} className=\"flex items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs dark:border-slate-600 dark:bg-[#18181b]\">\n              <div className=\"flex min-w-0 flex-1 items-center gap-2.5\">\n                <span className=\"inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#1a1917] text-[#f5f1e8] dark:bg-[#e8e2d5] dark:text-[#1a1917] font-mono text-[10px] font-bold\">\n                  {idx + 1}\n                </span>\n                <div className=\"min-w-0\">\n                  <div className=\"[overflow-wrap:anywhere] font-semibold\" title={f.name}>{f.name}</div>\n                  <div className=\"text-slate-600 dark:text-slate-300 font-mono tabular-nums\">{formatBytes(f.size)}</div>\n                </div>\n              </div>\n              <button type=\"button\" onClick={() => { onFiles(files.filter((_, i) => i !== idx)); pickerRef.current?.focus(); }} className=\"inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus-visible:outline-blue-400\" aria-label={`Remove file ${idx + 1}: ${f.name}`}>\n                <svg aria-hidden=\"true\" className=\"h-5 w-5\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" strokeWidth=\"2\" strokeLinecap=\"round\"><path d=\"m6 6 12 12M18 6 6 18\" /></svg>\n              </button>\n            </div>"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "D-04",
+      "scope": "Secondary Clear file bars",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639"
+      },
+      "operations": [
+        {
+          "context": ".files.0.hunks.0",
+          "path": "src/tools/EssentialPdfTools.tsx",
+          "before": "          <div className=\"flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1\">\n            {files.map((f, i) => (\n              <span key={`${f.name}-${i}`} className=\"truncate font-semibold\">{f.name} <span className=\"font-mono font-normal text-neutral-500\">({formatBytes(f.size)})</span></span>\n            ))}\n          </div>\n          <button type=\"button\" onClick={() => loadForOrganize([])} className=\"shrink-0 rounded-full border px-3 py-1 text-xs font-semibold hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400\">✕ Change file</button>",
+          "after": "          <div className=\"flex min-w-0 max-w-full flex-1 basis-[12rem] flex-wrap items-center gap-x-3 gap-y-1\">\n            {files.map((f, i) => (\n              <span key={`${f.name}-${i}`} className=\"min-w-0 max-w-full [overflow-wrap:anywhere] font-semibold\">{f.name} <span className=\"font-mono font-normal text-slate-600 dark:text-slate-300\">({formatBytes(f.size)})</span></span>\n            ))}\n          </div>\n          <button type=\"button\" onClick={() => loadForOrganize([])} className=\"inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full border px-3 py-1 text-xs font-semibold hover:border-blue-600 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:hover:border-blue-400 dark:hover:text-blue-300 dark:focus-visible:outline-blue-300\">{files.length === 1 ? 'Clear file' : 'Clear files'}</button>"
+        },
+        {
+          "context": ".files.1.hunks.0",
+          "path": "src/tools/AiSmartTools.tsx",
+          "before": "          <div className=\"flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1\">\n            {files.map((f, i) => (\n              <span key={`${f.name}-${i}`} className=\"truncate font-semibold\">{f.name} <span className=\"font-mono font-normal text-neutral-500\">({formatBytes(f.size)})</span></span>\n            ))}\n          </div>\n          <button type=\"button\" onClick={() => changeFiles([])} className=\"shrink-0 rounded-full border px-3 py-1 text-xs font-semibold hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400\">✕ Change file</button>",
+          "after": "          <div className=\"flex min-w-0 max-w-full flex-1 basis-[12rem] flex-wrap items-center gap-x-3 gap-y-1\">\n            {files.map((f, i) => (\n              <span key={`${f.name}-${i}`} className=\"min-w-0 max-w-full [overflow-wrap:anywhere] font-semibold\">{f.name} <span className=\"font-mono font-normal text-slate-600 dark:text-slate-300\">({formatBytes(f.size)})</span></span>\n            ))}\n          </div>\n          <button type=\"button\" onClick={() => changeFiles([])} className=\"inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full border px-3 py-1 text-xs font-semibold hover:border-blue-600 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:hover:border-blue-400 dark:hover:text-blue-300 dark:focus-visible:outline-blue-300\">{files.length === 1 ? 'Clear file' : 'Clear files'}</button>"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "D-06",
+      "scope": "/tools compact",
+      "identity": {
+        "baseBlob": "d858472031499869c954a1d3869d7252670a96c0"
+      },
+      "operations": [
+        {
+          "context": ".compactHunks.0",
+          "path": null,
+          "before": "  <main class=\"mx-auto max-w-7xl px-4 py-10 sm:px-6\">",
+          "after": "  <main class=\"mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10\">"
+        },
+        {
+          "context": ".compactHunks.1",
+          "path": null,
+          "before": "    <div class=\"mb-8\">",
+          "after": "    <div class=\"mb-5 sm:mb-8\">"
+        },
+        {
+          "context": ".compactHunks.2",
+          "path": null,
+          "before": "      <p class=\"mt-2 max-w-2xl text-sm text-[#7b7f8a] dark:text-[#9a9aa0]\">",
+          "after": "      <p class=\"mt-2 max-w-2xl text-sm text-slate-600 dark:text-slate-300\">"
+        },
+        {
+          "context": ".compactHunks.3",
+          "path": null,
+          "before": "        <section class=\"mb-10\">",
+          "after": "        <section class=\"mb-7 sm:mb-10\">"
+        },
+        {
+          "context": ".compactHunks.4",
+          "path": null,
+          "before": "          <div class=\"mb-4 flex items-end justify-between gap-4 border-b border-[#e6e7ea] dark:border-[#323238] pb-2.5\">\n            <div class=\"flex items-center gap-2.5\">\n              <span class=\"font-mono text-xs font-bold text-[#9a9aa0]\">{String(ci + 1).padStart(2, '0')}</span>\n              <h2 class=\"text-lg font-bold tracking-tight sm:text-xl\">{cat}</h2>\n              <span class=\"rounded-full border border-[#e6e7ea] dark:border-[#323238] px-2.5 py-0.5 text-xs font-mono font-semibold text-[#7b7f8a] dark:text-[#9a9aa0]\">{list.length} tools</span>",
+          "after": "          <div class=\"mb-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-[#e6e7ea] dark:border-[#323238] pb-1.5 sm:mb-4 sm:pb-2.5\">\n            <div class=\"flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-1\">\n              <span class=\"font-mono text-xs font-bold text-slate-600 dark:text-slate-300\">{String(ci + 1).padStart(2, '0')}</span>\n              <h2 class=\"min-w-0 break-words text-lg font-bold tracking-tight sm:text-xl\">{cat}</h2>\n              <span class=\"rounded-full border border-[#e6e7ea] dark:border-[#323238] px-2.5 py-0.5 text-xs font-mono font-semibold text-slate-600 dark:text-slate-300\">{list.length} tools</span>"
+        },
+        {
+          "context": ".compactHunks.5",
+          "path": null,
+          "before": "            <a href={`/category/${categoryToSlug(cat)}/`} class=\"shrink-0 text-xs font-semibold accent-text hover:underline\">All {cat} →</a>",
+          "after": "            <a href={`/category/${categoryToSlug(cat)}/`} class=\"inline-flex min-h-11 max-w-full items-center text-xs font-semibold text-blue-700 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:text-blue-300 dark:focus-visible:outline-blue-300\">All {cat} →</a>"
+        },
+        {
+          "context": ".compactHunks.6",
+          "path": null,
+          "before": "          <div class=\"grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4\">",
+          "after": "          <div class=\"grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3.5 lg:grid-cols-4\">"
+        },
+        {
+          "context": ".compactHunks.7",
+          "path": null,
+          "before": "            <a href={`/category/${categoryToSlug(cat)}/`} class=\"mt-3 inline-block text-xs font-semibold accent-text hover:underline\">Show all {list.length} {cat} tools →</a>",
+          "after": "            <a href={`/category/${categoryToSlug(cat)}/`} class=\"mt-1.5 inline-flex min-h-11 max-w-full items-center text-xs font-semibold text-blue-700 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:text-blue-300 dark:focus-visible:outline-blue-300 sm:mt-3\">Show all {list.length} {cat} tools →</a>"
+        },
+        {
+          "context": ".queryHunks.0",
+          "path": null,
+          "before": "import ToolCard from '../components/ToolCard.astro';",
+          "after": "import ToolCard from '../components/ToolCard.astro';\nimport SearchIsland from '../components/SearchIsland';"
+        },
+        {
+          "context": ".queryHunks.1",
+          "path": null,
+          "before": "    {CATEGORIES.map((cat, ci) => {",
+          "after": "    <SearchIsland client:only=\"preact\" variant=\"catalog\" />\n\n    {CATEGORIES.map((cat, ci) => {"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "D-07",
+      "scope": "/tools/?q catalog search R1",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "preBlob": "9153bc2318f6cfda220ce5c0633c26139d2f21bd",
+        "path": "src/components/SearchIsland.tsx"
+      },
+      "operations": [
+        {
+          "context": ".delta",
+          "path": "src/components/SearchIsland.tsx",
+          "before": "fetch('/search-index.json', { signal: controller.signal, referrerPolicy: 'no-referrer' })",
+          "after": "fetch('/search-index.json', { signal: controller.signal, mode: 'same-origin', redirect: 'error', referrerPolicy: 'no-referrer' })"
+        },
+        {
+          "context": ".hunksFromStage6.0",
+          "path": "src/components/SearchIsland.tsx",
+          "before": "export default function SearchIsland({ variant = 'nav' }: { variant?: 'nav' | 'hero' }) {",
+          "after": "export default function SearchIsland({ variant = 'nav' }: { variant?: 'nav' | 'hero' | 'catalog' }) {"
+        },
+        {
+          "context": ".hunksFromStage6.1",
+          "path": "src/components/SearchIsland.tsx",
+          "before": "  const inputRef = useRef<HTMLInputElement>(null);",
+          "after": "  const inputRef = useRef<HTMLInputElement>(null);\n  const [catalogRequested, setCatalogRequested] = useState(false);\n  const [catalogAttempt, setCatalogAttempt] = useState(0);\n  const [catalogStatus, setCatalogStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');\n\n  // The catalog route accepts an initial query from the browser URL only.\n  // No URL updates, persistence, or query-bearing request is made here.\n  useEffect(() => {\n    if (variant !== 'catalog') return;\n    const initial = new URLSearchParams(window.location.search).get('q') ?? '';\n    setQuery(initial);\n    if (initial.trim()) setCatalogRequested(true);\n  }, [variant]);\n\n  useEffect(() => {\n    if (variant !== 'catalog' || !catalogRequested) return;\n    const controller = new AbortController();\n    setCatalogStatus('loading');\n    const fetchCatalog = async () => {\n      try {\n        const res = await fetch('/search-index.json', { signal: controller.signal, mode: 'same-origin', redirect: 'error', referrerPolicy: 'no-referrer' });\n        if (!res.ok) throw new Error('Search index unavailable');\n        const data: unknown = await res.json();\n        const knownSlugs = new Set(TOOLS.map((t) => t.slug));\n        if (!Array.isArray(data) || data.length !== knownSlugs.size || !data.every((t) =>\n          t && typeof t.s === 'string' && knownSlugs.has(t.s) &&\n          typeof t.n === 'string' && typeof t.d === 'string' && typeof t.c === 'string' &&\n          (t.a === undefined || typeof t.a === 'string')\n        ) || new Set(data.map((t) => t.s)).size !== knownSlugs.size) {\n          throw new Error('Search index unavailable');\n        }\n        if (!controller.signal.aborted) {\n          setIndex(data as SearchEntry[]);\n          setCatalogStatus('ready');\n        }\n      } catch {\n        if (!controller.signal.aborted) setCatalogStatus('error');\n      }\n    };\n    void fetchCatalog();\n    return () => controller.abort();\n  }, [variant, catalogRequested, catalogAttempt]);"
+        },
+        {
+          "context": ".hunksFromStage6.2",
+          "path": "src/components/SearchIsland.tsx",
+          "before": "  if (variant === 'hero') {",
+          "after": "  if (variant === 'catalog') {\n    const ready = catalogStatus === 'ready';\n    return (\n      <section aria-labelledby=\"catalog-search-title\" className=\"mb-6 rounded-xl border border-slate-300 bg-white p-4 dark:border-slate-600 dark:bg-[#1b1b1e] sm:mb-8\">\n        <h2 id=\"catalog-search-title\" className=\"text-lg font-bold text-slate-900 dark:text-slate-100\">Search all tools</h2>\n        <label htmlFor=\"catalog-tool-query\" className=\"mt-3 block text-sm font-semibold text-slate-700 dark:text-slate-200\">Tool or task</label>\n        <div className=\"mt-1 flex flex-wrap items-center gap-2\">\n          <input\n            ref={inputRef}\n            id=\"catalog-tool-query\"\n            type=\"search\"\n            value={query}\n            onInput={(e) => { const next = e.currentTarget.value; setQuery(next); if (next.trim()) setCatalogRequested(true); }}\n            placeholder=\"e.g. merge PDF, resize image\"\n            className=\"min-h-11 min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:border-slate-600 dark:bg-[#161618] dark:text-slate-100 dark:focus-visible:outline-blue-300\"\n          />\n          {query && <button type=\"button\" onClick={() => { setQuery(''); inputRef.current?.focus(); }} className=\"min-h-11 rounded-lg border border-slate-300 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus-visible:outline-blue-300\">Clear search</button>}\n        </div>\n        <p role=\"status\" className=\"mt-3 text-xs text-slate-600 dark:text-slate-300\">\n          {!q ? 'Enter a tool name or task, or browse the categories below.' :\n            catalogStatus === 'error' ? 'Search is temporarily unavailable. You can still browse all categories below.' :\n            !ready ? 'Loading search results…' :\n            !matches.length ? 'No tools matched. Try another name or browse the categories below.' :\n            `Showing ${matches.length} matching tool${matches.length === 1 ? '' : 's'} (up to 18 results).`}\n        </p>\n        {q && catalogStatus === 'error' && <button type=\"button\" onClick={() => { setCatalogAttempt((n) => n + 1); inputRef.current?.focus(); }} className=\"mt-2 min-h-11 rounded-lg border border-slate-300 px-3 text-sm font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus-visible:outline-blue-300\">Retry search</button>}\n        <div aria-busy={!!q && !ready && catalogStatus !== 'error'}>\n          {q && ready && matches.length > 0 && (\n            <ul aria-label=\"Matching tools\" className=\"mt-3 grid gap-2 sm:grid-cols-2\">\n              {matches.map((t) => (\n                <li key={t.s} className=\"min-w-0\">\n                  <a href={`/${t.s}/`} className=\"block min-h-11 rounded-lg border border-slate-300 p-3 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:border-slate-600 dark:hover:bg-slate-800 dark:focus-visible:outline-blue-300\">\n                    <div className=\"break-words text-sm font-semibold text-slate-900 dark:text-slate-100\">{t.n}</div>\n                    <div className=\"mt-1 break-words text-xs text-slate-600 dark:text-slate-300\">{t.c}</div>\n                    <div className=\"mt-1 break-words text-xs text-slate-600 dark:text-slate-300\">{t.d}</div>\n                  </a>\n                </li>\n              ))}\n            </ul>\n          )}\n        </div>\n      </section>\n    );\n  }\n\n  if (variant === 'hero') {"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "D-08",
+      "scope": "Search narrow accessible controls",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "preBlob": "9153bc2318f6cfda220ce5c0633c26139d2f21bd",
+        "path": "src/components/SearchIsland.tsx"
+      },
+      "operations": [
+        {
+          "context": ".hunks.0",
+          "path": "src/components/SearchIsland.tsx",
+          "before": "        <div className=\"flex items-center gap-3 rounded-2xl border border-neutral-300/90 dark:border-neutral-700/90 bg-white dark:bg-[#0c0c10] px-4 py-3.5 shadow-lg shadow-blue-500/5 focus-within:border-blue-500 focus-within:ring-4 focus-within:ring-blue-500/10 transition\">",
+          "after": "        <div className=\"flex min-w-0 flex-wrap items-center gap-2 rounded-2xl border border-neutral-300/90 dark:border-neutral-700/90 bg-white dark:bg-[#0c0c10] px-3 py-2.5 shadow-lg shadow-blue-500/5 focus-within:border-blue-500 focus-within:ring-4 focus-within:ring-blue-500/10 motion-safe:transition-colors sm:flex-nowrap sm:gap-3 sm:px-4\">"
+        },
+        {
+          "context": ".hunks.1",
+          "path": "src/components/SearchIsland.tsx",
+          "before": "            placeholder={`Search all ${TOOLS.length} tools (e.g. merge pdf, 100kb, ocr, remove bg, json, upi qr)...`}\n            className=\"w-full bg-transparent text-sm sm:text-base outline-none\"",
+          "after": "            aria-label=\"Search all tools\"\n            placeholder={`Search all ${TOOLS.length} tools (e.g. merge pdf, 100kb, ocr, remove bg, json, upi qr)...`}\n            className=\"min-h-11 min-w-0 flex-1 basis-[8rem] bg-transparent text-sm sm:text-base focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:focus-visible:outline-blue-300\""
+        },
+        {
+          "context": ".hunks.2",
+          "path": "src/components/SearchIsland.tsx",
+          "before": "          {query && <button type=\"button\" onClick={() => setQuery('')} className=\"text-neutral-400 hover:text-black dark:hover:text-white text-xs font-bold\">✕</button>}\n          <button type=\"button\" onClick={() => inputRef.current?.focus()} className=\"btn-primary !px-4 !py-2 shrink-0\">Find a tool</button>",
+          "after": "          {query && <button type=\"button\" aria-label=\"Clear search\" onClick={() => { setQuery(''); inputRef.current?.focus(); }} className=\"inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-slate-600 hover:text-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:text-slate-300 dark:hover:text-white dark:focus-visible:outline-blue-300 text-xs font-bold\">✕</button>}\n          <button type=\"button\" onClick={() => inputRef.current?.focus()} className=\"btn-primary min-h-11 !px-4 !py-2 shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:focus-visible:outline-blue-300\">Find a tool</button>"
+        },
+        {
+          "context": ".hunks.3",
+          "path": "src/components/SearchIsland.tsx",
+          "before": "        className=\"flex items-center gap-2.5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] px-3.5 py-2 text-xs sm:text-sm text-neutral-500 hover:border-indigo-500/60 transition shadow-sm\"\n        aria-label=\"Search tools\"",
+          "after": "        className=\"flex min-h-11 min-w-11 items-center gap-2.5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] px-3.5 py-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300 hover:border-indigo-500/60 motion-safe:transition-colors shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:focus-visible:outline-blue-300\"\n        aria-label=\"Search tools\"\n        aria-expanded={open}"
+        },
+        {
+          "context": ".hunks.4",
+          "path": "src/components/SearchIsland.tsx",
+          "before": "              <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`Jump to any of ${TOOLS.length} tools...`} className=\"w-full bg-transparent py-4 text-sm outline-none\" />\n              <button type=\"button\" onClick={() => setOpen(false)} className=\"p-1 text-neutral-400 hover:text-black dark:hover:text-white text-xs font-bold\">✕</button>",
+          "after": "              <input autoFocus aria-label=\"Search tools\" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`Jump to any of ${TOOLS.length} tools...`} className=\"min-h-11 min-w-0 flex-1 bg-transparent py-4 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:focus-visible:outline-blue-300\" />\n              <button type=\"button\" aria-label=\"Close search\" onClick={() => setOpen(false)} className=\"inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-slate-600 hover:text-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:text-slate-300 dark:hover:text-white dark:focus-visible:outline-blue-300 text-xs font-bold\">✕</button>"
+        },
+        {
+          "context": ".hunks.5",
+          "path": "src/components/SearchIsland.tsx",
+          "before": "\n              <a key={t.s} href={`/${t.s}/`} className=\"flex items-center justify-between px-4 py-3 hover:bg-indigo-500/5 transition\">\n",
+          "after": "\n              <a key={t.s} href={`/${t.s}/`} className=\"flex min-h-11 items-center justify-between px-4 py-3 hover:bg-indigo-500/5 motion-safe:transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-blue-700 dark:focus-visible:outline-blue-300\">\n"
+        },
+        {
+          "context": ".hunks.6",
+          "path": "src/components/SearchIsland.tsx",
+          "before": "\n                <a key={t.s} href={`/${t.s}/`} className=\"flex items-center justify-between px-4 py-3 hover:bg-indigo-500/5 transition\">\n",
+          "after": "\n                <a key={t.s} href={`/${t.s}/`} className=\"flex min-h-11 items-center justify-between px-4 py-3 hover:bg-indigo-500/5 motion-safe:transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-blue-700 dark:focus-visible:outline-blue-300\">\n"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "D-10",
+      "scope": "Category truthful copy R1",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "preBlob": "d843f99923da2bd6404fa3c83e6b4241a50cc472",
+        "path": "src/lib/toolSeoContent.ts"
+      },
+      "operations": [
+        {
+          "context": ".delta",
+          "path": "src/lib/toolSeoContent.ts",
+          "before": "Check each tool's data-sharing notice before sending content.",
+          "after": "Check each tool's requirements and any data-sharing notice before sending content."
+        },
+        {
+          "context": ".hunksFromStage6.0",
+          "path": "src/lib/toolSeoContent.ts",
+          "before": "export function getCategorySeoInfo(category: ToolCategory, count: number): CategorySeoInfo {\n  const rawTitle = `${category} Tools (${count} Free) | ZeroPDF`;\n  const title = rawTitle.length <= 60 ? rawTitle : `${category} (${count} Tools) | ZeroPDF`;\n  const connected = category === 'AI & Smart' || category === 'Audio & Video';\n  const rawDesc = connected ? `Browse ${count} free browser-based ${category.toLowerCase()} tools on ZeroPDF. Local tools and optional connected features; check each tool's data-sharing notice.` : `Browse ${count} free browser-based ${category.toLowerCase()} tools on ZeroPDF. Every utility runs locally on your device with no uploads or watermarks.`;\n  const description = rawDesc.length <= 155 ? rawDesc : rawDesc.slice(0, 152).replace(/\\s+\\S*$/, '').trim() + '...';\n\n  return {\n    title,\n    description,\n    heading: `About ZeroPDF's ${category} Toolkit`,\n    paragraphs: [\n      connected ? `This hub brings together all ${count} browser-based utilities in the ${category} category, including local tools and connected features that may send content to a provider. Check each tool's data-sharing notice before running.` : `This hub brings together all ${count} browser-based utilities in the ${category} category. Every tool listed above runs directly on your own computer, tablet, or phone inside your current browser tab—so files, pasted data, and configuration details never travel to an external server.`,\n      connected ? 'Many local operations work offline after their required assets are cached. Connected features need a reachable provider, and request handling or limits may depend on that service.' : `Because processing executes locally, you skip upload wait times, per-hour file caps, and watermarked trial exports. Open any tool in the grid above, adjust your settings, and save the finished result right away. Most tools also keep working offline once the page loads, making this collection dependable on restricted office networks, campus Wi-Fi, or travel connections.`,\n      `Looking for a multi-step workflow? Start with any tool above, then jump straight into related utilities in the same category or use the top search bar to switch across all ${TOOLS.length} tools on ZeroPDF.`,\n    ],\n    highlights: [\n      `${count} dedicated ${category.toLowerCase()} utilities in one directory`,\n      connected ? 'Local processing and connected services with different data-sharing requirements' : 'Zero server uploads — files stay inside local browser memory',\n      connected ? 'No ZeroPDF account required; connected services may have their own limits' : 'No account sign-ups, no daily limits, and no watermarks',\n      'Works across Windows, macOS, Linux, iOS, and Android browsers',\n    ],\n  };\n}\n",
+          "after": "export function getCategorySeoInfo(category: ToolCategory, count: number): CategorySeoInfo {\n  const rawTitle = `${category} Tools (${count} Free) | ZeroPDF`;\n  const title = rawTitle.length <= 60 ? rawTitle : `${category} (${count} Tools) | ZeroPDF`;\n  const rawDesc = `Browse ${count} free ${category.toLowerCase()} tools on ZeroPDF. Local and connected features vary; check each tool's requirements.`;\n  const description = rawDesc.length <= 155 ? rawDesc : rawDesc.slice(0, 152).replace(/\\s+\\S*$/, '').trim() + '...';\n\n  return {\n    title,\n    description,\n    heading: `About ZeroPDF's ${category} Toolkit`,\n    paragraphs: [\n      `This hub brings together all ${count} browser-based utilities in the ${category} category. Local tools process content in your browser; connected features may send content to a service or peer. Check each tool's requirements and any data-sharing notice before sending content.`,\n      'Some local operations need to download required assets first. Offline support, connection requirements and input or export limits vary by tool, browser, device and connected service.',\n      `Looking for a multi-step workflow? Start with any tool above, then jump straight into related utilities in the same category or use the top search bar to switch across all ${TOOLS.length} tools on ZeroPDF.`,\n    ],\n    highlights: [\n      `${count} dedicated ${category.toLowerCase()} utilities in one directory`,\n      'Different local processing and data-sharing requirements by tool',\n      'Required assets, offline support and limits vary by tool',\n      'Designed for desktop and mobile browsers; support varies by tool and browser',\n    ],\n  };\n}\n"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "D-11",
+      "scope": "Help English footer R1",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "preBlob": "db07d08a24e7c93b2da65310fcb64e4716b15e6b",
+        "path": "src/layouts/BaseLayout.astro"
+      },
+      "operations": [
+        {
+          "context": ".hunks.0",
+          "path": "src/layouts/BaseLayout.astro",
+          "before": "                <a href=\"/about/\" class=\"accent-hover\">About</a>",
+          "after": "                <a href=\"/help/\" class=\"accent-hover inline-flex min-h-11 items-center text-slate-600 dark:text-slate-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-600 dark:focus-visible:outline-slate-300\">Help (English)</a>\n                <a href=\"/about/\" class=\"accent-hover\">About</a>"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "D-12",
+      "scope": "Arabic/Urdu scoped text direction",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "preBlob": "96fcc961f4681247800ff48e4b949c12182cede2",
+        "path": "src/pages/[lang]/index.astro"
+      },
+      "operations": [
+        {
+          "context": ".hunks.0",
+          "path": "src/pages/[lang]/index.astro",
+          "before": "const { lang } = Astro.props as { lang: LangMeta };",
+          "after": "const { lang } = Astro.props as { lang: LangMeta };\n// Text direction only: keep the existing physical navigation/layout until an RTL shell is verified.\nconst rtlTextDir = lang.code === 'ar' || lang.code === 'ur' ? 'rtl' : undefined;"
+        },
+        {
+          "context": ".hunks.1",
+          "path": "src/pages/[lang]/index.astro",
+          "before": "          <span>{lang.badge}</span>",
+          "after": "          <span dir={rtlTextDir}>{lang.badge}</span>"
+        },
+        {
+          "context": ".hunks.2",
+          "path": "src/pages/[lang]/index.astro",
+          "before": "        <h1 class=\"text-4xl sm:text-5xl font-extrabold tracking-tight leading-[1.1]\">",
+          "after": "        <h1 dir={rtlTextDir} class=\"text-4xl sm:text-5xl font-extrabold tracking-tight leading-[1.1]\">"
+        },
+        {
+          "context": ".hunks.3",
+          "path": "src/pages/[lang]/index.astro",
+          "before": "        <p class=\"mx-auto mt-4 max-w-2xl text-sm sm:text-base text-neutral-600 dark:text-neutral-400\">{lang.subtitle}</p>",
+          "after": "        <p dir={rtlTextDir} class=\"mx-auto mt-4 max-w-2xl text-sm sm:text-base text-neutral-600 dark:text-neutral-400\">{lang.subtitle}</p>"
+        },
+        {
+          "context": ".hunks.4",
+          "path": "src/pages/[lang]/index.astro",
+          "before": "        <h2 class=\"text-xl font-extrabold tracking-tight mb-5\">{lang.hubHeading}</h2>",
+          "after": "        <h2 dir={rtlTextDir} class=\"text-xl font-extrabold tracking-tight mb-5\">{lang.hubHeading}</h2>"
+        },
+        {
+          "context": ".hunks.5",
+          "path": "src/pages/[lang]/index.astro",
+          "before": "                <div class=\"text-sm font-bold group-hover:text-indigo-600 dark:group-hover:text-indigo-400\">{cat}</div>",
+          "after": "                <div lang={rtlTextDir ? 'en' : undefined} dir={rtlTextDir ? 'ltr' : undefined} class=\"text-sm font-bold group-hover:text-indigo-600 dark:group-hover:text-indigo-400\">{cat}</div>"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "D-13",
+      "scope": "Photo Studio compact uploader/URL lifecycle",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "preBlob": "23ee50f87af178e4010324d4988d44cfca482b4f",
+        "path": "src/tools/ZeroPhotoStudio.tsx"
+      },
+      "operations": [
+        {
+          "context": ".hunks.0",
+          "path": "src/tools/ZeroPhotoStudio.tsx",
+          "before": "  const drawingRef = useRef(false);",
+          "after": "  const drawingRef = useRef(false);\n  const pendingPhotoLoads = useRef(new Set<() => boolean>());\n\n  useEffect(() => () => {\n    for (const release of pendingPhotoLoads.current) release();\n  }, []);"
+        },
+        {
+          "context": ".hunks.1",
+          "path": "src/tools/ZeroPhotoStudio.tsx",
+          "before": "  const openImageFile = (file: File) => {\n    const im = new Image();\n    im.src = URL.createObjectURL(file);\n    im.onload = () => {",
+          "after": "  const openImageFile = (file: File) => {\n    const im = new Image();\n    let url: string;\n    try {\n      url = URL.createObjectURL(file);\n    } catch {\n      setStatus(`Could not open ${file.name}.`);\n      return;\n    }\n    let pending = true;\n    const release = () => {\n      if (!pending) return false;\n      pending = false;\n      pendingPhotoLoads.current.delete(release);\n      im.onload = null;\n      im.onerror = null;\n      URL.revokeObjectURL(url);\n      return true;\n    };\n    pendingPhotoLoads.current.add(release);\n    im.onload = () => {\n      if (!release()) return;\n      // Keep the loaded Image object and its src intact; the layer draws it\n      // during future composite renders without creating another object URL."
+        },
+        {
+          "context": ".hunks.2",
+          "path": "src/tools/ZeroPhotoStudio.tsx",
+          "before": "      setStatus(`Loaded ${file.name} (${im.width}×${im.height}px) — 100% on-device.`);\n    };\n  };",
+          "after": "      setStatus(`Loaded ${file.name} (${im.width}×${im.height}px) — 100% on-device.`);\n    };\n    im.onerror = () => {\n      if (release()) setStatus(`Could not read ${file.name}.`);\n    };\n    try {\n      im.src = url;\n    } catch {\n      if (release()) setStatus(`Could not read ${file.name}.`);\n    }\n  };"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "D-14",
+      "scope": "PDF Editor compact skeleton/landing",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639"
+      },
+      "operations": [
+        {
+          "context": ".files.0.hunks.0",
+          "path": "src/pages/pdf-editor-pro.astro",
+          "before": "    <div id=\"pdf-editor-pro-skeleton\" class=\"mx-auto max-w-5xl px-4 py-10 text-center\">\n      <h1 class=\"text-3xl sm:text-4xl font-extrabold tracking-tight\">Edit PDFs — Free, Fast, Private</h1>\n      <p class=\"mx-auto mt-3 max-w-2xl text-sm sm:text-base text-neutral-600 dark:text-neutral-400\">\n        Edit existing PDF text, fill &amp; create forms, sign, whiteout, permanently redact, run OCR on scans, organize pages, and convert — all right in your browser.\n      </p>\n      <div class=\"mt-7 rounded-2xl border-2 border-dashed border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#1b1b1e] p-10\">\n        <span class=\"inline-flex items-center gap-2.5 rounded-xl bg-emerald-600 text-white font-bold px-7 py-3.5 text-base opacity-80\">Upload PDF file</span>\n        <p class=\"mt-3 text-xs text-neutral-500 dark:text-neutral-400\">Loading editor…</p>\n      </div>\n    </div>",
+          "after": "    <div id=\"pdf-editor-pro-skeleton\" class=\"mx-auto max-w-4xl px-4 py-6 text-center sm:px-6 sm:py-10\">\n      <h1 class=\"text-3xl sm:text-4xl font-extrabold tracking-tight\">Edit PDFs — Free, Fast, Private</h1>\n      <p class=\"mx-auto mt-3 max-w-2xl text-sm sm:text-base text-neutral-600 dark:text-neutral-400\">\n        Edit existing PDF text, fill &amp; create forms, sign, whiteout, permanently redact, run OCR on scans, organize pages, and convert — all right in your browser.\n      </p>\n      <div role=\"status\" class=\"mt-4 flex min-h-[112px] flex-col items-center justify-center gap-2 rounded-2xl border border-slate-300 bg-white p-4 text-slate-700 dark:border-slate-600 dark:bg-[#1b1b1e] dark:text-slate-200 sm:mt-6 sm:p-6\">\n        <svg aria-hidden=\"true\" focusable=\"false\" class=\"h-7 w-7\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 3h9l5 5v13H6zM15 3v5h5M9 13h8M9 17h6\" /></svg>\n        <p class=\"text-sm font-semibold\">Loading editor…</p>\n      </div>\n    </div>"
+        },
+        {
+          "context": ".files.1.hunks.0",
+          "path": "src/tools/PdfEditorPro.tsx",
+          "before": "      <div className=\"mx-auto max-w-4xl px-4 sm:px-6 py-8 sm:py-12\">",
+          "after": "      <div className=\"mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-10\">"
+        },
+        {
+          "context": ".files.1.hunks.1",
+          "path": "src/tools/PdfEditorPro.tsx",
+          "before": "          <div className=\"mt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-blue-200 dark:border-blue-900 bg-blue-50/80 dark:bg-blue-950/30 px-4 py-3.5 text-xs\">",
+          "after": "          <div className=\"mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-blue-200 dark:border-blue-900 bg-blue-50/80 dark:bg-blue-950/30 px-3 py-3 text-xs sm:mt-6 sm:px-4\">"
+        },
+        {
+          "context": ".files.1.hunks.2",
+          "path": "src/tools/PdfEditorPro.tsx",
+          "before": "            <div className=\"flex gap-2 shrink-0\">\n              <button type=\"button\" onClick={handleResumeDraft} className=\"min-h-[40px] rounded-lg bg-blue-600 hover:bg-blue-700 text-white px-4 font-semibold text-xs cursor-pointer\">",
+          "after": "            <div className=\"flex flex-wrap gap-2 sm:shrink-0\">\n              <button type=\"button\" onClick={handleResumeDraft} className=\"min-h-11 rounded-lg bg-blue-700 hover:bg-blue-800 text-white px-4 font-semibold text-xs cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400\">"
+        },
+        {
+          "context": ".files.1.hunks.3",
+          "path": "src/tools/PdfEditorPro.tsx",
+          "before": "                className=\"min-h-[40px] rounded-lg border border-neutral-300 dark:border-neutral-700 px-3.5 font-semibold text-xs cursor-pointer\"",
+          "after": "                className=\"min-h-11 rounded-lg border border-neutral-300 dark:border-neutral-700 px-3.5 font-semibold text-xs cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400\""
+        },
+        {
+          "context": ".files.1.hunks.4",
+          "path": "src/tools/PdfEditorPro.tsx",
+          "before": "          className={`mt-7 rounded-2xl border-2 border-dashed px-5 py-10 sm:p-12 text-center transition-colors ${\n            dragOver\n              ? 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/20'\n              : 'border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#1b1b1e]'\n          }`}",
+          "after": "          className={`mt-4 rounded-2xl border px-4 py-4 text-center motion-safe:transition-colors sm:mt-6 sm:p-6 ${\n            dragOver\n              ? 'border-dashed border-emerald-600 bg-emerald-50/70 dark:border-emerald-400 dark:bg-emerald-950/20'\n              : 'border-slate-300 bg-white dark:border-slate-600 dark:bg-[#1b1b1e]'\n          }`}"
+        },
+        {
+          "context": ".files.1.hunks.5",
+          "path": "src/tools/PdfEditorPro.tsx",
+          "before": "            className=\"w-full sm:w-auto min-h-[52px] inline-flex items-center justify-center gap-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold px-8 py-3.5 text-base shadow-sm transition-all cursor-pointer\"",
+          "after": "            className=\"w-full sm:w-auto min-h-[52px] inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-5 py-2.5 text-sm sm:text-base cursor-pointer motion-safe:transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 dark:focus-visible:outline-emerald-400\""
+        },
+        {
+          "context": ".files.1.hunks.6",
+          "path": "src/tools/PdfEditorPro.tsx",
+          "before": "          <p className=\"mt-3.5 text-xs sm:text-sm text-neutral-500 dark:text-neutral-400\">",
+          "after": "          <p className=\"mt-2.5 text-xs sm:text-sm text-slate-600 dark:text-slate-300\">"
+        },
+        {
+          "context": ".files.1.hunks.7",
+          "path": "src/tools/PdfEditorPro.tsx",
+          "before": "          <div className=\"mt-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5\">",
+          "after": "          <div className=\"mt-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2\">"
+        },
+        {
+          "context": ".files.1.hunks.8",
+          "path": "src/tools/PdfEditorPro.tsx",
+          "before": "              onClick={() => handleStartBlank('a4')}\n              className=\"min-h-[44px] rounded-xl border border-neutral-300 dark:border-neutral-700 hover:border-emerald-500 px-4 py-2 text-xs font-semibold transition-colors cursor-pointer\"",
+          "after": "              onClick={() => handleStartBlank('a4')}\n              className=\"min-h-11 rounded-xl border border-neutral-300 dark:border-neutral-700 hover:border-emerald-600 px-4 py-2 text-xs font-semibold motion-safe:transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 dark:focus-visible:outline-emerald-400\""
+        },
+        {
+          "context": ".files.1.hunks.9",
+          "path": "src/tools/PdfEditorPro.tsx",
+          "before": "              onClick={() => handleStartBlank('letter')}\n              className=\"min-h-[44px] rounded-xl border border-neutral-300 dark:border-neutral-700 hover:border-emerald-500 px-4 py-2 text-xs font-semibold transition-colors cursor-pointer\"",
+          "after": "              onClick={() => handleStartBlank('letter')}\n              className=\"min-h-11 rounded-xl border border-neutral-300 dark:border-neutral-700 hover:border-emerald-600 px-4 py-2 text-xs font-semibold motion-safe:transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 dark:focus-visible:outline-emerald-400\""
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "D-15",
+      "scope": "Dedicated Editor copy",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "preBlob": "7cd27cc0ce1b3a2953a943ed9fc6c1511747f8ed",
+        "path": "src/pages/pdf-editor-pro.astro"
+      },
+      "operations": [
+        {
+          "context": ".hunks.0",
+          "path": "src/pages/pdf-editor-pro.astro",
+          "before": "const description = 'Edit existing PDF text, fill forms, sign, whiteout, permanently redact, run OCR, and organize pages directly in your browser with zero uploads.';",
+          "after": "const description = 'Edit PDF text, fill forms, sign, whiteout, redact, run OCR, and organize pages using browser-based tools.';"
+        },
+        {
+          "context": ".hunks.1",
+          "path": "src/pages/pdf-editor-pro.astro",
+          "before": "<div class=\"flex justify-between gap-2\"><dt class=\"font-semibold text-[#14161c] dark:text-[#f2f2f4]\">Server Uploads</dt><dd class=\"font-semibold text-emerald-600 dark:text-emerald-400\">None (0 bytes sent)</dd></div>",
+          "after": "<div class=\"flex justify-between gap-2\"><dt class=\"font-semibold text-[#14161c] dark:text-[#f2f2f4]\">Data sharing</dt><dd>Editing runs in your browser. Site resources, OCR assets and analytics may require separate network requests.</dd></div>"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    }
+  ]
+}

@@ -1,0 +1,495 @@
+{
+  "baseline": "58c0160dad78e3def3e33c333a7c3639fa776639",
+  "recipes": [
+    {
+      "id": "D-16",
+      "scope": "Eisenhower D03",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "preBlob": "98998d9e4e86753f9d267a2b2357912819ff0100",
+        "path": "src/tools/DevRelTools.tsx"
+      },
+      "operations": [
+        {
+          "context": ".hunks.0",
+          "path": "src/tools/DevRelTools.tsx",
+          "before": "<div className=\"min-w-[240px] flex-1\">",
+          "after": "<div className=\"min-w-0 flex-1 basis-[200px]\">"
+        },
+        {
+          "context": ".hunks.1",
+          "path": "src/tools/DevRelTools.tsx",
+          "before": "<div className=\"grid gap-4 sm:grid-cols-2\">\n        <Field label=\"List name",
+          "after": "<div className=\"grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2\">\n        <Field label=\"List name"
+        },
+        {
+          "context": ".hunks.2",
+          "path": "src/tools/DevRelTools.tsx",
+          "before": "<div className=\"grid gap-4 lg:grid-cols-2\">",
+          "after": "<div className=\"grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2\">"
+        },
+        {
+          "context": ".hunks.3",
+          "path": "src/tools/DevRelTools.tsx",
+          "before": "className=\"rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]\" aria-label={q.title}",
+          "after": "className=\"min-w-0 rounded-xl border border-[#e6e7ea] p-3 sm:p-4 dark:border-[#323238]\" aria-label={q.title}"
+        },
+        {
+          "context": ".hunks.4",
+          "path": "src/tools/DevRelTools.tsx",
+          "before": "className=\"mt-1 flex flex-wrap items-center gap-2 pl-7\"",
+          "after": "className=\"mt-1 flex min-w-0 flex-wrap items-center gap-2 pl-0 sm:pl-7\""
+        },
+        {
+          "context": ".hunks.5",
+          "path": "src/tools/DevRelTools.tsx",
+          "before": "className=\"input-field min-h-[44px] w-40 text-sm\"",
+          "after": "className=\"input-field min-h-[44px] min-w-0 max-w-full w-40 text-sm\""
+        },
+        {
+          "context": ".hunks.6",
+          "path": "src/tools/DevRelTools.tsx",
+          "before": "<p className=\"text-sm\" role=\"status\">Next up:",
+          "after": "<p className=\"break-words text-sm\" role=\"status\">Next up:"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "E-01",
+      "scope": "Profile picture owner R1",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "preBlob": "8c56b462849fea510c866cbbe6e6aee7ac6f0754",
+        "path": "src/tools/ZeroImageStudio.tsx"
+      },
+      "operations": [
+        {
+          "context": ".delta",
+          "path": "src/tools/ZeroImageStudio.tsx",
+          "before": "          owner.revoke = revoke;\n          setStatus(`Downloaded ${ppSize}×${ppSize} ${ext.toUpperCase()} profile picture (transparent outside the circle).`);",
+          "after": "          owner.revoke = revoke;\n          setError('');\n          setStatus(`Downloaded ${ppSize}×${ppSize} ${ext.toUpperCase()} profile picture (transparent outside the circle).`);"
+        },
+        {
+          "context": ".hunksFromStage6.0",
+          "path": "src/tools/ZeroImageStudio.tsx",
+          "before": "  const [ppImg, setPpImg] = useState<HTMLImageElement | null>(null);",
+          "after": "  const [ppImg, setPpImg] = useState<HTMLImageElement | null>(null);\n  const ppOwnerRef = useRef<{ file: File; image: HTMLImageElement | null; revoke: (() => void) | null } | null>(null);\n  const clearPpOwner = () => {\n    const old = ppOwnerRef.current;\n    ppOwnerRef.current = null;\n    old?.revoke?.();\n  };\n  useEffect(() => {\n    if (s === 'profile-picture-maker') return clearPpOwner;\n  }, [s]);"
+        },
+        {
+          "context": ".hunksFromStage6.1",
+          "path": "src/tools/ZeroImageStudio.tsx",
+          "before": "    const onPpFiles = async (fl: File[]) => {\n      if (!fl[0]) return;\n      setFiles(fl);\n      try { setPpImg(await fileToImage(fl[0])); setError(''); } catch { setError('Could not read that image.'); }\n    };\n    const downloadPp = async () => {\n      if (!ppImg) return;\n      const c = document.createElement('canvas');\n      drawPp(c, ppSize);\n      await preloadCaptionDrawing(caption);\n      drawCaptionOnCanvas(c.getContext('2d')!, caption, ppSize, ppSize);\n      c.toBlob((blob) => {\n        if (!blob) return;\n        const ext = ppFormat === 'png' ? 'png' : 'webp';\n        downloadBlob(blob, `profile-picture-${ppSize}x${ppSize}.${ext}`);\n        announceDownload(blob, `profile-picture-${ppSize}x${ppSize}.${ext}`);\n        setStatus(`Downloaded ${ppSize}×${ppSize} ${ext.toUpperCase()} profile picture (transparent outside the circle).`);\n      }, ppFormat === 'png' ? 'image/png' : 'image/webp', 0.98);\n    };\n",
+          "after": "    const onPpFiles = async (fl: File[]) => {\n      clearPpOwner();\n      setFiles(fl);\n      setPpImg(null);\n      setStatus('');\n      setError('');\n      if (!fl[0]) return;\n      const owner = { file: fl[0], image: null as HTMLImageElement | null, revoke: null as (() => void) | null };\n      ppOwnerRef.current = owner;\n      try {\n        const image = await fileToImage(owner.file);\n        if (ppOwnerRef.current !== owner) return;\n        owner.image = image;\n        setPpImg(image);\n      } catch {\n        if (ppOwnerRef.current === owner) setError('Could not read that image.');\n      }\n    };\n    const downloadPp = async () => {\n      const owner = ppOwnerRef.current;\n      if (!owner || !ppImg || owner.image !== ppImg || owner.file !== files[0]) return;\n      const current = () => ppOwnerRef.current === owner;\n      try {\n        const c = document.createElement('canvas');\n        drawPp(c, ppSize);\n        await preloadCaptionDrawing(caption);\n        if (!current()) return;\n        drawCaptionOnCanvas(c.getContext('2d')!, caption, ppSize, ppSize);\n        c.toBlob((blob) => {\n          if (!current()) return;\n          if (!blob) { setError('Could not export the profile picture.'); return; }\n          const ext = ppFormat === 'png' ? 'png' : 'webp';\n          owner.revoke?.();\n          const revoke = downloadBlobWithRevocation(blob, `profile-picture-${ppSize}x${ppSize}.${ext}`);\n          if (!current()) { revoke(); return; }\n          owner.revoke = revoke;\n          setError('');\n          setStatus(`Downloaded ${ppSize}×${ppSize} ${ext.toUpperCase()} profile picture (transparent outside the circle).`);\n        }, ppFormat === 'png' ? 'image/png' : 'image/webp', 0.98);\n      } catch {\n        if (current()) setError('Could not export the profile picture.');\n      }\n    };\n"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "E-04",
+      "scope": "Image Split conservation",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "path": "src/tools/ZeroImageStudio.tsx",
+        "mode": "100644",
+        "pre": {
+          "bytes": 116655,
+          "sha256": "0c649c350b787b6c7ec5d5db41899156ec5ede7f707579acbc4e3cf8adc98cd0",
+          "gitblob": "8c56b462849fea510c866cbbe6e6aee7ac6f0754"
+        },
+        "post": {
+          "bytes": 117561,
+          "sha256": "11595181802116cc100a844be6035a82fcdbebaf5748369cb0fe28eb7f1f7f86",
+          "gitblob": "32e57b7615043d7a174b1faf0328e900b37a527b"
+        }
+      },
+      "operations": [
+        {
+          "context": ".hunks.0",
+          "path": "src/tools/ZeroImageStudio.tsx",
+          "before": "      } else if (s === 'image-split') {\n        const img = await fileToImage(f0);\n        const cols = Math.max(1, Math.min(8, splitCols));\n        const rows = Math.max(1, Math.min(8, splitRows));\n        const tw = Math.floor(img.naturalWidth / cols);\n        const th = Math.floor(img.naturalHeight / rows);\n        const zip = new JSZip();\n        const c = document.createElement('canvas'); c.width = tw; c.height = th;\n        const ctx = c.getContext('2d')!;\n        for (let r = 0; r < rows; r++) {\n          for (let col = 0; col < cols; col++) {\n            ctx.clearRect(0, 0, tw, th);\n            ctx.drawImage(img, col * tw, r * th, tw, th, 0, 0, tw, th);\n            const blob = await new Promise<Blob>((res) => c.toBlob((b) => res(b!), 'image/png'));\n            zip.file(`${base}_tile_${r + 1}x${col + 1}.png`, blob);\n          }\n        }\n        setPreview(URL.createObjectURL(f0));\n        const blob = await zip.generateAsync({ type: 'blob' });\n        saveBlob(blob, `${base}_tiles_${cols}x${rows}.zip`);\n        setStatus(`Split into ${cols * rows} tiles of about ${tw}×${th} — ZIP downloaded.`);\n",
+          "after": "      } else if (s === 'image-split') {\n        const img = await fileToImage(f0);\n        const width = img.naturalWidth, height = img.naturalHeight;\n        const cols = splitCols, rows = splitRows;\n        if (!Number.isInteger(cols) || !Number.isInteger(rows) || cols < 1 || rows < 1 || cols > 8 || rows > 8) {\n          throw new Error('Choose a whole number of rows and columns from 1 to 8.');\n        }\n        if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width < cols || height < rows) {\n          throw new Error('The image must have at least one pixel in each requested row and column.');\n        }\n        const zip = new JSZip();\n        const c = document.createElement('canvas');\n        for (let r = 0; r < rows; r++) {\n          const y0 = Math.floor(r * height / rows), y1 = Math.floor((r + 1) * height / rows);\n          for (let col = 0; col < cols; col++) {\n            const x0 = Math.floor(col * width / cols), x1 = Math.floor((col + 1) * width / cols);\n            const tw = x1 - x0, th = y1 - y0;\n            c.width = tw; c.height = th;\n            if (c.width !== tw || c.height !== th) throw new Error('Could not create the requested image tile.');\n            const ctx = c.getContext('2d');\n            if (!ctx) throw new Error('Could not prepare the image tile.');\n            ctx.drawImage(img, x0, y0, tw, th, 0, 0, tw, th);\n            const blob = await new Promise<Blob>((resolve, reject) => c.toBlob((b) => {\n              if (!b || !b.size || b.type !== 'image/png') reject(new Error('Could not encode a PNG tile. No ZIP was saved.'));\n              else resolve(b);\n            }, 'image/png'));\n            zip.file(`${base}_tile_${r + 1}x${col + 1}.png`, blob);\n          }\n        }\n        setPreview(URL.createObjectURL(f0));\n        const blob = await zip.generateAsync({ type: 'blob' });\n        saveBlob(blob, `${base}_tiles_${cols}x${rows}.zip`);\n        setStatus(`Split into ${cols * rows} tiles covering ${width}×${height} pixels — ZIP downloaded.`);\n"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "E-05",
+      "scope": "Photo E017/E062 R1",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "path": "src/lib/imageEngine.ts",
+        "mode": "100644",
+        "pre": {
+          "bytes": 82706,
+          "sha256": "34a441daac3490c737e031a118747293b0453ee213b656c61ec5e43817edceaf",
+          "gitblob": "56e44e13b62f50011312d67c08b6b21255f618f1"
+        },
+        "r0": {
+          "bytes": 82836,
+          "sha256": "05fad42a4f03894919576d0998809ff7970a1d3c52128f8ef6889310afc76919",
+          "gitblob": "580f943584142d4fed688a96dbd81d1d414c654f"
+        },
+        "r1": {
+          "bytes": 82850,
+          "sha256": "acc5ba6c895965eb1ed8ddc6bb56cad0d3abb29631c95e33e26a8c0370341747",
+          "gitblob": "1dd36e8d01358854e735b2d0b4cac11766d13329"
+        }
+      },
+      "operations": [
+        {
+          "context": ".cumulativeHunks.0",
+          "path": "src/lib/imageEngine.ts",
+          "before": "    dw = Math.round(sw * scale); dh = Math.round(sh * scale);",
+          "after": "    dw = Math.max(1, Math.round(sw * scale)); dh = Math.max(1, Math.round(sh * scale));"
+        },
+        {
+          "context": ".cumulativeHunks.1",
+          "path": "src/lib/imageEngine.ts",
+          "before": "          const radius = (cell / 2) * (1 - lum);\n          const cx = x + cell / 2, cy = y + cell / 2;",
+          "after": "          const blockW = Math.min(cell, w - x), blockH = Math.min(cell, h - y);\n          const radius = (Math.min(blockW, blockH) / 2) * (1 - lum);\n          const cx = x + blockW / 2, cy = y + blockH / 2;"
+        },
+        {
+          "context": ".cumulativeHunks.2",
+          "path": "src/lib/imageEngine.ts",
+          "before": "              const v = d <= radius ? 0 : 255;",
+          "after": "              const v = radius > 0 && d <= radius ? 0 : 255;"
+        },
+        {
+          "context": ".initialHunks.0",
+          "path": "src/lib/imageEngine.ts",
+          "before": "    dw = Math.round(sw * scale); dh = Math.round(sh * scale);",
+          "after": "    dw = Math.max(1, Math.round(sw * scale)); dh = Math.max(1, Math.round(sh * scale));"
+        },
+        {
+          "context": ".initialHunks.1",
+          "path": "src/lib/imageEngine.ts",
+          "before": "          const radius = (cell / 2) * (1 - lum);\n          const cx = x + cell / 2, cy = y + cell / 2;",
+          "after": "          const blockW = Math.min(cell, w - x), blockH = Math.min(cell, h - y);\n          const radius = (Math.min(blockW, blockH) / 2) * (1 - lum);\n          const cx = x + blockW / 2, cy = y + blockH / 2;"
+        },
+        {
+          "context": ".incrementalR1.0",
+          "path": "src/lib/imageEngine.ts",
+          "before": "              const v = d <= radius ? 0 : 255;",
+          "after": "              const v = radius > 0 && d <= radius ? 0 : 255;"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "E-07",
+      "scope": "Video→GIF tempo/input URL",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639"
+      },
+      "operations": [
+        {
+          "context": ".specs.0.hunks.0",
+          "path": "src/tools/ZeroImageSpecial.tsx",
+          "before": "    setBusy(true); setError(''); setStatus('Reading video…');\n    try {\n      const url = URL.createObjectURL(file);",
+          "after": "    setBusy(true); setError(''); setStatus('Reading video…');\n    let url: string | null = null;\n    try {\n      url = URL.createObjectURL(file);"
+        },
+        {
+          "context": ".specs.0.hunks.1",
+          "path": "src/tools/ZeroImageSpecial.tsx",
+          "before": "      const delay = Math.round(1000 / fps);\n      for (let i = 0; i < count; i++) {\n        const t = s0 + (i / count) * len;",
+          "after": "      for (let i = 0; i < count; i++) {\n        // GIF delays are centiseconds; distribute the rounded total duration.\n        const delay = Math.max(2, Math.round(((i + 1) * len * 100) / count) - Math.round((i * len * 100) / count));\n        const t = s0 + (i / count) * len;"
+        },
+        {
+          "context": ".specs.0.hunks.2",
+          "path": "src/tools/ZeroImageSpecial.tsx",
+          "before": "      URL.revokeObjectURL(url);\n      const bytes = encodeGif(frames, { loop, colors: colors as 64 | 128 | 256 });",
+          "after": "      URL.revokeObjectURL(url);\n      url = null;\n      const bytes = encodeGif(frames, { loop, colors: colors as 64 | 128 | 256 });"
+        },
+        {
+          "context": ".specs.0.hunks.3",
+          "path": "src/tools/ZeroImageSpecial.tsx",
+          "before": "    } catch (e) {\n      setError((e as Error).message);\n    } finally { setBusy(false); }\n  };\n\n  return (\n    <div className=\"grid items-start gap-4 text-xs lg:grid-cols-[320px_minmax(0,1fr)]\">",
+          "after": "    } catch (e) {\n      setError((e as Error).message);\n    } finally {\n      if (url) URL.revokeObjectURL(url);\n      setBusy(false);\n    }\n  };\n\n  return (\n    <div className=\"grid items-start gap-4 text-xs lg:grid-cols-[320px_minmax(0,1fr)]\">"
+        },
+        {
+          "context": ".specs.1.hunks.0",
+          "path": "src/tools/ZeroImageStudio.tsx",
+          "before": "          frames.push({ data: ctx.getImageData(0, 0, w, h).data, width: w, height: h, delay: gifDelay });",
+          "after": "          frames.push({ data: ctx.getImageData(0, 0, w, h).data, width: w, height: h, delay: Math.round(gifDelay / 10) });"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "E-09",
+      "scope": "Background Generator error/lock",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "preBlob": "3f874be4086e3167e34ed64a8dac78a83a418f28",
+        "path": "src/tools/ZeroImageSpecial.tsx"
+      },
+      "operations": [
+        {
+          "context": ".hunks.0",
+          "path": "src/tools/ZeroImageSpecial.tsx",
+          "before": "  const [preview, setPreview] = useState('');\n  const [busy, setBusy] = useState(false);\n  // Caption / signature overlay (user order 2026-12-05): OFF by default.",
+          "after": "  const [preview, setPreview] = useState('');\n  const [busy, setBusy] = useState(false);\n  const [error, setError] = useState('');\n  const generatingRef = useRef(false);\n  // Caption / signature overlay (user order 2026-12-05): OFF by default."
+        },
+        {
+          "context": ".hunks.1",
+          "path": "src/tools/ZeroImageSpecial.tsx",
+          "before": "  const generate = async (download: boolean) => {\n    setBusy(true);\n    const [w, h] = BG_SIZES[size];\n    const c = render(w, h);\n    await preloadCaptionDrawing(caption);\n    drawCaptionOnCanvas(c.getContext('2d')!, caption, w, h);\n    setPreview(c.toDataURL('image/png'));\n    if (download) c.toBlob((b) => b && downloadBlob(b, `background-${w}x${h}.png`), 'image/png');\n    setBusy(false);\n  };",
+          "after": "  const generate = async (download: boolean) => {\n    if (generatingRef.current) return;\n    generatingRef.current = true;\n    setBusy(true); setError('');\n    try {\n      const [w, h] = BG_SIZES[size];\n      const c = render(w, h);\n      await preloadCaptionDrawing(caption);\n      drawCaptionOnCanvas(c.getContext('2d')!, caption, w, h);\n      setPreview(c.toDataURL('image/png'));\n      if (download) {\n        const blob = await new Promise<Blob>((resolve, reject) => {\n          c.toBlob((b) => b ? resolve(b) : reject(new Error('Could not encode the PNG background.')), 'image/png');\n        });\n        downloadBlob(blob, `background-${w}x${h}.png`);\n      }\n    } catch (err) {\n      setError(err instanceof Error ? err.message : 'Could not generate the background.');\n    } finally {\n      generatingRef.current = false;\n      setBusy(false);\n    }\n  };"
+        },
+        {
+          "context": ".hunks.2",
+          "path": "src/tools/ZeroImageSpecial.tsx",
+          "before": "        <button type=\"button\" onClick={() => generate(false)} className=\"btn-primary w-full\">Generate preview</button>\n        <button type=\"button\" disabled={busy} onClick={() => generate(true)} className=\"btn-secondary w-full\">Download PNG</button>\n        {preview && <CaptionControls caption={caption} onChange={setCaption} />}",
+          "after": "        <button type=\"button\" disabled={busy} onClick={() => generate(false)} className=\"btn-primary w-full\">Generate preview</button>\n        <button type=\"button\" disabled={busy} onClick={() => generate(true)} className=\"btn-secondary w-full\">Download PNG</button>\n        {error && <p role=\"alert\" className=\"text-sm text-red-600 dark:text-red-400\">{error}</p>}\n        {preview && <CaptionControls caption={caption} onChange={setCaption} />}"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "E-10",
+      "scope": "Text Favicon owner manifest",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "preBlob": "3f874be4086e3167e34ed64a8dac78a83a418f28",
+        "path": "src/tools/ZeroImageSpecial.tsx"
+      },
+      "operations": [
+        {
+          "context": ".hunks.0",
+          "path": "src/tools/ZeroImageSpecial.tsx",
+          "before": "  const [text, setText] = useState('ZP');\n  const [bg, setBg] = useState('#2563eb');",
+          "after": "  const [text, setText] = useState('ZP');\n  const [appName, setAppName] = useState('My Site');\n  const [shortName, setShortName] = useState('');\n  const [bg, setBg] = useState('#2563eb');"
+        },
+        {
+          "context": ".hunks.1",
+          "path": "src/tools/ZeroImageSpecial.tsx",
+          "before": "    const manifest = { name: 'ZeroPDF', short_name: 'ZeroPDF', icons: [{ src: '/favicon-192x192.png', sizes: '192x192', type: 'image/png' }, { src: '/favicon-512x512.png', sizes: '512x512', type: 'image/png' }] };",
+          "after": "    const name = appName.trim() || 'My Site';\n    const manifest = { name, short_name: shortName.trim() || name, icons: [{ src: 'favicon-192x192.png', sizes: '192x192', type: 'image/png' }, { src: 'favicon-512x512.png', sizes: '512x512', type: 'image/png' }] };"
+        },
+        {
+          "context": ".hunks.2",
+          "path": "src/tools/ZeroImageSpecial.tsx",
+          "before": "        <label>Letter / emoji (1–2 chars)<input value={text} onChange={(e) => setText(e.target.value)} maxLength={2} className=\"input-field text-center text-2xl font-bold\" /></label>",
+          "after": "        <label>Letter / emoji (1–2 chars)<input value={text} onChange={(e) => setText(e.target.value)} maxLength={2} className=\"input-field text-center text-2xl font-bold\" /></label>\n        <label>Site / app name<input value={appName} onChange={(e) => setAppName(e.target.value)} maxLength={80} className=\"input-field\" /></label>\n        <label>Short name (optional)<input value={shortName} onChange={(e) => setShortName(e.target.value)} maxLength={24} className=\"input-field\" /></label>\n        <p className=\"text-xs\">The manifest uses icons beside it. The included HTML snippet assumes the files are at your site root.</p>"
+        },
+        {
+          "context": ".hunks.3",
+          "path": "src/tools/ZeroImageSpecial.tsx",
+          "before": "              <span className=\"mr-2 inline-block h-4 w-4 rounded-sm align-middle\" style={{ background: bg }} /> ZeroPDF — browser tab mock",
+          "after": "              <span className=\"mr-2 inline-block h-4 w-4 rounded-sm align-middle\" style={{ background: bg }} /> {appName.trim() || 'My Site'} — browser tab mock"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "E-11",
+      "scope": "Screenshot PNG export failure R1b",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "path": "src/components/ScreenshotEditor.tsx"
+      },
+      "operations": [
+        {
+          "context": ".hunks.0",
+          "path": "src/components/ScreenshotEditor.tsx",
+          "before": "      await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob() })]);\n      setStatus('Copied the edited image. Paste it anywhere with Ctrl+V.');\n    } catch (err: any) {\n      setStatus(`Couldn't copy: ${err.message || err}. Use Download PNG instead.`);\n    }",
+          "after": "      const png = pngBlob();\n      // Observe a possible encode rejection even if ClipboardItem/write throws\n      // before it consumes the promise. Keep the write inside the user click.\n      void png.catch(() => {});\n      const write = navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);\n      await Promise.all([png, write]);\n      setStatus('Copied the edited image. Paste it anywhere with Ctrl+V.');\n    } catch (err: any) {\n      const message = String(err?.message ?? (typeof err === 'string' ? err : 'PNG export failed'));\n      setStatus(`Couldn't copy: ${message.replace(/[.!?]\\s*$/, '')}. Use Download PNG instead.`);\n    }"
+        },
+        {
+          "context": ".hunks.1",
+          "path": "src/components/ScreenshotEditor.tsx",
+          "before": "      downloadBlob(blob, `${st.name}-edited.png`);\n    } catch (err: any) {\n      setStatus(`Couldn't download: ${err.message || err}.`);\n    }",
+          "after": "      downloadBlob(blob, `${st.name}-edited.png`);\n      setStatus('PNG download started.');\n    } catch (err: any) {\n      const message = String(err?.message ?? (typeof err === 'string' ? err : 'PNG export failed'));\n      setStatus(`Couldn't download: ${message.replace(/[.!?]\\s*$/, '')}.`);\n    }"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "E-12",
+      "scope": "E004 R2 conservative blank scan + copy",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "path": "src/lib/pdfEngine.ts",
+        "mode": "100644",
+        "pre": {
+          "bytes": 56777,
+          "sha256": "009c2b743a273f8b19d921f69ccf89f4fdc955e4eddfffed90fa6af3e27d1ce1",
+          "gitblob": "3364727bfcbabe9cb37a6436ce057d45102efbef"
+        },
+        "r1": {
+          "bytes": 58627,
+          "sha256": "dc06228e90d5f6fd90fc78783c54fed0db5e695f9d03789582ec608528c6601b",
+          "gitblob": "9aeb8fde997c94be24041eb21e8b00cb9477fa5a"
+        },
+        "r2": {
+          "bytes": 59028,
+          "sha256": "a4380aaa7a734cdec2c7504fb888c49ccaae6fd45b41f68e5007f5d07a074a53",
+          "gitblob": "b94bbed34cbad3e131cef4d6c96b6dd9e50cf812"
+        }
+      },
+      "operations": [
+        {
+          "context": ".cumulativeHunks.0",
+          "path": "src/lib/pdfEngine.ts",
+          "before": "/** Blank-page detection: renders each page small and measures ink\n * coverage. A page is blank when under 0.2% of pixels differ from white. */\nexport async function detectBlankPages(bytes: Uint8Array, onProgress?: (p: number) => void): Promise<number[]> {\n  const pdf = await loadPdfJs(bytes);\n  const blank: number[] = [];\n  for (let i = 1; i <= pdf.numPages; i++) {\n    const canvas = await renderPageToCanvas(pdf, i, 0.5);\n    const ctx = canvas.getContext('2d')!;\n    const img = ctx.getImageData(0, 0, canvas.width, canvas.height);\n    const d = img.data;\n    let ink = 0;\n    const total = d.length / 4;\n    const step = 4;\n    for (let p = 0; p < d.length; p += 4 * step) {\n      if (d[p] < 250 || d[p + 1] < 250 || d[p + 2] < 250) ink++;\n    }\n    if (ink / Math.max(1, total / step) < 0.002) blank.push(i);\n    onProgress?.(Math.round((i / pdf.numPages) * 100));\n  }\n  return blank;\n}\n",
+          "after": "/** Conservative blank-page detection: preserve any non-white rendered pixel,\n * searchable text, annotations, or a page too large to inspect safely.\n * A white raster is not proof that the original PDF contains no hidden objects. */\nexport async function detectBlankPages(bytes: Uint8Array, onProgress?: (p: number) => void): Promise<number[]> {\n  const pdf = await loadPdfJs(bytes);\n  const blank: number[] = [];\n  const scale = 2;\n  const maxPixels = 8_388_608;\n  try {\n    for (let i = 1; i <= pdf.numPages; i++) {\n      const page = await pdf.getPage(i);\n      try {\n        const viewport = page.getViewport({ scale });\n        const w = Math.ceil(viewport.width);\n        const h = Math.ceil(viewport.height);\n        const canInspect = Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0 &&\n          w <= 8192 && h <= 8192 && w * h <= maxPixels;\n        if (canInspect) {\n          const text = await page.getTextContent();\n          const annotations = await page.getAnnotations();\n          const hasText = text.items.some((item) => 'str' in item && item.str.length > 0);\n          if (!hasText && annotations.length === 0) {\n            // Preserve the entire fractional viewport, including the final\n            // partial row/column. The shared renderer floors canvas dimensions.\n            const canvas = document.createElement('canvas');\n            try {\n              canvas.width = w;\n              canvas.height = h;\n              if (canvas.width !== w || canvas.height !== h) throw new Error('PDF page raster dimensions do not match the inspection bounds.');\n              const ctx = canvas.getContext('2d');\n              if (!ctx) throw new Error('Could not inspect PDF page pixels.');\n              ctx.fillStyle = '#ffffff';\n              ctx.fillRect(0, 0, w, h);\n              await page.render({ canvasContext: ctx, viewport }).promise;\n              const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);\n              if (!data.length || data.length !== canvas.width * canvas.height * 4) {\n                throw new Error('Could not inspect the entire PDF page.');\n              }\n              let allWhite = true;\n              for (let p = 0; p < data.length; p += 4) {\n                if (data[p] !== 255 || data[p + 1] !== 255 || data[p + 2] !== 255 || data[p + 3] !== 255) {\n                  allWhite = false;\n                  break;\n                }\n              }\n              if (allWhite) blank.push(i);\n            } finally {\n              try { canvas.width = 1; canvas.height = 1; } catch { /* preserve scan outcome */ }\n            }\n          }\n        }\n      } finally {\n        // All page rendering/text calls above have settled. Cleanup is best\n        // effort: a cleanup error must not replace the inspection error.\n        try { page.cleanup(); } catch { /* loadingTask.destroy still runs */ }\n      }\n      onProgress?.(Math.round((i / pdf.numPages) * 100));\n    }\n    return blank;\n  } finally {\n    // pdfjs-dist 6.5 exposes destruction on the document's loading task.\n    try { await pdf.loadingTask.destroy(); } catch { /* preserve scan outcome */ }\n  }\n}\n"
+        },
+        {
+          "context": ".incrementalHunks.0",
+          "path": "src/lib/pdfEngine.ts",
+          "before": "/** Conservative blank-page detection: preserve any non-white rendered pixel,\n * searchable text, annotations, or a page too large to inspect safely.\n * A white raster is not proof that the original PDF contains no hidden objects. */\nexport async function detectBlankPages(bytes: Uint8Array, onProgress?: (p: number) => void): Promise<number[]> {\n  const pdf = await loadPdfJs(bytes);\n  const blank: number[] = [];\n  const scale = 2;\n  const maxPixels = 8_388_608;\n  try {\n    for (let i = 1; i <= pdf.numPages; i++) {\n      const page = await pdf.getPage(i);\n      try {\n        const viewport = page.getViewport({ scale });\n        const w = Math.floor(viewport.width);\n        const h = Math.floor(viewport.height);\n        const canInspect = Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0 &&\n          w <= 8192 && h <= 8192 && w * h <= maxPixels;\n        if (canInspect) {\n          const text = await page.getTextContent();\n          const annotations = await page.getAnnotations();\n          const hasText = text.items.some((item) => 'str' in item && item.str.length > 0);\n          if (!hasText && annotations.length === 0) {\n            const canvas = await renderPageToCanvas(pdf, i, scale);\n            try {\n              if (canvas.width !== w || canvas.height !== h) throw new Error('PDF page raster dimensions do not match the inspection bounds.');\n              const ctx = canvas.getContext('2d');\n              if (!ctx) throw new Error('Could not inspect PDF page pixels.');\n              const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);\n              if (!data.length || data.length !== canvas.width * canvas.height * 4) {\n                throw new Error('Could not inspect the entire PDF page.');\n              }\n              let allWhite = true;\n              for (let p = 0; p < data.length; p += 4) {\n                if (data[p] !== 255 || data[p + 1] !== 255 || data[p + 2] !== 255 || data[p + 3] !== 255) {\n                  allWhite = false;\n                  break;\n                }\n              }\n              if (allWhite) blank.push(i);\n            } finally {\n              canvas.width = 1;\n              canvas.height = 1;\n            }\n          }\n        }\n      } finally {\n        // All page rendering/text calls above have settled. Cleanup is best\n        // effort: a cleanup error must not replace the inspection error.\n        try { page.cleanup(); } catch { /* loadingTask.destroy still runs */ }\n      }\n      onProgress?.(Math.round((i / pdf.numPages) * 100));\n    }\n    return blank;\n  } finally {\n    // pdfjs-dist 6.5 exposes destruction on the document's loading task.\n    try { await pdf.loadingTask.destroy(); } catch { /* preserve scan outcome */ }\n  }\n}\n",
+          "after": "/** Conservative blank-page detection: preserve any non-white rendered pixel,\n * searchable text, annotations, or a page too large to inspect safely.\n * A white raster is not proof that the original PDF contains no hidden objects. */\nexport async function detectBlankPages(bytes: Uint8Array, onProgress?: (p: number) => void): Promise<number[]> {\n  const pdf = await loadPdfJs(bytes);\n  const blank: number[] = [];\n  const scale = 2;\n  const maxPixels = 8_388_608;\n  try {\n    for (let i = 1; i <= pdf.numPages; i++) {\n      const page = await pdf.getPage(i);\n      try {\n        const viewport = page.getViewport({ scale });\n        const w = Math.ceil(viewport.width);\n        const h = Math.ceil(viewport.height);\n        const canInspect = Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0 &&\n          w <= 8192 && h <= 8192 && w * h <= maxPixels;\n        if (canInspect) {\n          const text = await page.getTextContent();\n          const annotations = await page.getAnnotations();\n          const hasText = text.items.some((item) => 'str' in item && item.str.length > 0);\n          if (!hasText && annotations.length === 0) {\n            // Preserve the entire fractional viewport, including the final\n            // partial row/column. The shared renderer floors canvas dimensions.\n            const canvas = document.createElement('canvas');\n            try {\n              canvas.width = w;\n              canvas.height = h;\n              if (canvas.width !== w || canvas.height !== h) throw new Error('PDF page raster dimensions do not match the inspection bounds.');\n              const ctx = canvas.getContext('2d');\n              if (!ctx) throw new Error('Could not inspect PDF page pixels.');\n              ctx.fillStyle = '#ffffff';\n              ctx.fillRect(0, 0, w, h);\n              await page.render({ canvasContext: ctx, viewport }).promise;\n              const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);\n              if (!data.length || data.length !== canvas.width * canvas.height * 4) {\n                throw new Error('Could not inspect the entire PDF page.');\n              }\n              let allWhite = true;\n              for (let p = 0; p < data.length; p += 4) {\n                if (data[p] !== 255 || data[p + 1] !== 255 || data[p + 2] !== 255 || data[p + 3] !== 255) {\n                  allWhite = false;\n                  break;\n                }\n              }\n              if (allWhite) blank.push(i);\n            } finally {\n              try { canvas.width = 1; canvas.height = 1; } catch { /* preserve scan outcome */ }\n            }\n          }\n        }\n      } finally {\n        // All page rendering/text calls above have settled. Cleanup is best\n        // effort: a cleanup error must not replace the inspection error.\n        try { page.cleanup(); } catch { /* loadingTask.destroy still runs */ }\n      }\n      onProgress?.(Math.round((i / pdf.numPages) * 100));\n    }\n    return blank;\n  } finally {\n    // pdfjs-dist 6.5 exposes destruction on the document's loading task.\n    try { await pdf.loadingTask.destroy(); } catch { /* preserve scan outcome */ }\n  }\n}\n"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "E-12",
+      "scope": "E004 R2 conservative blank scan + copy",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "mode": "100644",
+        "pre": {
+          "bytes": 56777,
+          "sha256": "009c2b743a273f8b19d921f69ccf89f4fdc955e4eddfffed90fa6af3e27d1ce1",
+          "gitblob": "3364727bfcbabe9cb37a6436ce057d45102efbef"
+        },
+        "r0": {
+          "bytes": 57894,
+          "sha256": "f00c620895055df8a5f65f7d9add5f9e90834936736ea29daa3613e4fba266a8",
+          "gitblob": "923d72a65ae3b9be940b8cd51b3096e341b7b12c"
+        },
+        "r1": {
+          "bytes": 58627,
+          "sha256": "dc06228e90d5f6fd90fc78783c54fed0db5e695f9d03789582ec608528c6601b",
+          "gitblob": "9aeb8fde997c94be24041eb21e8b00cb9477fa5a"
+        }
+      },
+      "operations": [
+        {
+          "context": ".cumulativeHunks.0",
+          "path": null,
+          "before": "/** Blank-page detection: renders each page small and measures ink\n * coverage. A page is blank when under 0.2% of pixels differ from white. */\nexport async function detectBlankPages(bytes: Uint8Array, onProgress?: (p: number) => void): Promise<number[]> {\n  const pdf = await loadPdfJs(bytes);\n  const blank: number[] = [];\n  for (let i = 1; i <= pdf.numPages; i++) {\n    const canvas = await renderPageToCanvas(pdf, i, 0.5);\n    const ctx = canvas.getContext('2d')!;\n    const img = ctx.getImageData(0, 0, canvas.width, canvas.height);\n    const d = img.data;\n    let ink = 0;\n    const total = d.length / 4;\n    const step = 4;\n    for (let p = 0; p < d.length; p += 4 * step) {\n      if (d[p] < 250 || d[p + 1] < 250 || d[p + 2] < 250) ink++;\n    }\n    if (ink / Math.max(1, total / step) < 0.002) blank.push(i);\n    onProgress?.(Math.round((i / pdf.numPages) * 100));\n  }\n  return blank;\n}\n",
+          "after": "/** Conservative blank-page detection: preserve any non-white rendered pixel,\n * searchable text, annotations, or a page too large to inspect safely.\n * A white raster is not proof that the original PDF contains no hidden objects. */\nexport async function detectBlankPages(bytes: Uint8Array, onProgress?: (p: number) => void): Promise<number[]> {\n  const pdf = await loadPdfJs(bytes);\n  const blank: number[] = [];\n  const scale = 2;\n  const maxPixels = 8_388_608;\n  try {\n    for (let i = 1; i <= pdf.numPages; i++) {\n      const page = await pdf.getPage(i);\n      try {\n        const viewport = page.getViewport({ scale });\n        const w = Math.floor(viewport.width);\n        const h = Math.floor(viewport.height);\n        const canInspect = Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0 &&\n          w <= 8192 && h <= 8192 && w * h <= maxPixels;\n        if (canInspect) {\n          const text = await page.getTextContent();\n          const annotations = await page.getAnnotations();\n          const hasText = text.items.some((item) => 'str' in item && item.str.length > 0);\n          if (!hasText && annotations.length === 0) {\n            const canvas = await renderPageToCanvas(pdf, i, scale);\n            try {\n              if (canvas.width !== w || canvas.height !== h) throw new Error('PDF page raster dimensions do not match the inspection bounds.');\n              const ctx = canvas.getContext('2d');\n              if (!ctx) throw new Error('Could not inspect PDF page pixels.');\n              const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);\n              if (!data.length || data.length !== canvas.width * canvas.height * 4) {\n                throw new Error('Could not inspect the entire PDF page.');\n              }\n              let allWhite = true;\n              for (let p = 0; p < data.length; p += 4) {\n                if (data[p] !== 255 || data[p + 1] !== 255 || data[p + 2] !== 255 || data[p + 3] !== 255) {\n                  allWhite = false;\n                  break;\n                }\n              }\n              if (allWhite) blank.push(i);\n            } finally {\n              canvas.width = 1;\n              canvas.height = 1;\n            }\n          }\n        }\n      } finally {\n        // All page rendering/text calls above have settled. Cleanup is best\n        // effort: a cleanup error must not replace the inspection error.\n        try { page.cleanup(); } catch { /* loadingTask.destroy still runs */ }\n      }\n      onProgress?.(Math.round((i / pdf.numPages) * 100));\n    }\n    return blank;\n  } finally {\n    // pdfjs-dist 6.5 exposes destruction on the document's loading task.\n    try { await pdf.loadingTask.destroy(); } catch { /* preserve scan outcome */ }\n  }\n}\n"
+        },
+        {
+          "context": ".incrementalHunks.0",
+          "path": null,
+          "before": "/** Conservative blank-page detection: preserve any non-white rendered pixel,\n * searchable text, annotations, or a page too large to inspect safely.\n * A white raster is not proof that the original PDF contains no hidden objects. */\nexport async function detectBlankPages(bytes: Uint8Array, onProgress?: (p: number) => void): Promise<number[]> {\n  const pdf = await loadPdfJs(bytes);\n  const blank: number[] = [];\n  const scale = 2;\n  const maxPixels = 8_388_608;\n  for (let i = 1; i <= pdf.numPages; i++) {\n    const page = await pdf.getPage(i);\n    const viewport = page.getViewport({ scale });\n    const w = Math.floor(viewport.width);\n    const h = Math.floor(viewport.height);\n    const canInspect = Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0 &&\n      w <= 8192 && h <= 8192 && w * h <= maxPixels;\n    if (canInspect) {\n      const text = await page.getTextContent();\n      const annotations = await page.getAnnotations();\n      const hasText = text.items.some((item) => 'str' in item && item.str.length > 0);\n      if (!hasText && annotations.length === 0) {\n        const canvas = await renderPageToCanvas(pdf, i, scale);\n        try {\n          const ctx = canvas.getContext('2d');\n          if (!ctx) throw new Error('Could not inspect PDF page pixels.');\n          const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);\n          if (!data.length || data.length !== canvas.width * canvas.height * 4) {\n            throw new Error('Could not inspect the entire PDF page.');\n          }\n          let allWhite = true;\n          for (let p = 0; p < data.length; p += 4) {\n            if (data[p] !== 255 || data[p + 1] !== 255 || data[p + 2] !== 255 || data[p + 3] !== 255) {\n              allWhite = false;\n              break;\n            }\n          }\n          if (allWhite) blank.push(i);\n        } finally {\n          canvas.width = 1;\n          canvas.height = 1;\n        }\n      }\n    }\n    onProgress?.(Math.round((i / pdf.numPages) * 100));\n  }\n  return blank;\n}\n",
+          "after": "/** Conservative blank-page detection: preserve any non-white rendered pixel,\n * searchable text, annotations, or a page too large to inspect safely.\n * A white raster is not proof that the original PDF contains no hidden objects. */\nexport async function detectBlankPages(bytes: Uint8Array, onProgress?: (p: number) => void): Promise<number[]> {\n  const pdf = await loadPdfJs(bytes);\n  const blank: number[] = [];\n  const scale = 2;\n  const maxPixels = 8_388_608;\n  try {\n    for (let i = 1; i <= pdf.numPages; i++) {\n      const page = await pdf.getPage(i);\n      try {\n        const viewport = page.getViewport({ scale });\n        const w = Math.floor(viewport.width);\n        const h = Math.floor(viewport.height);\n        const canInspect = Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0 &&\n          w <= 8192 && h <= 8192 && w * h <= maxPixels;\n        if (canInspect) {\n          const text = await page.getTextContent();\n          const annotations = await page.getAnnotations();\n          const hasText = text.items.some((item) => 'str' in item && item.str.length > 0);\n          if (!hasText && annotations.length === 0) {\n            const canvas = await renderPageToCanvas(pdf, i, scale);\n            try {\n              if (canvas.width !== w || canvas.height !== h) throw new Error('PDF page raster dimensions do not match the inspection bounds.');\n              const ctx = canvas.getContext('2d');\n              if (!ctx) throw new Error('Could not inspect PDF page pixels.');\n              const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);\n              if (!data.length || data.length !== canvas.width * canvas.height * 4) {\n                throw new Error('Could not inspect the entire PDF page.');\n              }\n              let allWhite = true;\n              for (let p = 0; p < data.length; p += 4) {\n                if (data[p] !== 255 || data[p + 1] !== 255 || data[p + 2] !== 255 || data[p + 3] !== 255) {\n                  allWhite = false;\n                  break;\n                }\n              }\n              if (allWhite) blank.push(i);\n            } finally {\n              canvas.width = 1;\n              canvas.height = 1;\n            }\n          }\n        }\n      } finally {\n        // All page rendering/text calls above have settled. Cleanup is best\n        // effort: a cleanup error must not replace the inspection error.\n        try { page.cleanup(); } catch { /* loadingTask.destroy still runs */ }\n      }\n      onProgress?.(Math.round((i / pdf.numPages) * 100));\n    }\n    return blank;\n  } finally {\n    // pdfjs-dist 6.5 exposes destruction on the document's loading task.\n    try { await pdf.loadingTask.destroy(); } catch { /* preserve scan outcome */ }\n  }\n}\n"
+        },
+        {
+          "context": ".copyCompanion.hunks.0",
+          "path": "src/tools/EssentialPdfTools.tsx",
+          "before": "No blank pages found — nothing to delete.",
+          "after": "No pages identified as blank — nothing to delete."
+        },
+        {
+          "context": ".copyCompanion.hunks.1",
+          "path": "src/tools/EssentialPdfTools.tsx",
+          "before": "Delete only blank pages (detect automatically — renders each page and measures ink)",
+          "after": "Delete detected blank pages (conservative check; uncertain or oversized pages are kept)"
+        },
+        {
+          "context": ".copyCompanion.hunks.2",
+          "path": "src/tools/EssentialPdfTools.tsx",
+          "before": "`Found ${b.length} blank page(s): ${b.join(', ')}.` : 'No blank pages found.'",
+          "after": "`Identified ${b.length} blank page(s): ${b.join(', ')}.` : 'No pages identified as blank.'"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "E-13",
+      "scope": "E105 EXIF R1 all8 + conflicting APP1",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "path": "src/lib/convertEngine.ts",
+        "mode": "100644",
+        "pre": {
+          "bytes": 37079,
+          "sha256": "7f28324fa0edadf6f7238ec62a115844b5d59a8d9678c9f1c8a55f70204c997e",
+          "gitblob": "cd8b650a4070b4fc1fc9474ffc8382091a99598e"
+        },
+        "r0": {
+          "bytes": 40944,
+          "sha256": "c0ca2b06b3a0dd650e2fccce01440c0e7419b1e18c657385a1fdf7e347863956",
+          "gitblob": "bd0d840ddcfef73bf25e1137609d62f214faa137"
+        },
+        "r1": {
+          "bytes": 41317,
+          "sha256": "44a0803866e86547c0aa2a476179eb5ee6752d8659dbd0f456e831e5f80af55b",
+          "gitblob": "090324c921dd813a1031423a7c3e9c77f8b8cc31"
+        }
+      },
+      "operations": [
+        {
+          "context": ".incrementalHunks.0",
+          "path": "src/lib/convertEngine.ts",
+          "before": "/** Read the numeric JPEG EXIF orientation within a bounded APP1 segment.\n * Return 1 for absent orientation, null for malformed orientation metadata.\n * Never read beyond a segment or invent a transform from uncertain bytes. */\nfunction jpegExifOrientation(bytes: Uint8Array): number | null {\n  if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return null;\n  let pos = 2;\n  while (pos < bytes.length) {\n    if (bytes[pos++] !== 0xff) return null;\n    while (pos < bytes.length && bytes[pos] === 0xff) pos++;\n    const marker = bytes[pos++];\n    if (marker === 0xda || marker === 0xd9) return 1;\n    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;\n    if (!marker || pos + 2 > bytes.length) return null;\n    const length = (bytes[pos] << 8) | bytes[pos + 1];\n    if (length < 2 || pos + length > bytes.length) return null;\n    const start = pos + 2, end = pos + length;\n    if (marker === 0xe1 && end - start >= 4 &&\n        bytes[start] === 0x45 && bytes[start + 1] === 0x78 && bytes[start + 2] === 0x69 &&\n        bytes[start + 3] === 0x66) {\n      if (end - start < 6 || bytes[start + 4] !== 0 || bytes[start + 5] !== 0) return null;\n      const base = start + 6;\n      if (end - base < 8) return null;\n      const little = bytes[base] === 0x49 && bytes[base + 1] === 0x49;\n      const big = bytes[base] === 0x4d && bytes[base + 1] === 0x4d;\n      if (!little && !big) return null;\n      const view = new DataView(bytes.buffer, bytes.byteOffset + base, end - base);\n      if (view.getUint16(2, little) !== 42) return null;\n      const ifd = view.getUint32(4, little);\n      if (ifd < 8 || ifd > view.byteLength - 2) return null;\n      const count = view.getUint16(ifd, little);\n      if (count > Math.floor((view.byteLength - ifd - 2) / 12)) return null;\n      let orientation: number | null = null;\n      for (let i = 0; i < count; i++) {\n        const entry = ifd + 2 + i * 12;\n        if (view.getUint16(entry, little) !== 0x0112) continue;\n        if (orientation !== null || view.getUint16(entry + 2, little) !== 3 ||\n            view.getUint32(entry + 4, little) !== 1) return null;\n        const value = view.getUint16(entry + 8, little);\n        if (value < 1 || value > 8) return null;\n        orientation = value;\n      }\n      return orientation ?? 1;\n    }\n    pos = end;\n  }\n  return null;\n}\n\n/** Map the original DCT image into an oriented rectangle without re-encoding.\n * Width/height below are signed local-axis extents; 5–8 swap display axes. */\nfunction jpegDrawOptions(orientation: number, x: number, y: number, w: number, h: number) {\n  switch (orientation) {\n    case 2: return { x: x + w, y, width: -w, height: h, rotate: degrees(0) };\n    case 3: return { x: x + w, y: y + h, width: w, height: h, rotate: degrees(180) };\n    case 4: return { x, y: y + h, width: w, height: -h, rotate: degrees(0) };\n    case 5: return { x: x + w, y: y + h, width: h, height: -w, rotate: degrees(-90) };\n    case 6: return { x, y: y + h, width: h, height: w, rotate: degrees(-90) };\n    case 7: return { x, y, width: h, height: -w, rotate: degrees(90) };\n    case 8: return { x: x + w, y, width: h, height: w, rotate: degrees(90) };\n    default: return { x, y, width: w, height: h, rotate: degrees(0) };\n  }\n}\n\n",
+          "after": "/** Read the numeric JPEG EXIF orientation within a bounded APP1 segment.\n * Return 1 for absent orientation, null for malformed orientation metadata.\n * Never read beyond a segment or invent a transform from uncertain bytes. */\nfunction jpegExifOrientation(bytes: Uint8Array): number | null {\n  if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return null;\n  let pos = 2;\n  let seenOrientation: number | null = null;\n  while (pos < bytes.length) {\n    if (bytes[pos++] !== 0xff) return null;\n    while (pos < bytes.length && bytes[pos] === 0xff) pos++;\n    const marker = bytes[pos++];\n    if (marker === 0xda || marker === 0xd9) return seenOrientation ?? 1;\n    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;\n    if (!marker || pos + 2 > bytes.length) return null;\n    const length = (bytes[pos] << 8) | bytes[pos + 1];\n    if (length < 2 || pos + length > bytes.length) return null;\n    const start = pos + 2, end = pos + length;\n    if (marker === 0xe1 && end - start >= 4 &&\n        bytes[start] === 0x45 && bytes[start + 1] === 0x78 && bytes[start + 2] === 0x69 &&\n        bytes[start + 3] === 0x66) {\n      if (end - start < 6 || bytes[start + 4] !== 0 || bytes[start + 5] !== 0) return null;\n      const base = start + 6;\n      if (end - base < 8) return null;\n      const little = bytes[base] === 0x49 && bytes[base + 1] === 0x49;\n      const big = bytes[base] === 0x4d && bytes[base + 1] === 0x4d;\n      if (!little && !big) return null;\n      const view = new DataView(bytes.buffer, bytes.byteOffset + base, end - base);\n      if (view.getUint16(2, little) !== 42) return null;\n      const ifd = view.getUint32(4, little);\n      if (ifd < 8 || ifd > view.byteLength - 2) return null;\n      const count = view.getUint16(ifd, little);\n      if (view.byteLength - ifd < 6 || count > Math.floor((view.byteLength - ifd - 6) / 12)) return null;\n      let orientation: number | null = null;\n      for (let i = 0; i < count; i++) {\n        const entry = ifd + 2 + i * 12;\n        if (view.getUint16(entry, little) !== 0x0112) continue;\n        if (orientation !== null || view.getUint16(entry + 2, little) !== 3 ||\n            view.getUint32(entry + 4, little) !== 1) return null;\n        const value = view.getUint16(entry + 8, little);\n        if (value < 1 || value > 8) return null;\n        orientation = value;\n      }\n      if (orientation !== null) {\n        if (seenOrientation !== null && seenOrientation !== orientation) return null;\n        seenOrientation = orientation;\n      }\n      // Continue through all APP1 segments before SOS/EOI. A later conflicting\n      // or malformed EXIF segment makes orientation uncertain.\n    }\n    pos = end;\n  }\n  return null;\n}\n\n/** Map the original DCT image into an oriented rectangle without re-encoding.\n * Width/height below are signed local-axis extents; 5–8 swap display axes. */\nfunction jpegDrawOptions(orientation: number, x: number, y: number, w: number, h: number) {\n  switch (orientation) {\n    case 2: return { x: x + w, y, width: -w, height: h, rotate: degrees(0) };\n    case 3: return { x: x + w, y: y + h, width: w, height: h, rotate: degrees(180) };\n    case 4: return { x, y: y + h, width: w, height: -h, rotate: degrees(0) };\n    case 5: return { x: x + w, y: y + h, width: h, height: -w, rotate: degrees(-90) };\n    case 6: return { x, y: y + h, width: h, height: w, rotate: degrees(-90) };\n    case 7: return { x, y, width: h, height: -w, rotate: degrees(90) };\n    case 8: return { x: x + w, y, width: h, height: w, rotate: degrees(90) };\n    default: return { x, y, width: w, height: h, rotate: degrees(0) };\n  }\n}\n\n"
+        },
+        {
+          "context": ".cumulativeHunks.0",
+          "path": "src/lib/convertEngine.ts",
+          "before": "import { PDFDocument, StandardFonts, rgb, PageSizes } from 'pdf-lib';\n",
+          "after": "import { PDFDocument, StandardFonts, rgb, PageSizes, degrees } from 'pdf-lib';\n"
+        },
+        {
+          "context": ".cumulativeHunks.1",
+          "path": "src/lib/convertEngine.ts",
+          "before": "/** Draw one raster canvas into the PDF, honouring the fit / A4 / letter layout. */",
+          "after": "/** Read the numeric JPEG EXIF orientation within a bounded APP1 segment.\n * Return 1 for absent orientation, null for malformed orientation metadata.\n * Never read beyond a segment or invent a transform from uncertain bytes. */\nfunction jpegExifOrientation(bytes: Uint8Array): number | null {\n  if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return null;\n  let pos = 2;\n  let seenOrientation: number | null = null;\n  while (pos < bytes.length) {\n    if (bytes[pos++] !== 0xff) return null;\n    while (pos < bytes.length && bytes[pos] === 0xff) pos++;\n    const marker = bytes[pos++];\n    if (marker === 0xda || marker === 0xd9) return seenOrientation ?? 1;\n    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;\n    if (!marker || pos + 2 > bytes.length) return null;\n    const length = (bytes[pos] << 8) | bytes[pos + 1];\n    if (length < 2 || pos + length > bytes.length) return null;\n    const start = pos + 2, end = pos + length;\n    if (marker === 0xe1 && end - start >= 4 &&\n        bytes[start] === 0x45 && bytes[start + 1] === 0x78 && bytes[start + 2] === 0x69 &&\n        bytes[start + 3] === 0x66) {\n      if (end - start < 6 || bytes[start + 4] !== 0 || bytes[start + 5] !== 0) return null;\n      const base = start + 6;\n      if (end - base < 8) return null;\n      const little = bytes[base] === 0x49 && bytes[base + 1] === 0x49;\n      const big = bytes[base] === 0x4d && bytes[base + 1] === 0x4d;\n      if (!little && !big) return null;\n      const view = new DataView(bytes.buffer, bytes.byteOffset + base, end - base);\n      if (view.getUint16(2, little) !== 42) return null;\n      const ifd = view.getUint32(4, little);\n      if (ifd < 8 || ifd > view.byteLength - 2) return null;\n      const count = view.getUint16(ifd, little);\n      if (view.byteLength - ifd < 6 || count > Math.floor((view.byteLength - ifd - 6) / 12)) return null;\n      let orientation: number | null = null;\n      for (let i = 0; i < count; i++) {\n        const entry = ifd + 2 + i * 12;\n        if (view.getUint16(entry, little) !== 0x0112) continue;\n        if (orientation !== null || view.getUint16(entry + 2, little) !== 3 ||\n            view.getUint32(entry + 4, little) !== 1) return null;\n        const value = view.getUint16(entry + 8, little);\n        if (value < 1 || value > 8) return null;\n        orientation = value;\n      }\n      if (orientation !== null) {\n        if (seenOrientation !== null && seenOrientation !== orientation) return null;\n        seenOrientation = orientation;\n      }\n      // Continue through all APP1 segments before SOS/EOI. A later conflicting\n      // or malformed EXIF segment makes orientation uncertain.\n    }\n    pos = end;\n  }\n  return null;\n}\n\n/** Map the original DCT image into an oriented rectangle without re-encoding.\n * Width/height below are signed local-axis extents; 5–8 swap display axes. */\nfunction jpegDrawOptions(orientation: number, x: number, y: number, w: number, h: number) {\n  switch (orientation) {\n    case 2: return { x: x + w, y, width: -w, height: h, rotate: degrees(0) };\n    case 3: return { x: x + w, y: y + h, width: w, height: h, rotate: degrees(180) };\n    case 4: return { x, y: y + h, width: w, height: -h, rotate: degrees(0) };\n    case 5: return { x: x + w, y: y + h, width: h, height: -w, rotate: degrees(-90) };\n    case 6: return { x, y: y + h, width: h, height: w, rotate: degrees(-90) };\n    case 7: return { x, y, width: h, height: -w, rotate: degrees(90) };\n    case 8: return { x: x + w, y, width: h, height: w, rotate: degrees(90) };\n    default: return { x, y, width: w, height: h, rotate: degrees(0) };\n  }\n}\n\n/** Draw one raster canvas into the PDF, honouring the fit / A4 / letter layout. */"
+        },
+        {
+          "context": ".cumulativeHunks.2",
+          "path": "src/lib/convertEngine.ts",
+          "before": "        const embedded = await doc.embedJpg(new Uint8Array(buf));\n        const ih = imgEl.naturalHeight || 600;\n        if (pageSize === 'fit') {\n          const p = doc.addPage([w, ih]);\n          p.drawImage(embedded, { x: 0, y: 0, width: w, height: ih });\n        } else {\n          const [pw, ph] = pageSize === 'a4' ? PageSizes.A4 : PageSizes.Letter;\n          const p = doc.addPage([pw, ph]);\n          const scale = Math.min((pw - margin * 2) / w, (ph - margin * 2) / ih);\n          const dw = w * scale;\n          const dh = ih * scale;\n          p.drawImage(embedded, { x: (pw - dw) / 2, y: (ph - dh) / 2, width: dw, height: dh });\n        }\n",
+          "after": "        const jpegBytes = new Uint8Array(buf);\n        const embedded = await doc.embedJpg(jpegBytes);\n        const parsedOrientation = jpegExifOrientation(jpegBytes);\n        const orientation = parsedOrientation ?? 1;\n        const swap = orientation >= 5;\n        // Keep ordinary orientation-1 layout exactly as before. For other\n        // orientations (or malformed EXIF), use the original DCT dimensions;\n        // HTMLImageElement natural dimensions may already be auto-oriented.\n        const iw = parsedOrientation === 1 ? w : swap ? embedded.height : embedded.width;\n        const ih = parsedOrientation === 1 ? (imgEl.naturalHeight || 600) : swap ? embedded.width : embedded.height;\n        if (pageSize === 'fit') {\n          const p = doc.addPage([iw, ih]);\n          p.drawImage(embedded, jpegDrawOptions(orientation, 0, 0, iw, ih));\n        } else {\n          const [pw, ph] = pageSize === 'a4' ? PageSizes.A4 : PageSizes.Letter;\n          const p = doc.addPage([pw, ph]);\n          const scale = Math.min((pw - margin * 2) / iw, (ph - margin * 2) / ih);\n          const dw = iw * scale;\n          const dh = ih * scale;\n          p.drawImage(embedded, jpegDrawOptions(orientation, (pw - dw) / 2, (ph - dh) / 2, dw, dh));\n        }\n"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "E-13",
+      "scope": "E105 EXIF R1 all8 + conflicting APP1",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "path": "src/lib/convertEngine.ts",
+        "mode": "100644",
+        "pre": {
+          "bytes": 37079,
+          "sha256": "7f28324fa0edadf6f7238ec62a115844b5d59a8d9678c9f1c8a55f70204c997e",
+          "gitblob": "cd8b650a4070b4fc1fc9474ffc8382091a99598e"
+        },
+        "post": {
+          "bytes": 40944,
+          "sha256": "c0ca2b06b3a0dd650e2fccce01440c0e7419b1e18c657385a1fdf7e347863956",
+          "gitblob": "bd0d840ddcfef73bf25e1137609d62f214faa137"
+        }
+      },
+      "operations": [
+        {
+          "context": ".hunks.0",
+          "path": "src/lib/convertEngine.ts",
+          "before": "import { PDFDocument, StandardFonts, rgb, PageSizes } from 'pdf-lib';\n",
+          "after": "import { PDFDocument, StandardFonts, rgb, PageSizes, degrees } from 'pdf-lib';\n"
+        },
+        {
+          "context": ".hunks.1",
+          "path": "src/lib/convertEngine.ts",
+          "before": "/** Draw one raster canvas into the PDF, honouring the fit / A4 / letter layout. */",
+          "after": "/** Read the numeric JPEG EXIF orientation within a bounded APP1 segment.\n * Return 1 for absent orientation, null for malformed orientation metadata.\n * Never read beyond a segment or invent a transform from uncertain bytes. */\nfunction jpegExifOrientation(bytes: Uint8Array): number | null {\n  if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return null;\n  let pos = 2;\n  while (pos < bytes.length) {\n    if (bytes[pos++] !== 0xff) return null;\n    while (pos < bytes.length && bytes[pos] === 0xff) pos++;\n    const marker = bytes[pos++];\n    if (marker === 0xda || marker === 0xd9) return 1;\n    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;\n    if (!marker || pos + 2 > bytes.length) return null;\n    const length = (bytes[pos] << 8) | bytes[pos + 1];\n    if (length < 2 || pos + length > bytes.length) return null;\n    const start = pos + 2, end = pos + length;\n    if (marker === 0xe1 && end - start >= 4 &&\n        bytes[start] === 0x45 && bytes[start + 1] === 0x78 && bytes[start + 2] === 0x69 &&\n        bytes[start + 3] === 0x66) {\n      if (end - start < 6 || bytes[start + 4] !== 0 || bytes[start + 5] !== 0) return null;\n      const base = start + 6;\n      if (end - base < 8) return null;\n      const little = bytes[base] === 0x49 && bytes[base + 1] === 0x49;\n      const big = bytes[base] === 0x4d && bytes[base + 1] === 0x4d;\n      if (!little && !big) return null;\n      const view = new DataView(bytes.buffer, bytes.byteOffset + base, end - base);\n      if (view.getUint16(2, little) !== 42) return null;\n      const ifd = view.getUint32(4, little);\n      if (ifd < 8 || ifd > view.byteLength - 2) return null;\n      const count = view.getUint16(ifd, little);\n      if (count > Math.floor((view.byteLength - ifd - 2) / 12)) return null;\n      let orientation: number | null = null;\n      for (let i = 0; i < count; i++) {\n        const entry = ifd + 2 + i * 12;\n        if (view.getUint16(entry, little) !== 0x0112) continue;\n        if (orientation !== null || view.getUint16(entry + 2, little) !== 3 ||\n            view.getUint32(entry + 4, little) !== 1) return null;\n        const value = view.getUint16(entry + 8, little);\n        if (value < 1 || value > 8) return null;\n        orientation = value;\n      }\n      return orientation ?? 1;\n    }\n    pos = end;\n  }\n  return null;\n}\n\n/** Map the original DCT image into an oriented rectangle without re-encoding.\n * Width/height below are signed local-axis extents; 5–8 swap display axes. */\nfunction jpegDrawOptions(orientation: number, x: number, y: number, w: number, h: number) {\n  switch (orientation) {\n    case 2: return { x: x + w, y, width: -w, height: h, rotate: degrees(0) };\n    case 3: return { x: x + w, y: y + h, width: w, height: h, rotate: degrees(180) };\n    case 4: return { x, y: y + h, width: w, height: -h, rotate: degrees(0) };\n    case 5: return { x: x + w, y: y + h, width: h, height: -w, rotate: degrees(-90) };\n    case 6: return { x, y: y + h, width: h, height: w, rotate: degrees(-90) };\n    case 7: return { x, y, width: h, height: -w, rotate: degrees(90) };\n    case 8: return { x: x + w, y, width: h, height: w, rotate: degrees(90) };\n    default: return { x, y, width: w, height: h, rotate: degrees(0) };\n  }\n}\n\n/** Draw one raster canvas into the PDF, honouring the fit / A4 / letter layout. */"
+        },
+        {
+          "context": ".hunks.2",
+          "path": "src/lib/convertEngine.ts",
+          "before": "        const embedded = await doc.embedJpg(new Uint8Array(buf));\n        const ih = imgEl.naturalHeight || 600;\n        if (pageSize === 'fit') {\n          const p = doc.addPage([w, ih]);\n          p.drawImage(embedded, { x: 0, y: 0, width: w, height: ih });\n        } else {\n          const [pw, ph] = pageSize === 'a4' ? PageSizes.A4 : PageSizes.Letter;\n          const p = doc.addPage([pw, ph]);\n          const scale = Math.min((pw - margin * 2) / w, (ph - margin * 2) / ih);\n          const dw = w * scale;\n          const dh = ih * scale;\n          p.drawImage(embedded, { x: (pw - dw) / 2, y: (ph - dh) / 2, width: dw, height: dh });\n        }\n",
+          "after": "        const jpegBytes = new Uint8Array(buf);\n        const embedded = await doc.embedJpg(jpegBytes);\n        const parsedOrientation = jpegExifOrientation(jpegBytes);\n        const orientation = parsedOrientation ?? 1;\n        const swap = orientation >= 5;\n        // Keep ordinary orientation-1 layout exactly as before. For other\n        // orientations (or malformed EXIF), use the original DCT dimensions;\n        // HTMLImageElement natural dimensions may already be auto-oriented.\n        const iw = parsedOrientation === 1 ? w : swap ? embedded.height : embedded.width;\n        const ih = parsedOrientation === 1 ? (imgEl.naturalHeight || 600) : swap ? embedded.width : embedded.height;\n        if (pageSize === 'fit') {\n          const p = doc.addPage([iw, ih]);\n          p.drawImage(embedded, jpegDrawOptions(orientation, 0, 0, iw, ih));\n        } else {\n          const [pw, ph] = pageSize === 'a4' ? PageSizes.A4 : PageSizes.Letter;\n          const p = doc.addPage([pw, ph]);\n          const scale = Math.min((pw - margin * 2) / iw, (ph - margin * 2) / ih);\n          const dw = iw * scale;\n          const dh = ih * scale;\n          p.drawImage(embedded, jpegDrawOptions(orientation, (pw - dw) / 2, (ph - dh) / 2, dw, dh));\n        }\n"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    }
+  ]
+}

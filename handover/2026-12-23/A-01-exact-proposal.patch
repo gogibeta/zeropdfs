@@ -1,0 +1,67 @@
+--- a/src/pages/[slug].astro
++++ b/src/pages/[slug].astro
+@@ -31,6 +31,7 @@
+ import TrendsGlobalTools from '../tools/TrendsGlobalTools';
+ import StudentGraphStudio from '../tools/StudentGraphStudio';
+ import DevRelTools from '../tools/DevRelTools';
++import ReverseTextIsland from '../tools/ReverseTextIsland';
+ import SubtitleCaseConverter from '../tools/SubtitleCaseConverter';
+ 
+ export function getStaticPaths() {
+@@ -184,7 +185,9 @@
+       {tool.module === 'graph-studio' && <StudentGraphStudio client:only="preact" tool={tool} />}
+       {tool.module === 'zp-devrel' && (tool.slug === 'subtitle-case-converter'
+         ? <SubtitleCaseConverter client:only="preact" />
+-        : <DevRelTools client:only="preact" tool={tool} />)}
++        : tool.slug === 'reverse-text'
++          ? <ReverseTextIsland client:only="preact" />
++          : <DevRelTools client:only="preact" tool={tool} />)}
+     </div>
+ 
+     {/* Static 0-JS 1,000+ Word Humanized SEO Guide & Technical Specs */}
+--- /dev/null
++++ b/src/tools/ReverseTextIsland.tsx
+@@ -0,0 +1,43 @@
++import React, { useMemo, useState } from 'react';
++import { CopyBtn, Field, Output } from './DevRelPrimitives';
++
++function graphemes(text: string): string[] {
++  const Seg = (Intl as unknown as { Segmenter?: typeof Intl.Segmenter }).Segmenter;
++  if (Seg) return [...new Seg(undefined, { granularity: 'grapheme' }).segment(text)].map((s) => s.segment);
++  return [...text];
++}
++
++export default function ReverseTextTool() {
++  const [text, setText] = useState('ZeroPDF tools run in your browser');
++  const [mode, setMode] = useState<'chars' | 'words' | 'each-line'>('chars');
++  const out = useMemo(() => {
++    if (mode === 'words') return text.split('\n').map((l) => l.split(/\s+/).filter(Boolean).reverse().join(' ')).join('\n');
++    if (mode === 'each-line') return text.split('\n').map((l) => graphemes(l).reverse().join('')).join('\n');
++    return graphemes(text).reverse().join('');
++  }, [text, mode]);
++  const isPalindrome = useMemo(() => {
++    const clean = text.toLowerCase().replace(/[^a-z0-9]/g, '');
++    return clean.length > 2 && clean === [...clean].reverse().join('');
++  }, [text]);
++  return (
++    <div className="space-y-4">
++      <Field label="Text to reverse">
++        <textarea className="input-field text-xs" rows={5} value={text} onChange={(e) => setText((e.target as HTMLTextAreaElement).value)} />
++      </Field>
++      <div className="flex flex-wrap gap-2" role="group" aria-label="Reverse mode">
++        {([['chars', 'Reverse characters'], ['words', 'Reverse word order'], ['each-line', 'Reverse each line']] as const).map(([m, label]) => (
++          <button key={m} type="button" aria-pressed={mode === m} className={`${mode === m ? 'btn-primary' : 'btn-secondary'} min-h-[44px]`} onClick={() => setMode(m)}>{label}</button>
++        ))}
++      </div>
++      <p className="text-sm" role="status">
++        {graphemes(text).length} characters{isPalindrome ? ' — and it is a palindrome: it reads the same backwards (ignoring case, spaces and punctuation).' : '.'}
++      </p>
++      <Output label="Reversed" text={out} />
++      <div className="flex flex-wrap gap-2">
++        <CopyBtn text={out} label="Copy reversed text" />
++        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setText(out)}>Use result as input</button>
++      </div>
++      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Reversal is grapheme-aware, so emoji with skin tones, flags and accented letters stay intact instead of breaking into pieces. Reversing twice gives the original back.</p>
++    </div>
++  );
++}

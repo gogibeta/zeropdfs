@@ -1,0 +1,302 @@
+{
+  "baseline": "58c0160dad78e3def3e33c333a7c3639fa776639",
+  "recipes": [
+    {
+      "id": "A-01",
+      "scope": "ReverseText direct island",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "preBlob": "2a70de10688ebfb40484e165b41ef7da91a58596"
+      },
+      "operations": [
+        {
+          "context": ".hunks.0",
+          "path": null,
+          "before": "import TrendsGlobalTools from '../tools/TrendsGlobalTools';\nimport StudentGraphStudio from '../tools/StudentGraphStudio';\nimport DevRelTools from '../tools/DevRelTools';\nimport SubtitleCaseConverter from '../tools/SubtitleCaseConverter';\n\nexport function getStaticPaths() {\n",
+          "after": "import TrendsGlobalTools from '../tools/TrendsGlobalTools';\nimport StudentGraphStudio from '../tools/StudentGraphStudio';\nimport DevRelTools from '../tools/DevRelTools';\nimport ReverseTextIsland from '../tools/ReverseTextIsland';\nimport SubtitleCaseConverter from '../tools/SubtitleCaseConverter';\n\nexport function getStaticPaths() {\n"
+        },
+        {
+          "context": ".hunks.1",
+          "path": null,
+          "before": "      {tool.module === 'graph-studio' && <StudentGraphStudio client:only=\"preact\" tool={tool} />}\n      {tool.module === 'zp-devrel' && (tool.slug === 'subtitle-case-converter'\n        ? <SubtitleCaseConverter client:only=\"preact\" />\n        : <DevRelTools client:only=\"preact\" tool={tool} />)}\n    </div>\n\n    {/* Static 0-JS 1,000+ Word Humanized SEO Guide & Technical Specs */}\n",
+          "after": "      {tool.module === 'graph-studio' && <StudentGraphStudio client:only=\"preact\" tool={tool} />}\n      {tool.module === 'zp-devrel' && (tool.slug === 'subtitle-case-converter'\n        ? <SubtitleCaseConverter client:only=\"preact\" />\n        : tool.slug === 'reverse-text'\n          ? <ReverseTextIsland client:only=\"preact\" />\n          : <DevRelTools client:only=\"preact\" tool={tool} />)}\n    </div>\n\n    {/* Static 0-JS 1,000+ Word Humanized SEO Guide & Technical Specs */}\n"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "A-03",
+      "scope": "Hardener zero-map + Acorn direct pin",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "path": "scripts/harden-dist.mjs"
+      },
+      "operations": [
+        {
+          "context": ".hunks.0",
+          "path": "scripts/harden-dist.mjs",
+          "before": "const DIST = path.resolve('dist');\n\nfunction walk(dir) {",
+          "after": "const DIST = path.resolve('dist');\nif (!fs.lstatSync(DIST).isDirectory() || fs.lstatSync(DIST).isSymbolicLink()) {\n  throw new Error('SECURITY FAIL: dist must be a real directory.');\n}\n\nfunction walk(dir) {"
+        },
+        {
+          "context": ".hunks.1",
+          "path": "scripts/harden-dist.mjs",
+          "before": "    if (ent.isDirectory()) out.push(...walk(full));\n    else out.push(full);",
+          "after": "    if (ent.isSymbolicLink()) throw new Error(`SECURITY FAIL: Symlink in dist: ${path.relative(DIST, full)}`);\n    if (ent.isDirectory()) out.push(...walk(full));\n    else if (ent.isFile()) out.push(full);\n    else throw new Error(`SECURITY FAIL: Nonregular entry in dist: ${path.relative(DIST, full)}`);"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "C-02",
+      "scope": "Amortization R2",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "path": "src/tools/HandoffCalcDeviceTools.tsx"
+      },
+      "operations": [
+        {
+          "context": ".hunks.0",
+          "path": "src/tools/HandoffCalcDeviceTools.tsx",
+          "before": "  const [a, setA] = useState(def[0]);\n  const [b, setB] = useState(def[1]);\n  const [c, setC] = useState(def[2]);",
+          "after": "  const [a, setA] = useState(def[0]);\n  const [b, setB] = useState(def[1]);\n  const [c, setC] = useState(def[2]);\n  const [amortRaw, setAmortRaw] = useState<[string, string, string]>([String(def[0]), String(def[1]), String(def[2])]);\n  const updateAmortRaw = (index: number, raw: string) => setAmortRaw((prev) => {\n    const next = [...prev] as [string, string, string];\n    next[index] = raw;\n    return next;\n  });"
+        },
+        {
+          "context": ".hunks.1",
+          "path": "src/tools/HandoffCalcDeviceTools.tsx",
+          "before": "    const reject = (error: string) => ({ error, rows: [] as Row[], payment: 0, interest: 0, months: 0 });\n    if (!Number.isFinite(a)",
+          "after": "    const reject = (error: string) => ({ error, rows: [] as Row[], payment: 0, interest: 0, months: 0 });\n    // NumField preserves in-progress or malformed raw text without forwarding\n    // a new numeric state. Do not calculate a schedule for stale values.\n    const rawMatches = amortRaw.every((raw, index) => {\n      const text = raw.trim();\n      return text !== '' && !['-', '.', '-.', '+', '-0'].includes(text) &&\n        Number.isFinite(Number(text)) && Number(text) === [a, b, c][index];\n    });\n    if (!rawMatches) return reject('Enter all three valid numeric loan inputs. Use 0 for zero interest.');\n    if (!Number.isFinite(a)"
+        },
+        {
+          "context": ".hunks.2",
+          "path": "src/tools/HandoffCalcDeviceTools.tsx",
+          "before": "        <NumField label={lblA} value={a} onChange={setA} />\n        <NumField label={lblB} value={b} onChange={setB} />\n        <NumField label={lblC} value={c} onChange={setC} />",
+          "after": "        <NumField label={lblA} value={a} onChange={setA} onText={s === 'amortization-schedule' ? (raw) => updateAmortRaw(0, raw) : undefined} />\n        <NumField label={lblB} value={b} onChange={setB} onText={s === 'amortization-schedule' ? (raw) => updateAmortRaw(1, raw) : undefined} />\n        <NumField label={lblC} value={c} onChange={setC} onText={s === 'amortization-schedule' ? (raw) => updateAmortRaw(2, raw) : undefined} />"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "C-03",
+      "scope": "Time Tracker equal duration+CSV",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "preBlob": "98998d9e4e86753f9d267a2b2357912819ff0100",
+        "path": "src/tools/DevRelTools.tsx"
+      },
+      "operations": [
+        {
+          "context": ".hunks.0",
+          "path": "src/tools/DevRelTools.tsx",
+          "before": "  let d = (th * 60 + tm) - (fh * 60 + fm); if (d <= 0) d += 24 * 60; return d;",
+          "after": "  let d = (th * 60 + tm) - (fh * 60 + fm); if (d < 0) d += 24 * 60; return d;"
+        },
+        {
+          "context": ".hunks.1",
+          "path": "src/tools/DevRelTools.tsx",
+          "before": "  const csv = ['Date,From,To,Client,Project,Note,Billable,Minutes',\n    ...shown.map((e) => [e.date, e.from, e.to, JSON.stringify(e.client), JSON.stringify(e.project), JSON.stringify(e.note), e.billable ? 'yes' : 'no', mins139(e.from, e.to)].join(','))].join('\\n');",
+          "after": "  const csvField = (value: string) => '\"' + value.replace(/\"/g, '\"\"') + '\"';\n  const csv = ['Date,From,To,Client,Project,Note,Billable,Minutes',\n    ...shown.map((e) => [e.date, e.from, e.to, csvField(e.client), csvField(e.project), csvField(e.note), e.billable ? 'yes' : 'no', mins139(e.from, e.to)].join(','))].join('\\n');"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "C-04",
+      "scope": "Card payoff cap R1",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "path": "src/tools/DevRelTools.tsx"
+      },
+      "operations": [
+        {
+          "context": ".hunks.0",
+          "path": "src/tools/DevRelTools.tsx",
+          "before": "    const unreliable = ![balance, apr, payment, firstInterest, interest, bal, lastPayment].every(Number.isFinite);\n    const capped = balance > 0 && !never && bal > 0;",
+          "after": "    const totalPaid = balance + interest;\n    const doubledPayment = payment * 2;\n    const capped = balance > 0 && !never && bal > 0;\n    const paidOff = balance > 0 && !never && bal === 0;\n    const unreliable = ![balance, apr, payment, firstInterest, interest, bal, lastPayment].every(Number.isFinite) ||\n      (paidOff && !Number.isFinite(totalPaid));"
+        },
+        {
+          "context": ".hunks.1",
+          "path": "src/tools/DevRelTools.tsx",
+          "before": "      '• Total interest: ₹' + fmt152(interest, 0) + ' · total paid: ₹' + fmt152(balance + interest, 0),\n      '• Paying ₹' + fmt152(payment * 2, 0) + '/month instead would clear it far sooner — try it above.',",
+          "after": "      '• Total interest: ₹' + fmt152(interest, 0) + ' · total paid: ₹' + fmt152(totalPaid, 0),\n      ...(months > 1 && Number.isFinite(doubledPayment) ? ['• To compare a higher payment, try ₹' + fmt152(doubledPayment, 0) + '/month above.'] : []),"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "C-05",
+      "scope": "Logarithm numeric domain",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "baseBlob": "5da927122bf01de1ad6a7b113e0cf43f6bbc19b1",
+        "preBlob": "ddb58b73131c4584d2b52eef6d09cce7f0ae7761",
+        "path": "src/tools/ZeroCalcTimeTools.tsx",
+        "postBlob": "891bb4e155aafacc3200fa3ffcbcb33f527c59de"
+      },
+      "operations": [
+        {
+          "context": ".hunks.0",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "  const [logBase, setLogBase] = useState(10);",
+          "after": "  const [logBase, setLogBase] = useState(10);\n  const [logValueRaw, setLogValueRaw] = useState(String(a));\n  const [logBaseRaw, setLogBaseRaw] = useState(String(logBase));"
+        },
+        {
+          "context": ".hunks.1",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "    const validValue = Number.isFinite(a) && a > 0;\n    const validBase = Number.isFinite(logBase) && logBase > 0 && logBase !== 1;",
+          "after": "    // NumField keeps malformed/in-progress text visible without sending a new\n    // numeric value. A logarithm must correspond to the current visible inputs.\n    const rawMatches = (raw: string, value: number) => {\n      const text = raw.trim();\n      return text !== '' && !['-', '.', '-.', '+', '-0'].includes(text) &&\n        Number.isFinite(Number(text)) && Number(text) === value;\n    };\n    const validValue = rawMatches(logValueRaw, a) && Number.isFinite(a) && a > 0;\n    const validBase = rawMatches(logBaseRaw, logBase) && Number.isFinite(logBase) && logBase > 0 && logBase !== 1;"
+        },
+        {
+          "context": ".hunks.2",
+          "path": "src/tools/ZeroCalcTimeTools.tsx",
+          "before": "          <NumField label=\"Value\" value={a} onChange={setA} />\n          <NumField label=\"Log base\" value={logBase} onChange={setLogBase} />",
+          "after": "          <NumField label=\"Value\" value={a} onChange={setA} onText={setLogValueRaw} />\n          <NumField label=\"Log base\" value={logBase} onChange={setLogBase} onText={setLogBaseRaw} />"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "T-01",
+      "scope": "Trim/Fancy text",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "preBlob": "2947ba44ee9bed83b7f2bac68f5244c2368d0057",
+        "path": "src/tools/ZeroTextTools.tsx"
+      },
+      "operations": [
+        {
+          "context": ".hunks.0",
+          "path": "src/tools/ZeroTextTools.tsx",
+          "before": "    case 'remove-extra-spaces': case 'trim-whitespace': return text.replace(/[ \\t]+/g, ' ').split(/\\r?\\n/).map((l) => l.trim()).join('\\n');",
+          "after": "    case 'remove-extra-spaces': return text.replace(/[ \\t]+/g, ' ').split(/\\r?\\n/).map((l) => l.trim()).join('\\n');\n    case 'trim-whitespace': return text.split(/\\r?\\n/).map((l) => l.trim()).join('\\n');"
+        },
+        {
+          "context": ".hunks.1",
+          "path": "src/tools/ZeroTextTools.tsx",
+          "before": "    case 'fancy-to-plain-text': return text.normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '');",
+          "after": "    case 'fancy-to-plain-text': return Array.from(text, (char) => {\n      const compatible = char.normalize('NFKC');\n      return compatible === char.normalize('NFC') ? char : compatible;\n    }).join('');"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "T-02",
+      "scope": "JSON HTML sparse columns",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "preBlob": "da5253674bfadac885112de264abe38a0223b398",
+        "path": "src/tools/HandoffDataDevTools.tsx"
+      },
+      "operations": [
+        {
+          "context": ".hunks.0",
+          "path": "src/tools/HandoffDataDevTools.tsx",
+          "before": "  if (slug === 'json-to-html-table') {\n    const arr = Array.isArray(parsed) ? parsed : [parsed];\n    const cols = Object.keys(arr[0] || {});\n    return `<table>\\n  <thead><tr>${cols.map((c) => `<th>${escapeHtml(c)}</th>`).join('')}</tr></thead>\\n  <tbody>\\n${arr.map((r: Record<string, unknown>) => `    <tr>${cols.map((c) => `<td>${escapeHtml(String(r[c] ?? ''))}</td>`).join('')}</tr>`).join('\\n')}\\n  </tbody>\\n</table>`;\n  }",
+          "after": "  if (slug === 'json-to-html-table') {\n    const arr = Array.isArray(parsed) ? parsed : [parsed];\n    const cols = Array.from(new Set(arr.flatMap((r) => Object.keys(r ?? {}))));\n    return `<table>\\n  <thead><tr>${cols.map((c) => `<th>${escapeHtml(c)}</th>`).join('')}</tr></thead>\\n  <tbody>\\n${arr.map((r: Record<string, unknown>) => `    <tr>${cols.map((c) => `<td>${escapeHtml(String(r != null && Object.prototype.hasOwnProperty.call(r, c) ? r[c] ?? '' : ''))}</td>`).join('')}</tr>`).join('\\n')}\\n  </tbody>\\n</table>`;\n  }"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "T-03",
+      "scope": "List ambiguous CSV refusal",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639"
+      },
+      "operations": [
+        {
+          "context": ".files.0.hunks.0",
+          "path": "src/lib/devEngine2.ts",
+          "before": "  if (mode === 'lines-to-csv') return lines.join(', ');",
+          "after": "  if (mode === 'lines-to-csv') {\n    if (lines.some((line) => /[,\"]/.test(line))) {\n      throw new Error('Comma-separated output cannot preserve commas or double quotes inside an item. Choose Lines → JSON array instead.');\n    }\n    return lines.join(', ');\n  }"
+        },
+        {
+          "context": ".files.1.hunks.0",
+          "path": "src/tools/HandoffDataDevTools.tsx",
+          "before": "      } else if (s === 'list-converter') {\n        setOutput(listConvert(input, listMode));",
+          "after": "      } else if (s === 'list-converter') {\n        if (listMode === 'lines-to-csv') setOutput('');\n        setOutput(listConvert(input, listMode));"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "T-04",
+      "scope": "MP3 lower-version bitrate",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "path": "src/lib/audioWork.ts",
+        "mode": "100644",
+        "pre": {
+          "bytes": 31302,
+          "sha256": "c4f1cd61701a5cbd6ff96f9e5a000ce8beaa43e3b2f983934d87c7339af43bb6",
+          "gitblob": "e6447bac730a4ccee3d1afc11c77b918a804b926"
+        },
+        "post": {
+          "bytes": 31455,
+          "sha256": "01dd5fe421638fdd609fca119cff418baf2796c1642a672001d06297ceaf2c24",
+          "gitblob": "72224bccff181d600049a095f9ec7ef88ce82cd8"
+        }
+      },
+      "operations": [
+        {
+          "context": ".hunks.0",
+          "path": "src/lib/audioWork.ts",
+          "before": "const MP3_BR_TABLE = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 0];",
+          "after": "const MP3_BR_TABLE = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 0];\nconst MP3_BR_LOW_TABLE = [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160, 0]; // MPEG-2/2.5 Layer III"
+        },
+        {
+          "context": ".hunks.1",
+          "path": "src/lib/audioWork.ts",
+          "before": "    const bitrateKbps = MP3_BR_TABLE[brIdx] || 0;",
+          "after": "    const bitrateKbps = (version === 3 ? MP3_BR_TABLE : MP3_BR_LOW_TABLE)[brIdx] || 0;"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "S-01",
+      "scope": "Factorial truthful guide",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639"
+      },
+      "operations": [
+        {
+          "context": ".specs.0.hunks.0",
+          "path": "src/data/tools.ts",
+          "before": "    \"desc\": \"Instant offline Factorial Calculator calculator & converter.\",",
+          "after": "    \"desc\": \"Calculate exact factorials for whole numbers from 0 to 1000 in your browser.\","
+        },
+        {
+          "context": ".specs.1.hunks.0",
+          "path": "src/lib/toolSeoContent.ts",
+          "before": "export function getToolSeoGuide(tool: ToolDef): ToolSeoGuide {",
+          "after": "function factorialGuide(tool: ToolDef): ToolSeoGuide {\n  return {\n    title: 'Factorial Calculator (0–1000) | ZeroPDF',\n    description: tool.desc,\n    schemaCategory: 'UtilitiesApplication',\n    specs: {\n      engine: 'Exact integer arithmetic with JavaScript BigInt',\n      input: 'Whole numbers from 0 to 1000 using ASCII digits 0–9',\n      offline: 'Calculation runs in the browser after required page assets are available',\n    },\n    featureList: ['Exact factorial for integers 0–1000', 'Live result for valid input', 'Clear refusal for invalid values'],\n    intro: [\n      'Enter a nonnegative whole number to calculate its factorial, written n!. For a positive integer n, n! is the product of all integers from 1 through n. By definition, 0! = 1.',\n      'The calculator uses BigInt rather than ordinary floating-point multiplication, so large supported factorials are displayed as exact integers.',\n    ],\n    sections: [\n      { h2: 'How to calculate a factorial', paragraphs: ['Enter digits 0–9 for a number from 0 to 1000. The result appears as soon as the input is valid. Surrounding whitespace and leading zeros are accepted; the displayed value of n is normalized.'], steps: ['Enter a whole number such as 5.', 'Read the result: 5! = 120.', 'Change the number to calculate another factorial.'] },\n      { h2: 'What the input accepts', paragraphs: ['The current field accepts ASCII digits, not localized digit characters, signs, decimal points, exponents, or internal whitespace. Blank or out-of-range inputs show an error instead of a factorial.'] },\n    ],\n    faqs: [\n      { q: 'What is 0 factorial?', a: '0! equals 1 by definition.' },\n      { q: 'How large a factorial can I calculate?', a: 'The calculator supports whole numbers from 0 to 1000 inclusive and uses exact integer arithmetic for the result.' },\n      { q: 'Can I enter a negative number or decimal?', a: 'No. Use only ASCII digits 0–9 for a whole number in the supported range. Invalid input has no result.' },\n    ],\n    workflowLinks: [],\n  };\n}\n\nexport function getToolSeoGuide(tool: ToolDef): ToolSeoGuide {"
+        },
+        {
+          "context": ".specs.1.hunks.1",
+          "path": "src/lib/toolSeoContent.ts",
+          "before": "  if (tool.slug === 'metadata-remover') return metadataRemoverGuide();",
+          "after": "  if (tool.slug === 'factorial-calculator') return factorialGuide(tool);\n  if (tool.slug === 'metadata-remover') return metadataRemoverGuide();"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "D-17",
+      "scope": "Help local copy report template",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "path": "src/pages/help.astro"
+      },
+      "operations": [
+        {
+          "context": ".hunks.0",
+          "path": "src/pages/help.astro",
+          "before": "  .help-link:hover { text-decoration-thickness: 2px; }",
+          "after": "  button.help-link[hidden] { display: none; }\n  .help-link:hover { text-decoration-thickness: 2px; }"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    }
+  ]
+}

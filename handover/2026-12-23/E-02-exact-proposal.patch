@@ -1,0 +1,106 @@
+--- a/src/tools/ZeroImageStudio.tsx
++++ b/src/tools/ZeroImageStudio.tsx
+@@ -148,6 +148,7 @@
+ 
+ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
+   const s = tool.slug;
++  const dimensionsOnly = s === 'image-dimensions';
+   // Batch 128/129: ExifTool-style metadata viewer + cleaner (lossless byte
+   // surgery, all image formats + PDF). One canonical tool; the old
+   // remove-metadata/exif-remover/exif-viewer/image-metadata slugs redirect
+@@ -1072,9 +1073,11 @@
+         const modified = f0.lastModified ? new Date(f0.lastModified).toLocaleString() : 'unknown';
+         const exifLines = tags.length
+           ? '\nEXIF (' + tags.length + ' fields):\n' + tags.map((t) => `• ${t.label}: ${t.value}`).join('\n')
+-          : '\nEXIF: none found in this file.';
+-        setMetaText(`Filename: ${f0.name}\nMIME: ${f0.type || 'unknown'}\nSize: ${formatBytes(f0.size)}\nDimensions: ${img.naturalWidth} × ${img.naturalHeight} px\nAspect Ratio: ${(img.naturalWidth / Math.max(1, img.naturalHeight)).toFixed(3)}\nLast Modified: ${modified}${exifLines}`);
+-        setStatus(tags.length ? `Found ${tags.length} EXIF fields.` : 'Inspected image locally — no EXIF found.');
++          : dimensionsOnly ? '\nEXIF: no fields found by this parser.' : '\nEXIF: none found in this file.';
++        setMetaText(`Filename: ${f0.name}\n${dimensionsOnly ? 'Declared MIME' : 'MIME'}: ${f0.type || 'unknown'}\nSize: ${formatBytes(f0.size)}\nDimensions: ${img.naturalWidth} × ${img.naturalHeight} px\nAspect Ratio: ${(img.naturalWidth / Math.max(1, img.naturalHeight)).toFixed(3)}\nLast Modified: ${modified}${exifLines}`);
++        setStatus(dimensionsOnly
++          ? `${tags.length ? `Found ${tags.length} EXIF field${tags.length === 1 ? '' : 's'}` : 'No EXIF fields found'} by this parser. Original file ready to download.`
++          : tags.length ? `Found ${tags.length} EXIF fields.` : 'Inspected image locally — no EXIF found.');
+       } else if (s === 'image-to-ascii') {
+         const img = await fileToImage(f0);
+         const w = 80;
+@@ -1499,8 +1502,12 @@
+       <div className="grid items-start gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
+         {/* LEFT — settings panel (ZeroPDFs: ~320px, grouped controls). */}
+         <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 space-y-4">
+-          <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-neutral-500">Settings</div>
++          <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-neutral-500">{dimensionsOnly ? 'Image inspection' : 'Settings'}</div>
+           <div className="space-y-3">
++        {dimensionsOnly ? (
++          <p className="text-neutral-600 dark:text-neutral-400">Check the decoded image dimensions and readable EXIF fields. Download keeps the original file unchanged.</p>
++        ) : (
++          <>
+         {s === 'remove-background' ? (
+           <p className="text-neutral-600 dark:text-neutral-400"><strong>Output: PNG (supports transparency).</strong></p>
+         ) : (
+@@ -1517,6 +1524,8 @@
+           <option value={0}>Rotate 0°</option><option value={90}>90°</option><option value={180}>180°</option><option value={270}>270°</option>
+         </select>
+         <label className="flex items-center gap-2"><input type="checkbox" checked={flipH} onChange={(e) => setFlipH(e.target.checked)} /> Flip Horizontal</label>
++          </>
++        )}
+         {(s.includes('meme') || s.includes('caption') || s.includes('text-to-image') || s.includes('watermark')) && (
+           <input value={textOverlay} onChange={(e) => setTextOverlay(e.target.value)} placeholder="Text overlay" className="input-field" />
+         )}
+@@ -1795,8 +1804,8 @@
+           </div>
+           {s !== 'image-compare' && (
+             <div className="space-y-2 border-t border-neutral-200 dark:border-neutral-800 pt-4">
+-              <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-neutral-500">Export</div>
+-              <button type="button" disabled={!files.length || busy || (s === 'remove-background' && eraseOpen)} onClick={run} className="btn-primary w-full">{busy ? 'Working…' : `Run ${tool.name}`}</button>
++              <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-neutral-500">{dimensionsOnly ? 'Inspect and download' : 'Export'}</div>
++              <button type="button" disabled={!files.length || busy || (s === 'remove-background' && eraseOpen)} onClick={run} className="btn-primary w-full">{busy ? 'Working…' : dimensionsOnly ? 'Inspect image' : `Run ${tool.name}`}</button>
+               {s === 'remove-background' && files.length > 0 && !busy && !eraseOpen && (lastCutoutMode === 'fast' || lastCutoutMode === 'portrait') && (
+                 <button type="button" className="btn-secondary w-full" onClick={rerunBgHd}>Not crisp enough? Re-run with HD Cutout</button>
+               )}
+@@ -1812,14 +1821,14 @@
+                 <>
+                   <div className="truncate font-mono text-[11px] text-neutral-500 dark:text-neutral-400" title={dl.name}>{dl.name}</div>
+                   <button type="button" className="btn-primary w-full" onClick={() => s === 'remove-background' ? downloadOwnedBgResult(dl) : downloadBlob(dl.blob, dl.name)}>
+-                    Download
++                    {dimensionsOnly ? 'Download original' : 'Download'}
+                   </button>
+                 </>
+               )}
+               {preview && (
+                 <button type="button" className="btn-secondary w-full" onClick={copyPreview}>Copy image</button>
+               )}
+-              {files.length > 0 && s !== 'gif-maker' && (
++              {files.length > 0 && s !== 'gif-maker' && !dimensionsOnly && (
+                 <CaptionControls caption={caption} onChange={setCaption} />
+               )}
+             </div>
+@@ -1830,7 +1839,7 @@
+         <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 space-y-3">
+           <div className="flex items-center justify-between">
+             <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-neutral-500">Preview</div>
+-            {preview && <span className="rounded-full border px-2 py-0.5 text-[10px] font-mono text-neutral-500">Result</span>}
++            {preview && <span className="rounded-full border px-2 py-0.5 text-[10px] font-mono text-neutral-500">{dimensionsOnly ? 'Original' : 'Result'}</span>}
+           </div>
+           {busy && <LoadingState status={status || 'Working…'} progress={cutoutProgress?.pct ?? null} detail={cutoutProgress?.detail} variant="image" />}
+           {(s === 'image-crop' || s === 'batch-crop') && preview ? (
+@@ -1851,14 +1860,18 @@
+               )}
+             </div>
+           ) : preview ? (
+-            s === 'gif-maker' ? (
++            dimensionsOnly ? (
++              <div className="checkerboard relative block w-full max-w-full rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-hidden">
++                <img src={preview} alt="Original image preview" className="block mx-auto max-h-[480px] w-auto max-w-full object-contain" draggable={false} />
++              </div>
++            ) : s === 'gif-maker' ? (
+               <img src={preview} alt="Result preview" className="checkerboard max-h-[480px] w-full rounded-xl border object-contain" />
+             ) : (
+               <CaptionOverlay src={preview} alt="Result preview" caption={caption} onChange={setCaption} className="checkerboard relative block w-full max-w-full rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-hidden" />
+             )
+           ) : (
+             <div className="flex h-64 items-center justify-center rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700 px-4 text-center text-neutral-400">
+-              Upload an image and press Run — the preview appears here.
++              {dimensionsOnly ? 'Choose an image and press Inspect image — the preview appears here.' : 'Upload an image and press Run — the preview appears here.'}
+             </div>
+           )}
+       {qrResult && (

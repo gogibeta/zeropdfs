@@ -1,0 +1,260 @@
+--- a/src/tools/ZeroImageStudio.tsx
++++ b/src/tools/ZeroImageStudio.tsx
+@@ -5,8 +5,8 @@
+ import { DropZone } from '../components/Layout';
+ import LoadingState, { useBusyJob } from '../components/LoadingState';
+ import QrGenerator from '../components/QrGenerator';
+-import { CaptionOverlay, CaptionControls, CaptionDragChip, burnCaptionIntoBlob, drawCaptionOnCanvas, preloadCaptionDrawing, defaultCaption, type CaptionState } from '../components/CaptionOverlay';
+-import { announceDownload, downloadBlob, downloadBlobWithRevocation, downloadBytes, formatBytes, stripExt } from '../lib/sanitize';
++import { CaptionOverlay, CaptionControls, CaptionDragChip, burnCaptionIntoBlob, drawCaptionOnCanvas, preloadCaptionDrawing, captionHasContent, defaultCaption, type CaptionState } from '../components/CaptionOverlay';
++import { announceDownload, downloadBlob, downloadBlobWithRevocation, downloadBytes, formatBytes, sanitizeFilename, stripExt } from '../lib/sanitize';
+ import { fileToImage, processImageCanvas, removeAutoBackground, removeFastBackground, removePortraitBackground, removeHdBackground, getCachedBgModels, decodeGif, encodeGif, parseExif, encodeIco, FILTER_PRESETS as ENGINE_FILTERS, EFFECTS_21, type PixelOp, type CutoutProgress } from '../lib/imageEngine';
+ import { encodeBarcode, validateBarcode, barcodeToSvg, BARCODE_FORMATS, type BarcodeFormat } from '../lib/barcode';
+ import jsQR from 'jsqr';
+@@ -88,6 +88,65 @@
+   'png-to-jpg': 'image/jpeg', 'webp-to-jpg': 'image/jpeg', 'avif-to-jpg': 'image/jpeg',
+   'jpg-to-webp': 'image/webp', 'png-to-webp': 'image/webp',
+ };
++
++type CompressMime = 'image/png' | 'image/jpeg' | 'image/webp';
++const COMPRESS_FORMATS: Record<CompressMime, { label: string; ext: string }> = {
++  'image/png': { label: 'PNG', ext: 'png' },
++  'image/jpeg': { label: 'JPEG', ext: 'jpeg' },
++  'image/webp': { label: 'WebP', ext: 'webp' },
++};
++async function validateCompressBlob(blob: Blob, format: CompressMime) {
++  if (!blob.size || blob.type !== format) throw new Error(`The selected ${COMPRESS_FORMATS[format].label} format could not be encoded. No output was saved.`);
++  const h = new Uint8Array(await blob.slice(0, 16).arrayBuffer());
++  const ascii = (a: number, b: number) => String.fromCharCode(...h.slice(a,b));
++  const signature = format === 'image/png' ? h.slice(0,8).join(',') === '137,80,78,71,13,10,26,10'
++    : format === 'image/jpeg' ? h[0]===255 && h[1]===216 && h[2]===255
++    : ascii(0,4)==='RIFF' && ascii(8,12)==='WEBP';
++  if (!signature) throw new Error('The encoded image does not match its selected format. No output was saved.');
++}
++function compressResultMessage(inputBytes: number, outputBytes: number, format: CompressMime, quality: number, width: number, height: number) {
++  const settings = format === 'image/png' ? 'PNG (lossless encoding)' : `${COMPRESS_FORMATS[format].label} at selected quality ${Math.round(quality*100)}%`;
++  const sizes = `Input ${inputBytes} B → output ${outputBytes} B · ${settings} · ${width}×${height}.`;
++  if (outputBytes < inputBytes) return `Size reduced by ${inputBytes-outputBytes} B. ${sizes}`;
++  const change = outputBytes === inputBytes ? 'The file size is unchanged.' : `The output is ${outputBytes-inputBytes} B larger.`;
++  const suggestion = format === 'image/png' ? 'To try for a smaller file, choose JPEG or WebP and run again (lossy encoding may reduce detail; JPEG removes transparency), or keep the original.' : 'Choose another format or quality and run again (lossy encoding may reduce detail), or keep the original.';
++  return `No size reduction. ${change} ${sizes} ${suggestion}`;
++}
++async function encodeCompressResult(file: File, options: {
++  format: CompressMime; quality: number; width?: number; height?: number;
++  rotate: number; flipH: boolean; fit?: 'stretch' | 'contain' | 'cover'; filter?: string; caption: CaptionState;
++}) {
++  const { caption, format, quality, ...transform } = options;
++  const addCaption = captionHasContent(caption);
++  // A caption must be rendered before the one requested lossy encoding.
++  // Use a lossless working PNG only when a caption is actually being added;
++  // it is never offered as an alternative output format.
++  const intermediate = await processImageCanvas(file, { ...transform, format: addCaption ? 'image/png' : format, quality });
++  let blob = intermediate.blob;
++  try {
++    await validateCompressBlob(blob, addCaption ? 'image/png' : format);
++    if (addCaption) {
++      await preloadCaptionDrawing(caption);
++      const bitmap = await createImageBitmap(blob);
++      try {
++        const canvas = document.createElement('canvas');
++        canvas.width = intermediate.width; canvas.height = intermediate.height;
++        const ctx = canvas.getContext('2d');
++        if (!ctx || bitmap.width !== canvas.width || bitmap.height !== canvas.height) throw new Error('Could not prepare the captioned image.');
++        if (format === 'image/jpeg') { ctx.fillStyle = '#ffffff'; ctx.fillRect(0,0,canvas.width,canvas.height); }
++        ctx.drawImage(bitmap,0,0);
++        drawCaptionOnCanvas(ctx,caption,canvas.width,canvas.height);
++        blob = await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('Captioned image encoding failed. No output was saved.')),format,quality));
++      } finally { bitmap.close(); }
++    }
++    await validateCompressBlob(blob,format);
++    const reopened = await createImageBitmap(blob);
++    try {
++      if (reopened.width !== intermediate.width || reopened.height !== intermediate.height) throw new Error('The encoded image dimensions do not match. No output was saved.');
++    } finally { reopened.close(); }
++    return { blob, width: intermediate.width, height: intermediate.height };
++  } finally { URL.revokeObjectURL(intermediate.dataUrl); }
++}
+ 
+ // Drag-to-draw rectangles over an image, in % coordinates. Single mode
+ // keeps one rect (crop); multi mode accumulates rects (redact/pixelate).
+@@ -310,6 +369,75 @@
+   // and the crop/pixelate/redact region previews (the region selector owns
+   // the preview there; the caption still burns into the Run output).
+   const [caption, setCaption] = useState<CaptionState>(defaultCaption());
++  const compressRevision = useRef(0);
++  const compressRunning = useRef(false);
++  const compressSourceRef = useRef<File | null>(null);
++  const compressInputUrl = useRef('');
++  const [compressSourcePreview, setCompressSourcePreview] = useState('');
++  const compressResult = useRef<{ revision: number; source: File; blob: Blob; name: string; url: string; message: string; noReduction: boolean; revoke: () => void } | null>(null);
++  const retireCompress = () => {
++    compressRevision.current++;
++    const r = compressResult.current;
++    if (r) { r.revoke(); URL.revokeObjectURL(r.url); }
++    compressResult.current = null;
++    setPreview(''); setDl(null); setStatus(''); setError('');
++  };
++  useEffect(() => {
++    if (s !== 'image-compress') return;
++    return () => {
++      compressRevision.current++;
++      const r = compressResult.current;
++      if (r) { r.revoke(); URL.revokeObjectURL(r.url); }
++      if (compressInputUrl.current) URL.revokeObjectURL(compressInputUrl.current);
++      compressResult.current = null; compressInputUrl.current = ''; compressSourceRef.current = null;
++    };
++  }, [s]);
++  const editCompress = () => { if (s === 'image-compress') retireCompress(); };
++  const changeCompressCaption = (next: CaptionState) => { editCompress(); setCaption(next); };
++  const publishCompress = async () => {
++    if (!files[0] || compressSourceRef.current !== files[0] || compressRunning.current || busy) return;
++    const source = files[0];
++    const options = { format, quality, width: width || undefined, height: height || undefined, rotate, flipH,
++      filter: filter !== 'none' ? filter : undefined, fit: width && height ? fitMode : undefined, caption };
++    retireCompress();
++    const revision = compressRevision.current;
++    const current = () => compressRevision.current === revision && compressSourceRef.current === source;
++    compressRunning.current = true;
++    try {
++      await beginJob(); if (!current()) return;
++      const r = await encodeCompressResult(source,options);
++      if (!current()) return;
++      const name = `${stripExt(source.name)}_image-compress.${COMPRESS_FORMATS[format].ext}`;
++      const message = compressResultMessage(source.size,r.blob.size,format,quality,r.width,r.height);
++      const url = URL.createObjectURL(r.blob);
++      try {
++        const revoke = downloadBlobWithRevocation(r.blob,name);
++        compressResult.current = { revision,source,blob:r.blob,name,url,message,noReduction:r.blob.size>=source.size,revoke };
++        setPreview(url); setDl({blob:r.blob,name}); setStatus(message);
++      } catch(e) { URL.revokeObjectURL(url); throw e; }
++    } catch(e) { if (current()) { setStatus(''); setError(e instanceof Error ? e.message : 'Image encoding failed. No output was saved.'); } }
++    finally { compressRunning.current = false; endJob(); }
++  };
++  const downloadCompress = (original: boolean) => {
++    const r = compressResult.current;
++    if (!r || r.revision !== compressRevision.current || r.source !== files[0] || r.source !== compressSourceRef.current) return;
++    if (original) {
++      if (!r.noReduction) return;
++      // This explicit secondary choice saves the input bytes only. It must
++      // never replace the processed result in the global DownloadBar.
++      const url = URL.createObjectURL(r.source);
++      const a = document.createElement('a');
++      a.href = url; a.download = sanitizeFilename(r.source.name);
++      document.body.appendChild(a);
++      try { a.click(); } finally { a.remove(); window.setTimeout(() => URL.revokeObjectURL(url), 60000); }
++      setStatus(`Original downloaded unchanged. ${r.message}`);
++      return;
++    }
++    r.revoke();
++    r.revoke = downloadBlobWithRevocation(r.blob,r.name);
++    setStatus(r.message);
++  };
++
+   const saveBlob = async (blob: Blob, name: string) => {
+     const out = await burnCaptionIntoBlob(blob, caption);
+     setDl({ blob: out, name });
+@@ -336,6 +464,15 @@
+   // Copy the current preview to the clipboard (ZeroPDFs Copy
+   // image button next to Download; falls back to an error, never a lie).
+   const copyPreview = async () => {
++    if (s === 'image-compress') {
++      const r = compressResult.current;
++      if (!r || r.revision !== compressRevision.current || r.source !== files[0] || r.source !== compressSourceRef.current) return;
++      try {
++        await navigator.clipboard.write([new ClipboardItem({ [r.blob.type]: r.blob })]);
++        if (compressResult.current === r) setStatus(`Image copied. ${r.message}`);
++      } catch { if (compressResult.current === r) setError('Copying the image is not supported in this browser — download it instead.'); }
++      return;
++    }
+     if (!preview) return;
+     const currentPreview = () => s !== 'remove-background' || bgPreviewRef.current === preview;
+     if (!currentPreview()) return;
+@@ -380,6 +517,13 @@
+   }, [s]);
+ 
+   const chooseStudioFiles = (fs: File[]) => {
++    if (s === 'image-compress') {
++      retireCompress();
++      compressSourceRef.current = fs[0] || null;
++      if (compressInputUrl.current) URL.revokeObjectURL(compressInputUrl.current);
++      compressInputUrl.current = fs[0] ? URL.createObjectURL(fs[0]) : '';
++      setCompressSourcePreview(compressInputUrl.current);
++    }
+     if (s === 'remove-background') {
+       clearBgOwner();
+       const original = fs[0];
+@@ -872,6 +1016,7 @@
+   const isMulti = s.startsWith('batch-') || s.includes('stitch') || s === 'image-combine' || s === 'contact-sheet' || s === 'sprite-sheet-generator' || s === 'image-compare' || s === 'gif-maker';
+ 
+   const run = async () => {
++    if (s === 'image-compress') return publishCompress();
+     const f0 = files[0];
+     if (!f0) return;
+     const bgOp = s === 'remove-background' ? beginBgAttempt(f0) : null;
+@@ -1504,19 +1649,19 @@
+         {s === 'remove-background' ? (
+           <p className="text-neutral-600 dark:text-neutral-400"><strong>Output: PNG (supports transparency).</strong></p>
+         ) : (
+-          <select value={format} onChange={(e) => setFormat(e.target.value as typeof format)} className="input-field">
++          <select value={format} onChange={(e) => { editCompress(); setFormat(e.target.value as typeof format); }} className="input-field">
+             <option value="image/webp">WebP</option>
+             <option value="image/jpeg">JPEG</option>
+             <option value="image/png">PNG</option>
+           </select>
+         )}
+-        <input type="number" value={width} onChange={(e) => setWidth(Number(e.target.value))} placeholder="Width px (0=keep)" className="input-field" />
+-        <input type="number" value={height} onChange={(e) => setHeight(Number(e.target.value))} placeholder="Height px (0=keep)" className="input-field" />
+-        {s !== 'remove-background' && format !== 'image/png' && <label>Quality {Math.round(quality * 100)}%<input type="range" min={0.1} max={1} step={0.05} value={quality} onChange={(e) => setQuality(Number(e.target.value))} className="w-full" /></label>}
+-        <select value={rotate} onChange={(e) => setRotate(Number(e.target.value))} className="input-field">
++        <input type="number" value={width} onChange={(e) => { editCompress(); setWidth(Number(e.target.value)); }} placeholder="Width px (0=keep)" className="input-field" />
++        <input type="number" value={height} onChange={(e) => { editCompress(); setHeight(Number(e.target.value)); }} placeholder="Height px (0=keep)" className="input-field" />
++        {s !== 'remove-background' && format !== 'image/png' && <label>Quality {Math.round(quality * 100)}%<input type="range" min={0.1} max={1} step={0.05} value={quality} onChange={(e) => { editCompress(); setQuality(Number(e.target.value)); }} className="w-full" /></label>}
++        <select value={rotate} onChange={(e) => { editCompress(); setRotate(Number(e.target.value)); }} className="input-field">
+           <option value={0}>Rotate 0°</option><option value={90}>90°</option><option value={180}>180°</option><option value={270}>270°</option>
+         </select>
+-        <label className="flex items-center gap-2"><input type="checkbox" checked={flipH} onChange={(e) => setFlipH(e.target.checked)} /> Flip Horizontal</label>
++        <label className="flex items-center gap-2"><input type="checkbox" checked={flipH} onChange={(e) => { editCompress(); setFlipH(e.target.checked); }} /> Flip Horizontal</label>
+         {(s.includes('meme') || s.includes('caption') || s.includes('text-to-image') || s.includes('watermark')) && (
+           <input value={textOverlay} onChange={(e) => setTextOverlay(e.target.value)} placeholder="Text overlay" className="input-field" />
+         )}
+@@ -1811,16 +1956,19 @@
+               {dl && (
+                 <>
+                   <div className="truncate font-mono text-[11px] text-neutral-500 dark:text-neutral-400" title={dl.name}>{dl.name}</div>
+-                  <button type="button" className="btn-primary w-full" onClick={() => s === 'remove-background' ? downloadOwnedBgResult(dl) : downloadBlob(dl.blob, dl.name)}>
++                  <button type="button" className="btn-primary w-full" onClick={() => s === 'image-compress' ? downloadCompress(false) : s === 'remove-background' ? downloadOwnedBgResult(dl) : downloadBlob(dl.blob, dl.name)}>
+                     Download
+                   </button>
+                 </>
++              )}
++              {s === 'image-compress' && dl && compressResult.current?.noReduction && (
++                <button type="button" className="btn-secondary w-full" onClick={() => downloadCompress(true)}>Download original unchanged</button>
+               )}
+               {preview && (
+                 <button type="button" className="btn-secondary w-full" onClick={copyPreview}>Copy image</button>
+               )}
+               {files.length > 0 && s !== 'gif-maker' && (
+-                <CaptionControls caption={caption} onChange={setCaption} />
++                <CaptionControls caption={caption} onChange={s === 'image-compress' ? changeCompressCaption : setCaption} />
+               )}
+             </div>
+           )}
+@@ -1850,6 +1998,18 @@
+                 </div>
+               )}
+             </div>
++          ) : s === 'image-compress' ? (
++            preview ? (
++              <div className="space-y-2">
++                <img src={preview} alt="Encoded result preview" className="checkerboard max-h-[480px] w-full rounded-xl border object-contain" />
++                {caption.enabled && <button type="button" className="btn-secondary" onClick={retireCompress}>Edit caption position (run again to export)</button>}
++              </div>
++            ) : compressSourcePreview ? (
++              <div className="space-y-1">
++                <p className="text-xs text-neutral-500">Input / caption editing preview — run to encode the result.</p>
++                <CaptionOverlay src={compressSourcePreview} alt="Input preview" caption={caption} onChange={changeCompressCaption} />
++              </div>
++            ) : <div className="text-neutral-400">Upload an image and press Run.</div>
+           ) : preview ? (
+             s === 'gif-maker' ? (
+               <img src={preview} alt="Result preview" className="checkerboard max-h-[480px] w-full rounded-xl border object-contain" />

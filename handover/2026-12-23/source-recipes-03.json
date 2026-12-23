@@ -1,0 +1,370 @@
+{
+  "baseline": "58c0160dad78e3def3e33c333a7c3639fa776639",
+  "recipes": [
+    {
+      "id": "E-14",
+      "scope": "E097 TIFF nominal DPI",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "path": "src/lib/convertEngine.ts",
+        "mode": "100644",
+        "pre": {
+          "bytes": 37079,
+          "sha256": "7f28324fa0edadf6f7238ec62a115844b5d59a8d9678c9f1c8a55f70204c997e",
+          "gitblob": "cd8b650a4070b4fc1fc9474ffc8382091a99598e"
+        },
+        "post": {
+          "bytes": 38128,
+          "sha256": "0d0086947a59f0711365761536ae49569a5990edbb0e58feac5419751408fdd1",
+          "gitblob": "01daa0d1b72b45ccac496865c820052344aab4e0"
+        },
+        "priorPost": "5522568a80760f8b8abbf119cb918b175a40bd7b"
+      },
+      "operations": [
+        {
+          "context": ".hunks.0",
+          "path": "src/lib/convertEngine.ts",
+          "before": "export function encodeTiff(canvas: HTMLCanvasElement): Uint8Array {",
+          "after": "export function encodeTiff(canvas: HTMLCanvasElement, nominalDpi?: number): Uint8Array {\n  // Only PDF-rendered callers pass a nominal DPI. Preserve the original\n  // no-resolution output for any existing caller without this argument.\n  const withResolution = nominalDpi !== undefined;\n  const dpiNumerator = withResolution ? Math.round(nominalDpi! * 1000) : 0;\n  if (withResolution && (!Number.isFinite(nominalDpi) || dpiNumerator < 1 || dpiNumerator > 0xffffffff)) {\n    throw new Error('Invalid nominal TIFF resolution.');\n  }"
+        },
+        {
+          "context": ".hunks.1",
+          "path": "src/lib/convertEngine.ts",
+          "before": "  const numEntries = 10;\n  const ifdSize = 2 + numEntries * 12 + 4;\n  const bitsOffset = 8 + ifdSize;\n  const dataOffset = bitsOffset + 6;\n",
+          "after": "  const numEntries = withResolution ? 13 : 10;\n  const ifdSize = 2 + numEntries * 12 + 4;\n  const bitsOffset = 8 + ifdSize;\n  const xResOffset = bitsOffset + 6;\n  const yResOffset = xResOffset + 8;\n  const dataOffset = withResolution ? yResOffset + 8 : xResOffset;\n"
+        },
+        {
+          "context": ".hunks.2",
+          "path": "src/lib/convertEngine.ts",
+          "before": "  entry(279, 4, 1, pixels.length); // StripByteCounts\n  entry(284, 3, 1, 1); // PlanarConfiguration: chunky\n  dv.setUint32(o, 0, true); // next IFD: none\n  dv.setUint16(bitsOffset, 8, true); dv.setUint16(bitsOffset + 2, 8, true); dv.setUint16(bitsOffset + 4, 8, true);\n  u8.set(pixels, dataOffset);\n",
+          "after": "  entry(279, 4, 1, pixels.length); // StripByteCounts\n  if (withResolution) {\n    entry(282, 5, 1, xResOffset); // XResolution: nominal DPI rational\n    entry(283, 5, 1, yResOffset); // YResolution: nominal DPI rational\n  }\n  entry(284, 3, 1, 1); // PlanarConfiguration: chunky\n  if (withResolution) entry(296, 3, 1, 2); // ResolutionUnit: inch\n  dv.setUint32(o, 0, true); // next IFD: none\n  dv.setUint16(bitsOffset, 8, true); dv.setUint16(bitsOffset + 2, 8, true); dv.setUint16(bitsOffset + 4, 8, true);\n  if (withResolution) {\n    dv.setUint32(xResOffset, dpiNumerator, true); dv.setUint32(xResOffset + 4, 1000, true);\n    dv.setUint32(yResOffset, dpiNumerator, true); dv.setUint32(yResOffset + 4, 1000, true);\n  }\n  u8.set(pixels, dataOffset);\n"
+        },
+        {
+          "context": ".hunks.3",
+          "path": "src/lib/convertEngine.ts",
+          "before": "`${stripExt(baseName)}_page_${String(i).padStart(3, '0')}.${ext}`, encodeTiff(canvas));",
+          "after": "`${stripExt(baseName)}_page_${String(i).padStart(3, '0')}.${ext}`, encodeTiff(canvas, scale * 72));"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "E-15",
+      "scope": "E002/E003 crop/Bates R1",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "path": "src/lib/pdfEngine.ts",
+        "mode": "100644",
+        "pre": {
+          "bytes": 56777,
+          "sha256": "009c2b743a273f8b19d921f69ccf89f4fdc955e4eddfffed90fa6af3e27d1ce1",
+          "gitblob": "3364727bfcbabe9cb37a6436ce057d45102efbef"
+        },
+        "r0": {
+          "bytes": 58228,
+          "sha256": "532152241224cb05710e1d90e2d44dc26ffc27afddb694c94d964fa9133c8798",
+          "gitblob": "864c9c91f469f1d6d9123d4cb7fc083576cf6cf3"
+        },
+        "r1": {
+          "bytes": 58447,
+          "sha256": "83a6d2abe04dbff18146175c0a7f9119e6ef6e519dc89b9fb3acd7fe4706804c",
+          "gitblob": "3150b5ae97c7ea263e01c1a524d29b220997b552"
+        }
+      },
+      "operations": [
+        {
+          "context": ".incrementalHunks.0",
+          "path": "src/lib/pdfEngine.ts",
+          "before": "    const [tw, th] = opts.preset === 'a4' ? PageSizes.A4 : PageSizes.Letter;\n    const fitW = tw - opts.marginLeft - opts.marginRight;",
+          "after": "    const [tw, th] = opts.preset === 'a4' ? PageSizes.A4 : PageSizes.Letter;\n    if (![opts.marginLeft, opts.marginRight, opts.marginTop, opts.marginBottom].every((margin) => Number.isFinite(margin) && margin >= 0)) {\n      throw new Error('Margins must be finite, non-negative numbers.');\n    }\n    const fitW = tw - opts.marginLeft - opts.marginRight;"
+        },
+        {
+          "context": ".cumulativeHunks.0",
+          "path": "src/lib/pdfEngine.ts",
+          "before": "    const [tw, th] = opts.preset === 'a4' ? PageSizes.A4 : PageSizes.Letter;\n    const out = await PDFDocument.create();\n    const embedded = await out.embedPdf(src, src.getPageIndices());\n    for (const ep of embedded) {\n      const page = out.addPage([tw, th]);\n      const scale = Math.min((tw - opts.marginLeft - opts.marginRight) / ep.width, (th - opts.marginTop - opts.marginBottom) / ep.height);\n      const dw = ep.width * scale;\n      const dh = ep.height * scale;\n      page.drawPage(ep, { x: (tw - dw) / 2, y: (th - dh) / 2, width: dw, height: dh });\n    }",
+          "after": "    const [tw, th] = opts.preset === 'a4' ? PageSizes.A4 : PageSizes.Letter;\n    if (![opts.marginLeft, opts.marginRight, opts.marginTop, opts.marginBottom].every((margin) => Number.isFinite(margin) && margin >= 0)) {\n      throw new Error('Margins must be finite, non-negative numbers.');\n    }\n    const fitW = tw - opts.marginLeft - opts.marginRight;\n    const fitH = th - opts.marginTop - opts.marginBottom;\n    if (!Number.isFinite(fitW) || !Number.isFinite(fitH) || fitW <= 0 || fitH <= 0) {\n      throw new Error('Margins leave no usable space on the selected page size.');\n    }\n    const out = await PDFDocument.create();\n    const embedded = await out.embedPdf(src, src.getPageIndices());\n    const placements = embedded.map((ep) => {\n      if (!Number.isFinite(ep.width) || !Number.isFinite(ep.height) || ep.width <= 0 || ep.height <= 0) {\n        throw new Error('A source page cannot be fitted within the selected page size.');\n      }\n      const scale = Math.min(fitW / ep.width, fitH / ep.height);\n      const dw = ep.width * scale;\n      const dh = ep.height * scale;\n      if (!Number.isFinite(dw) || !Number.isFinite(dh) || dw <= 0 || dh <= 0) {\n        throw new Error('A source page cannot be fitted within the selected page size.');\n      }\n      return { ep, dw, dh };\n    });\n    for (const { ep, dw, dh } of placements) {\n      const page = out.addPage([tw, th]);\n      page.drawPage(ep, { x: (tw - dw) / 2, y: (th - dh) / 2, width: dw, height: dh });\n    }"
+        },
+        {
+          "context": ".cumulativeHunks.1",
+          "path": "src/lib/pdfEngine.ts",
+          "before": "  const font = await doc.embedFont(StandardFonts.CourierBold);\n  doc.getPages().forEach((page, idx) => {\n    const label = `${opts.prefix}${String(opts.startNumber + idx).padStart(opts.digits, '0')}${opts.suffix}`;\n    // Same CropBox rule as watermark / header-footer: keep the label\n    // inside the visible crop, not the full MediaBox.\n    const crop = page.getCropBox();\n    const w = font.widthOfTextAtSize(label, 10);\n    const x = opts.position === 'bottom-left' ? crop.x + 24 : crop.x + crop.width - w - 24;\n    const y = opts.position === 'top-right' ? crop.y + crop.height - 22 : crop.y + 16;\n    page.drawText(label, { x, y, size: 10, font, color: rgb(0.1, 0.1, 0.1) });\n  });",
+          "after": "  const font = await doc.embedFont(StandardFonts.CourierBold);\n  const size = 10;\n  const ascent = font.heightAtSize(size, { descender: false });\n  const descent = font.heightAtSize(size) - ascent;\n  const placements = doc.getPages().map((page, idx) => {\n    const label = `${opts.prefix}${String(opts.startNumber + idx).padStart(opts.digits, '0')}${opts.suffix}`;\n    // Same CropBox rule as watermark / header-footer: keep the label\n    // inside the visible crop, not the full MediaBox.\n    const crop = page.getCropBox();\n    const w = font.widthOfTextAtSize(label, size);\n    const x = opts.position === 'bottom-left' ? crop.x + 24 : crop.x + crop.width - w - 24;\n    const y = opts.position === 'top-right' ? crop.y + crop.height - 22 : crop.y + 16;\n    const right = crop.x + crop.width;\n    const top = crop.y + crop.height;\n    if (![crop.x, crop.y, crop.width, crop.height, right, top, w, x, y, ascent, descent].every(Number.isFinite) ||\n        crop.width <= 0 || crop.height <= 0 || w <= 0 || ascent <= 0 || descent < 0 ||\n        x < crop.x || x + w > right || y - descent < crop.y || y + ascent > top) {\n      throw new Error(`Bates label does not fit inside the visible area of page ${idx + 1}.`);\n    }\n    return { page, label, x, y };\n  });\n  // Check every page before drawing the first label.\n  for (const { page, label, x, y } of placements) {\n    page.drawText(label, { x, y, size, font, color: rgb(0.1, 0.1, 0.1) });\n  }"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "E-15",
+      "scope": "E002/E003 crop/Bates R1",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "path": "src/lib/pdfEngine.ts",
+        "mode": "100644",
+        "pre": {
+          "bytes": 56777,
+          "sha256": "009c2b743a273f8b19d921f69ccf89f4fdc955e4eddfffed90fa6af3e27d1ce1",
+          "gitblob": "3364727bfcbabe9cb37a6436ce057d45102efbef"
+        },
+        "post": {
+          "bytes": 58228,
+          "sha256": "532152241224cb05710e1d90e2d44dc26ffc27afddb694c94d964fa9133c8798",
+          "gitblob": "864c9c91f469f1d6d9123d4cb7fc083576cf6cf3"
+        }
+      },
+      "operations": [
+        {
+          "context": ".hunks.0",
+          "path": "src/lib/pdfEngine.ts",
+          "before": "    const [tw, th] = opts.preset === 'a4' ? PageSizes.A4 : PageSizes.Letter;\n    const out = await PDFDocument.create();\n    const embedded = await out.embedPdf(src, src.getPageIndices());\n    for (const ep of embedded) {\n      const page = out.addPage([tw, th]);\n      const scale = Math.min((tw - opts.marginLeft - opts.marginRight) / ep.width, (th - opts.marginTop - opts.marginBottom) / ep.height);\n      const dw = ep.width * scale;\n      const dh = ep.height * scale;\n      page.drawPage(ep, { x: (tw - dw) / 2, y: (th - dh) / 2, width: dw, height: dh });\n    }",
+          "after": "    const [tw, th] = opts.preset === 'a4' ? PageSizes.A4 : PageSizes.Letter;\n    const fitW = tw - opts.marginLeft - opts.marginRight;\n    const fitH = th - opts.marginTop - opts.marginBottom;\n    if (!Number.isFinite(fitW) || !Number.isFinite(fitH) || fitW <= 0 || fitH <= 0) {\n      throw new Error('Margins leave no usable space on the selected page size.');\n    }\n    const out = await PDFDocument.create();\n    const embedded = await out.embedPdf(src, src.getPageIndices());\n    const placements = embedded.map((ep) => {\n      if (!Number.isFinite(ep.width) || !Number.isFinite(ep.height) || ep.width <= 0 || ep.height <= 0) {\n        throw new Error('A source page cannot be fitted within the selected page size.');\n      }\n      const scale = Math.min(fitW / ep.width, fitH / ep.height);\n      const dw = ep.width * scale;\n      const dh = ep.height * scale;\n      if (!Number.isFinite(dw) || !Number.isFinite(dh) || dw <= 0 || dh <= 0) {\n        throw new Error('A source page cannot be fitted within the selected page size.');\n      }\n      return { ep, dw, dh };\n    });\n    for (const { ep, dw, dh } of placements) {\n      const page = out.addPage([tw, th]);\n      page.drawPage(ep, { x: (tw - dw) / 2, y: (th - dh) / 2, width: dw, height: dh });\n    }"
+        },
+        {
+          "context": ".hunks.1",
+          "path": "src/lib/pdfEngine.ts",
+          "before": "  const font = await doc.embedFont(StandardFonts.CourierBold);\n  doc.getPages().forEach((page, idx) => {\n    const label = `${opts.prefix}${String(opts.startNumber + idx).padStart(opts.digits, '0')}${opts.suffix}`;\n    // Same CropBox rule as watermark / header-footer: keep the label\n    // inside the visible crop, not the full MediaBox.\n    const crop = page.getCropBox();\n    const w = font.widthOfTextAtSize(label, 10);\n    const x = opts.position === 'bottom-left' ? crop.x + 24 : crop.x + crop.width - w - 24;\n    const y = opts.position === 'top-right' ? crop.y + crop.height - 22 : crop.y + 16;\n    page.drawText(label, { x, y, size: 10, font, color: rgb(0.1, 0.1, 0.1) });\n  });",
+          "after": "  const font = await doc.embedFont(StandardFonts.CourierBold);\n  const size = 10;\n  const ascent = font.heightAtSize(size, { descender: false });\n  const descent = font.heightAtSize(size) - ascent;\n  const placements = doc.getPages().map((page, idx) => {\n    const label = `${opts.prefix}${String(opts.startNumber + idx).padStart(opts.digits, '0')}${opts.suffix}`;\n    // Same CropBox rule as watermark / header-footer: keep the label\n    // inside the visible crop, not the full MediaBox.\n    const crop = page.getCropBox();\n    const w = font.widthOfTextAtSize(label, size);\n    const x = opts.position === 'bottom-left' ? crop.x + 24 : crop.x + crop.width - w - 24;\n    const y = opts.position === 'top-right' ? crop.y + crop.height - 22 : crop.y + 16;\n    const right = crop.x + crop.width;\n    const top = crop.y + crop.height;\n    if (![crop.x, crop.y, crop.width, crop.height, right, top, w, x, y, ascent, descent].every(Number.isFinite) ||\n        crop.width <= 0 || crop.height <= 0 || w <= 0 || ascent <= 0 || descent < 0 ||\n        x < crop.x || x + w > right || y - descent < crop.y || y + ascent > top) {\n      throw new Error(`Bates label does not fit inside the visible area of page ${idx + 1}.`);\n    }\n    return { page, label, x, y };\n  });\n  // Check every page before drawing the first label.\n  for (const { page, label, x, y } of placements) {\n    page.drawText(label, { x, y, size, font, color: rgb(0.1, 0.1, 0.1) });\n  }"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "E-16",
+      "scope": "E132 dotted image ZIP names",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "path": "src/tools/ConvertFromPdfTools.tsx",
+        "mode": "100644",
+        "pre": {
+          "bytes": 14057,
+          "sha256": "55291602c0b7eb07d38ccfd85e78996b3de4c9da086f74100911e04ae97d5420",
+          "gitblob": "5d4af832c259759c2d63c2ebb06e058de39cca32"
+        }
+      },
+      "operations": [
+        {
+          "context": ".operations.0",
+          "path": "src/tools/ConvertFromPdfTools.tsx",
+          "before": "pdfToImagesZip(bytes0, base, 'jpg', dpi)",
+          "after": "pdfToImagesZip(bytes0, f0.name, 'jpg', dpi)"
+        },
+        {
+          "context": ".operations.1",
+          "path": "src/tools/ConvertFromPdfTools.tsx",
+          "before": "pdfToImagesZip(bytes0, base, 'webp', dpi)",
+          "after": "pdfToImagesZip(bytes0, f0.name, 'webp', dpi)"
+        },
+        {
+          "context": ".operations.2",
+          "path": "src/tools/ConvertFromPdfTools.tsx",
+          "before": "pdfToImagesZip(bytes0, base, 'tiff', dpi)",
+          "after": "pdfToImagesZip(bytes0, f0.name, 'tiff', dpi)"
+        },
+        {
+          "context": ".operations.3",
+          "path": "src/tools/ConvertFromPdfTools.tsx",
+          "before": "pdfToImagesZip(bytes0, base, 'png', dpi)",
+          "after": "pdfToImagesZip(bytes0, f0.name, 'png', dpi)"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "E-17",
+      "scope": "Word image-only/empty",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "preBlob": "cd8b650a4070b4fc1fc9474ffc8382091a99598e",
+        "path": "src/lib/convertEngine.ts"
+      },
+      "operations": [
+        {
+          "context": ".hunks.0",
+          "path": "src/lib/convertEngine.ts",
+          "before": "  const textBytes = await textToPdf(res.value || '(Empty Word document)', { title: stripExt(file.name), fontSize: 11 });",
+          "after": "  const text = res.value || '';\n  const textBytes = text.trim() ? await textToPdf(text, { title: stripExt(file.name), fontSize: 11 }) : null;"
+        },
+        {
+          "context": ".hunks.1",
+          "path": "src/lib/convertEngine.ts",
+          "before": "  if (!imageUrls.length) return textBytes;\n  const doc = await PDFDocument.load(textBytes);\n  await appendImagePages(doc, imageUrls);\n  return doc.save({ useObjectStreams: true });",
+          "after": "  if (!imageUrls.length && textBytes) return textBytes;\n  const doc = textBytes ? await PDFDocument.load(textBytes) : await PDFDocument.create();\n  await appendImagePages(doc, imageUrls);\n  if (doc.getPageCount() === 0) throw new Error('No readable text or decodable images found in this Word document.');\n  return doc.save({ useObjectStreams: true });"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "E-18",
+      "scope": "PPTX named drawing entities",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "preBlob": "cd8b650a4070b4fc1fc9474ffc8382091a99598e",
+        "path": "src/lib/convertEngine.ts"
+      },
+      "operations": [
+        {
+          "context": ".hunks.0",
+          "path": "src/lib/convertEngine.ts",
+          "before": "    const texts = Array.from(xml.matchAll(/<a:t>([^<]*)<\\/a:t>/g)).map((m) => m[1]).filter(Boolean);",
+          "after": "    const drawingTextEntities: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '\"', apos: \"'\" };\n    const texts = Array.from(xml.matchAll(/<a:t>([^<]*)<\\/a:t>/g))\n      .map((m) => m[1].replace(/&(amp|lt|gt|quot|apos);/g, (_, name: string) => drawingTextEntities[name]))\n      .filter(Boolean);"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "E-19",
+      "scope": "PDF Reader numeric zoom/keyboard",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "preBlob": "f24e6e70ebecf1e9a5c0074eadfa6abe7949229c",
+        "path": "src/components/PdfViewer.tsx"
+      },
+      "operations": [
+        {
+          "context": ".zoom.0",
+          "path": "src/components/PdfViewer.tsx",
+          "before": "  const zoomPct = Math.round((previewZoom ?? zoom) * 100);",
+          "after": "  const commitZoomText = (raw: string) => {\n    const value = Number(raw);\n    if (!raw.trim() || !Number.isFinite(value)) {\n      setZoomText(String(Math.round(zoom * 100)));\n      return;\n    }\n    commitZoom(value / 100);\n  };\n\n  const zoomPct = Math.round((previewZoom ?? zoom) * 100);"
+        },
+        {
+          "context": ".zoom.1",
+          "path": "src/components/PdfViewer.tsx",
+          "before": "                  onKeyDown={(e) => { if (e.key === 'Enter') commitZoom(Number(zoomText) / 100); }}\n                  onBlur={() => commitZoom(Number(zoomText) / 100)}",
+          "after": "                  onKeyDown={(e) => { if (e.key === 'Enter') commitZoomText(e.currentTarget.value); }}\n                  onBlur={(e) => commitZoomText(e.currentTarget.value)}"
+        },
+        {
+          "context": ".key.0",
+          "path": "src/components/PdfViewer.tsx",
+          "before": "      if (!pdf) return;\n      const tag = (e.target as HTMLElement)?.tagName;\n      if (tag === 'INPUT' || tag === 'TEXTAREA') return;",
+          "after": "      if (!pdf || e.defaultPrevented || e.isComposing) return;\n      const interactive = 'input, textarea, select, button, a[href], summary, [role=\"button\"], [role=\"link\"], [role=\"textbox\"], [role=\"slider\"], [role=\"combobox\"], [role=\"listbox\"], [role=\"menuitem\"], [role=\"checkbox\"], [role=\"radio\"], [role=\"switch\"], [role=\"spinbutton\"]';\n      const eventPath = typeof e.composedPath === 'function' ? e.composedPath() : [e.target];\n      if (eventPath.some((node) => node instanceof Element && (\n        (node as HTMLElement).isContentEditable || node.closest(interactive)\n      ))) return;"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "E-22",
+      "scope": "Split in Half method label",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "preBlob": "1907d872b2dfa197678d0a9c59a3dcf2a87e6183",
+        "path": "src/tools/EssentialPdfTools.tsx"
+      },
+      "operations": [
+        {
+          "context": ".hunks.0",
+          "path": "src/tools/EssentialPdfTools.tsx",
+          "before": "      {slug === 'split-pdf-in-half' && (\n        <select value={halfMode} onChange={(e) => setHalfMode(e.target.value as typeof halfMode)} className=\"input-field max-w-md\">\n          <option value=\"slice-vertical\">Slice each page vertically (book spreads → single pages)</option>\n          <option value=\"slice-horizontal\">Slice each page horizontally (top/bottom)</option>\n          <option value=\"document\">Split document into 2 halves (ZIP)</option>\n        </select>\n      )}",
+          "after": "      {slug === 'split-pdf-in-half' && (\n        <label className=\"block max-w-md space-y-1 text-xs\">\n          <span className=\"font-medium\">Split method</span>\n          <select value={halfMode} onChange={(e) => setHalfMode(e.target.value as typeof halfMode)} className=\"input-field max-w-md\">\n            <option value=\"slice-vertical\">Slice each page vertically (book spreads → single pages)</option>\n            <option value=\"slice-horizontal\">Slice each page horizontally (top/bottom)</option>\n            <option value=\"document\">Split document into 2 halves (ZIP)</option>\n          </select>\n        </label>\n      )}"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "E-23",
+      "scope": "Essential split/odd-even + Merge label",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "preBlob": "1907d872b2dfa197678d0a9c59a3dcf2a87e6183",
+        "path": "src/tools/EssentialPdfTools.tsx"
+      },
+      "operations": [
+        {
+          "context": ".hunks.0",
+          "path": "src/tools/EssentialPdfTools.tsx",
+          "before": " /> Strip hidden metadata</label>",
+          "after": " /> Clear title, author and subject metadata</label>"
+        },
+        {
+          "context": ".hunks.1",
+          "path": "src/tools/EssentialPdfTools.tsx",
+          "before": "          const k = Math.max(2, Math.min(splitParts, total));",
+          "after": "          const k = Math.min(total, Math.max(2, splitParts));"
+        },
+        {
+          "context": ".hunks.2",
+          "path": "src/tools/EssentialPdfTools.tsx",
+          "before": "            setStatus(`Split into odd (${res.odd} pages) + even (${res.even} pages) PDFs in one ZIP.`);",
+          "after": "            setStatus(res.even ? `Split into odd (${res.odd} pages) + even (${res.even} pages) PDFs in one ZIP.` : `Created odd-pages PDF (${res.odd} page(s)) in one ZIP; no even pages were present.`);"
+        },
+        {
+          "context": ".hunks.3",
+          "path": "src/tools/EssentialPdfTools.tsx",
+          "before": "          for (let i = 1; i <= total; i++) if ((i % 2 === 1) === wantOdd) sel.push(i);\n          const out = await extractOrDeletePages(bytes0, sel, 'extract');",
+          "after": "          for (let i = 1; i <= total; i++) if ((i % 2 === 1) === wantOdd) sel.push(i);\n          if (!sel.length) throw new Error(`No ${oddEvenMode} pages were present.`);\n          const out = await extractOrDeletePages(bytes0, sel, 'extract');"
+        },
+        {
+          "context": ".hunks.4",
+          "path": "src/tools/EssentialPdfTools.tsx",
+          "before": "<option value=\"split\">Split into two files — odd.pdf + even.pdf (ZIP)</option>",
+          "after": "<option value=\"split\">Split into odd/even PDFs (ZIP, nonempty groups only)</option>"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "E-24",
+      "scope": "Split by text empty phrase",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "preBlob": "1907d872b2dfa197678d0a9c59a3dcf2a87e6183",
+        "path": "src/tools/EssentialPdfTools.tsx"
+      },
+      "operations": [
+        {
+          "context": ".hunks.0",
+          "path": "src/tools/EssentialPdfTools.tsx",
+          "before": "      } else if (slug === 'split-pdf-by-bookmarks' || slug === 'split-pdf-by-text') {\n        const res = await splitByTextOrBookmarks(bytes0, base, slug === 'split-pdf-by-bookmarks' ? 'bookmarks' : 'text', phrase);",
+          "after": "      } else if (slug === 'split-pdf-by-bookmarks' || slug === 'split-pdf-by-text') {\n        if (slug === 'split-pdf-by-text' && !phrase.trim()) throw new Error('Enter a phrase to split the PDF by text.');\n        const res = await splitByTextOrBookmarks(bytes0, base, slug === 'split-pdf-by-bookmarks' ? 'bookmarks' : 'text', phrase);"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "E-25",
+      "scope": "Flip annotations warning+label",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "preBlob": "1907d872b2dfa197678d0a9c59a3dcf2a87e6183",
+        "path": "src/tools/EssentialPdfTools.tsx"
+      },
+      "operations": [
+        {
+          "context": ".hunks.0",
+          "path": "src/tools/EssentialPdfTools.tsx",
+          "before": "        setStatus(`Mirrored PDF (${flipDir}, ${formatBytes(out.byteLength)}).`);",
+          "after": "        setStatus(`Mirrored PDF (${flipDir}, ${formatBytes(out.byteLength)}). Comments, clickable links and other page annotations were removed.`);"
+        },
+        {
+          "context": ".hunks.1",
+          "path": "src/tools/EssentialPdfTools.tsx",
+          "before": "      {slug === 'flip-pdf' && (\n        <select value={flipDir} onChange={(e) => setFlipDir(e.target.value as typeof flipDir)} className=\"input-field max-w-xs\">\n          <option value=\"horizontal\">Flip Horizontally (mirror)</option>\n          <option value=\"vertical\">Flip Vertically</option>\n          <option value=\"both\">Flip Both Axes</option>\n        </select>\n      )}",
+          "after": "      {slug === 'flip-pdf' && (\n        <div className=\"space-y-1 text-xs\">\n          <label className=\"block space-y-1\">\n            <span className=\"font-medium\">Mirror direction</span>\n            <select value={flipDir} onChange={(e) => setFlipDir(e.target.value as typeof flipDir)} className=\"input-field max-w-xs\">\n              <option value=\"horizontal\">Flip Horizontally (mirror)</option>\n              <option value=\"vertical\">Flip Vertically</option>\n              <option value=\"both\">Flip Both Axes</option>\n            </select>\n          </label>\n          <p>Mirroring removes page annotations, including comments and clickable links.</p>\n        </div>\n      )}"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "E-29",
+      "scope": "CopyBtn R1",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "preBlob": "cb85e7d7b928f5903a7d10109e372614d9efa44e",
+        "path": "src/tools/DevRelPrimitives.tsx"
+      },
+      "operations": [
+        {
+          "context": ".hunks.0",
+          "path": "src/tools/DevRelPrimitives.tsx",
+          "before": "import React, { useEffect, useRef, useState } from 'react';",
+          "after": "import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';"
+        },
+        {
+          "context": ".hunks.1",
+          "path": "src/tools/DevRelPrimitives.tsx",
+          "before": "function CopyBtn({ text, label }: { text: string; label: string }) {\n  const [done, setDone] = useState(false);\n  return (\n    <button\n      type=\"button\"\n      className=\"btn-primary min-h-[44px]\"\n      onClick={async () => {\n        try { await navigator.clipboard.writeText(text); } catch { /* clipboard may be blocked */ }\n        setDone(true);\n        setTimeout(() => setDone(false), 1600);\n      }}\n    >\n      {done ? 'Copied' : label}\n    </button>\n  );\n}\n\n",
+          "after": "function CopyBtn({ text, label }: { text: string; label: string }) {\n  const [status, setStatus] = useState<{ text: string; kind: 'copied' | 'error' } | null>(null);\n  const epoch = useRef(0);\n  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);\n  const clearTimer = () => {\n    if (timer.current !== null) { clearTimeout(timer.current); timer.current = null; }\n  };\n  useLayoutEffect(() => {\n    ++epoch.current;\n    clearTimer();\n    setStatus(null);\n    return () => { ++epoch.current; clearTimer(); };\n  }, [text]);\n  const visible = status?.text === text ? status.kind : null;\n  return (\n    <>\n    <button\n      type=\"button\"\n      className=\"btn-primary min-h-[44px]\"\n      onClick={async () => {\n        const ticket = ++epoch.current;\n        clearTimer();\n        setStatus(null);\n        let kind: 'copied' | 'error';\n        try {\n          if (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') throw new Error('Clipboard unavailable');\n          await navigator.clipboard.writeText(text);\n          kind = 'copied';\n        } catch { kind = 'error'; }\n        if (ticket !== epoch.current) return;\n        setStatus({ text, kind });\n        timer.current = setTimeout(() => {\n          if (ticket === epoch.current) {\n            setStatus(null);\n            timer.current = null;\n          }\n        }, 1600);\n      }}\n    >\n      {visible === 'copied' ? 'Copied' : visible === 'error' ? 'Could not copy' : label}\n    </button>\n    <span role=\"status\" className=\"sr-only\">{visible === 'copied' ? 'Copied' : visible === 'error' ? 'Could not copy' : ''}</span>\n    </>\n  );\n}\n\n"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    }
+  ]
+}

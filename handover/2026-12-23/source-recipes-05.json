@@ -1,0 +1,370 @@
+{
+  "baseline": "58c0160dad78e3def3e33c333a7c3639fa776639",
+  "recipes": [
+    {
+      "id": "D-18",
+      "scope": "N-up/Workflow persistent labels",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "preBlob": "1907d872b2dfa197678d0a9c59a3dcf2a87e6183",
+        "path": "src/tools/EssentialPdfTools.tsx"
+      },
+      "operations": [
+        {
+          "context": ".hunks.0",
+          "path": "src/tools/EssentialPdfTools.tsx",
+          "before": "            <select value={nup} onChange={(e) => setNup(Number(e.target.value) as typeof nup)} className=\"input-field max-w-xs\">\n              {[2, 4, 6, 9, 16].map((n) => <option key={n} value={n}>{n} pages per sheet</option>)}\n            </select>",
+          "after": "            <label className=\"block max-w-xs space-y-1\">\n              <span className=\"font-medium\">Pages per sheet</span>\n              <select value={nup} onChange={(e) => setNup(Number(e.target.value) as typeof nup)} className=\"input-field max-w-xs\">\n                {[2, 4, 6, 9, 16].map((n) => <option key={n} value={n}>{n} pages per sheet</option>)}\n              </select>\n            </label>"
+        },
+        {
+          "context": ".hunks.1",
+          "path": "src/tools/EssentialPdfTools.tsx",
+          "before": "          <input value={wfWatermark} onChange={(e) => setWfWatermark(e.target.value)} placeholder=\"2. Optional Watermark text...\" className=\"input-field\" />",
+          "after": "          <label className=\"block space-y-1\">\n            <span className=\"font-medium\">2. Watermark text (optional)</span>\n            <input value={wfWatermark} onChange={(e) => setWfWatermark(e.target.value)} placeholder=\"2. Optional Watermark text...\" className=\"input-field\" />\n          </label>"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "E-31",
+      "scope": "Split Half truthful nonempty ZIP status",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "preBlob": "1907d872b2dfa197678d0a9c59a3dcf2a87e6183",
+        "path": "src/tools/EssentialPdfTools.tsx"
+      },
+      "operations": [
+        {
+          "context": ".hunks.0",
+          "path": "src/tools/EssentialPdfTools.tsx",
+          "before": "<option value=\"document\">Split document into 2 halves (ZIP)</option>",
+          "after": "<option value=\"document\">Split document by page count (ZIP, up to 2 PDFs)</option>"
+        },
+        {
+          "context": ".hunks.1",
+          "path": "src/tools/EssentialPdfTools.tsx",
+          "before": "        if (res instanceof Blob) saveBlob(res, `${base}_halves.zip`);\n        else saveBytes(res, `${base}_sliced.pdf`);\n        setStatus('Split in half complete.');",
+          "after": "        if (res instanceof Blob) {\n          saveBlob(res, `${base}_halves.zip`);\n          setStatus('Created a ZIP with one PDF per nonempty document half.');\n        } else {\n          saveBytes(res, `${base}_sliced.pdf`);\n          setStatus('Sliced each PDF page in half.');\n        }"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "E-32",
+      "scope": "Workflow flatten metadata exact label",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "preBlob": "1907d872b2dfa197678d0a9c59a3dcf2a87e6183",
+        "path": "src/tools/EssentialPdfTools.tsx"
+      },
+      "operations": [
+        {
+          "context": ".hunks.0",
+          "path": "src/tools/EssentialPdfTools.tsx",
+          "before": " /> 4. Flatten &amp; Strip Metadata</label>",
+          "after": " /> 4. Attempt to flatten form fields; clear title, author, subject and keywords</label>"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "C-06",
+      "scope": "SLA business-window/deadline bounds",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "preBlob": "98998d9e4e86753f9d267a2b2357912819ff0100",
+        "path": "src/tools/DevRelTools.tsx",
+        "postBlob": "10e5620e50489305ad45b311aed992ca945e0371"
+      },
+      "operations": [
+        {
+          "context": ".hunks.0",
+          "path": "src/tools/DevRelTools.tsx",
+          "before": "function addBusinessHours136(startMs: number, hours: number, zone: string,\n  days: SlaDay136[], holidays: Set<string>): number {\n  let remaining = Math.round(hours * 60);\n  if (remaining <= 0) return startMs;\n  let cursor = startMs;\n  const startParts = zonedParts136(startMs, zone);\n  for (let offset = 0; offset < 400; offset++) {\n    const date = new Date(Date.UTC(startParts.year, startParts.month - 1, startParts.day + offset));\n    const y = date.getUTCFullYear(), mo = date.getUTCMonth() + 1, d = date.getUTCDate();\n    const iso = y + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0');\n    const mondayIdx = (date.getUTCDay() + 6) % 7;\n    const day = days[mondayIdx];\n    if (!day || day.closed || holidays.has(iso)) continue;\n    const [oh, om] = day.open.split(':').map((x) => parseInt(x, 10) || 0);\n    const [ch, cm] = day.close.split(':').map((x) => parseInt(x, 10) || 0);\n    const openMs = wallToUtc136(y, mo, d, oh, om, zone);\n    const closeMs = ch >= 24 ? wallToUtc136(y, mo, d + 1, 0, cm, zone)\n      : wallToUtc136(y, mo, d, ch, cm, zone);\n    if (closeMs <= cursor) continue;\n    const from = Math.max(cursor, openMs);\n    const avail = Math.round((closeMs - from) / 60000);\n    if (remaining <= avail) return from + remaining * 60000;\n    remaining -= avail;\n    cursor = closeMs;\n  }\n  return cursor;\n}\n",
+          "after": "function businessWindow136(day: SlaDay136): [number, number] | null {\n  const parse = (raw: string, allowMidnight: boolean) => {\n    const match = String(raw).trim().match(/^(\\d{1,2}):([0-5]\\d)$/);\n    if (!match) return null;\n    const h = Number(match[1]), m = Number(match[2]);\n    if (h > 23 && !(allowMidnight && h === 24 && m === 0)) return null;\n    return h * 60 + m;\n  };\n  const open = parse(day.open, false), close = parse(day.close, true);\n  return open !== null && close !== null && close > open ? [open, close] : null;\n}\nfunction addBusinessHours136(startMs: number, hours: number, zone: string,\n  days: SlaDay136[], holidays: Set<string>): number | null {\n  if (!Number.isFinite(hours) || days.some((day) => !day.closed && !businessWindow136(day))) return null;\n  if (hours > 0 && !days.some((day) => !day.closed)) return null;\n  let remaining = Math.round(hours * 60);\n  if (!Number.isFinite(remaining)) return null;\n  if (remaining <= 0) return startMs;\n  let cursor = startMs;\n  const startParts = zonedParts136(startMs, zone);\n  for (let offset = 0; offset < 400; offset++) {\n    const date = new Date(Date.UTC(startParts.year, startParts.month - 1, startParts.day + offset));\n    const y = date.getUTCFullYear(), mo = date.getUTCMonth() + 1, d = date.getUTCDate();\n    const iso = y + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0');\n    const mondayIdx = (date.getUTCDay() + 6) % 7;\n    const day = days[mondayIdx];\n    if (!day || day.closed || holidays.has(iso)) continue;\n    const window = businessWindow136(day);\n    if (!window) return null;\n    const [open, close] = window;\n    const openMs = wallToUtc136(y, mo, d, Math.floor(open / 60), open % 60, zone);\n    const closeMs = close === 1440 ? wallToUtc136(y, mo, d + 1, 0, 0, zone)\n      : wallToUtc136(y, mo, d, Math.floor(close / 60), close % 60, zone);\n    if (closeMs <= cursor) continue;\n    const from = Math.max(cursor, openMs);\n    const avail = Math.round((closeMs - from) / 60000);\n    if (avail <= 0) continue;\n    if (remaining <= avail) return from + remaining * 60000;\n    remaining -= avail;\n    cursor = closeMs;\n  }\n  return null;\n}\n"
+        },
+        {
+          "context": ".hunks.1",
+          "path": "src/tools/DevRelTools.tsx",
+          "before": "  const weeklyHours = days.reduce((a, d) => {\n    if (d.closed) return a;\n    const [oh, om] = d.open.split(':').map((x) => parseInt(x, 10) || 0);\n    const [ch, cm] = d.close.split(':').map((x) => parseInt(x, 10) || 0);\n    return a + Math.max(0, (ch * 60 + cm - oh * 60 - om) / 60);\n  }, 0);\n",
+          "after": "  const invalidDays = days.flatMap((d, i) => !d.closed && !businessWindow136(d) ? [['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][i]] : []);\n  const weeklyHours = days.reduce((a, d) => {\n    if (d.closed) return a;\n    const window = businessWindow136(d);\n    return a + (window ? (window[1] - window[0]) / 60 : 0);\n  }, 0);\n"
+        },
+        {
+          "context": ".hunks.2",
+          "path": "src/tools/DevRelTools.tsx",
+          "before": "  const summary = 'First response due, ' + sel.name + ': ' + fmtZoned136(sel.firstDue, st.teamZone) +\n    ' ' + city(st.teamZone) + ' time (' + fmtZoned136(sel.firstDue, st.customerZone) + ' for the customer in ' +\n    city(st.customerZone) + '). That is ' + sel.firstH + ' business hour' + (sel.firstH === 1 ? '' : 's') +\n    ' after the ticket arrived on ' + fmtZoned136(startMs, st.teamZone) + '. Resolution is due ' +\n    fmtZoned136(sel.resDue, st.teamZone) + ' (' + fmtZoned136(sel.resDue, st.customerZone) + ' for the customer).';\n  const copyText = results.map((r) => r.name + '\\n  First response, ' + r.firstH + ' business hours: ' +\n    fmtZoned136(r.firstDue, st.teamZone) + ' ' + city(st.teamZone) + ' / ' +\n    fmtZoned136(r.firstDue, st.customerZone) + ' ' + city(st.customerZone) +\n    '\\n  Resolution, ' + r.resH + ' business hours: ' + fmtZoned136(r.resDue, st.teamZone) + ' ' +\n    city(st.teamZone) + ' / ' + fmtZoned136(r.resDue, st.customerZone) + ' ' + city(st.customerZone)).join('\\n');\n",
+          "after": "  const formatDue = (due: number | null, zone: string, withYear = true) =>\n    due === null ? 'Unavailable' : fmtZoned136(due, zone, withYear);\n  const unavailable = results.some((r) => r.firstDue === null || r.resDue === null);\n  const summary = invalidDays.length\n    ? 'Correct opening and closing times for ' + invalidDays.join(', ') + '. Closing must be after opening.'\n    : unavailable\n      ? 'At least one deadline is unavailable within the next 400 calendar days. Check business hours, holidays and targets.'\n      : 'First response due, ' + sel.name + ': ' + formatDue(sel.firstDue, st.teamZone) +\n    ' ' + city(st.teamZone) + ' time (' + formatDue(sel.firstDue, st.customerZone) + ' for the customer in ' +\n    city(st.customerZone) + '). That is ' + sel.firstH + ' business hour' + (sel.firstH === 1 ? '' : 's') +\n    ' after the ticket arrived on ' + fmtZoned136(startMs, st.teamZone) + '. Resolution is due ' +\n    formatDue(sel.resDue, st.teamZone) + ' (' + formatDue(sel.resDue, st.customerZone) + ' for the customer).';\n  const copyText = unavailable ? '' : results.map((r) => r.name + '\\n  First response, ' + r.firstH + ' business hours: ' +\n    formatDue(r.firstDue, st.teamZone) + ' ' + city(st.teamZone) + ' / ' +\n    formatDue(r.firstDue, st.customerZone) + ' ' + city(st.customerZone) +\n    '\\n  Resolution, ' + r.resH + ' business hours: ' + formatDue(r.resDue, st.teamZone) + ' ' +\n    city(st.teamZone) + ' / ' + formatDue(r.resDue, st.customerZone) + ' ' + city(st.customerZone)).join('\\n');\n"
+        },
+        {
+          "context": ".hunks.3",
+          "path": "src/tools/DevRelTools.tsx",
+          "before": "      <p className=\"text-sm\">When is that ticket really due? Enter when it arrived, your business hours and your SLA targets to get the exact deadline for you and for the customer.</p>\n      <p className=\"text-sm\" role=\"status\"><strong>First response due, {sel.name}: {fmtZoned136(sel.firstDue, st.teamZone, false)} {city(st.teamZone)} time.</strong> {summary}</p>\n      <div className=\"grid grid-cols-2 gap-3 sm:grid-cols-4\">\n        <Stat120 label={'First response — ' + sel.name} value={fmtZoned136(sel.firstDue, st.teamZone, false)} sub={city(st.teamZone) + ' · ' + fmtZoned136(sel.firstDue, st.customerZone, false) + ' ' + city(st.customerZone)} />\n        <Stat120 label={'Resolution — ' + sel.name} value={fmtZoned136(sel.resDue, st.teamZone, false)} sub={city(st.teamZone) + ' · ' + fmtZoned136(sel.resDue, st.customerZone, false) + ' ' + city(st.customerZone)} />\n        <Stat120 label=\"Business hours a week\" value={String(weeklyHours)} sub={'in ' + city(bizZone) + ' time'} />\n",
+          "after": "      <p className=\"text-sm\">When is that ticket due? Enter when it arrived, your business hours and your SLA targets to calculate estimated deadlines for you and for the customer.</p>\n      <p className=\"text-sm\" role={unavailable ? 'alert' : 'status'}><strong>First response due, {sel.name}: {formatDue(sel.firstDue, st.teamZone, false)}{sel.firstDue !== null ? ' ' + city(st.teamZone) + ' time.' : '.'}</strong> {summary}</p>\n      <div className=\"grid grid-cols-2 gap-3 sm:grid-cols-4\">\n        <Stat120 label={'First response — ' + sel.name} value={formatDue(sel.firstDue, st.teamZone, false)} sub={sel.firstDue === null ? undefined : city(st.teamZone) + ' · ' + formatDue(sel.firstDue, st.customerZone, false) + ' ' + city(st.customerZone)} />\n        <Stat120 label={'Resolution — ' + sel.name} value={formatDue(sel.resDue, st.teamZone, false)} sub={sel.resDue === null ? undefined : city(st.teamZone) + ' · ' + formatDue(sel.resDue, st.customerZone, false) + ' ' + city(st.customerZone)} />\n        <Stat120 label=\"Business hours a week\" value={invalidDays.length ? 'Unavailable' : String(weeklyHours)} sub={'in ' + city(bizZone) + ' time'} />\n"
+        },
+        {
+          "context": ".hunks.4",
+          "path": "src/tools/DevRelTools.tsx",
+          "before": "                <td className={td120}>{fmtZoned136(r.firstDue, st.teamZone)}</td>\n                <td className={td120}>{fmtZoned136(r.firstDue, st.customerZone)}</td>",
+          "after": "                <td className={td120}>{formatDue(r.firstDue, st.teamZone)}</td>\n                <td className={td120}>{formatDue(r.firstDue, st.customerZone)}</td>"
+        },
+        {
+          "context": ".hunks.5",
+          "path": "src/tools/DevRelTools.tsx",
+          "before": "                <td className={td120}>{fmtZoned136(r.resDue, st.teamZone)}</td>\n                <td className={td120}>{fmtZoned136(r.resDue, st.customerZone)}</td>",
+          "after": "                <td className={td120}>{formatDue(r.resDue, st.teamZone)}</td>\n                <td className={td120}>{formatDue(r.resDue, st.customerZone)}</td>"
+        },
+        {
+          "context": ".hunks.6",
+          "path": "src/tools/DevRelTools.tsx",
+          "before": "        <CopyBtn text={copyText} label=\"Copy due times\" />",
+          "after": "        {!unavailable && <CopyBtn text={copyText} label=\"Copy due times\" />}"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "D-21",
+      "scope": "ICO/Social generic no-op settings cleanup",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "preBlob": "8c56b462849fea510c866cbbe6e6aee7ac6f0754",
+        "path": "src/tools/ZeroImageStudio.tsx"
+      },
+      "operations": [
+        {
+          "context": ".hunks.0",
+          "path": "src/tools/ZeroImageStudio.tsx",
+          "before": "        {s === 'remove-background' ? (\n          <p className=\"text-neutral-600 dark:text-neutral-400\"><strong>Output: PNG (supports transparency).</strong></p>\n        ) : (\n          <select value={format} onChange={(e) => setFormat(e.target.value as typeof format)} className=\"input-field\">\n            <option value=\"image/webp\">WebP</option>\n            <option value=\"image/jpeg\">JPEG</option>\n            <option value=\"image/png\">PNG</option>\n          </select>\n        )}\n        <input type=\"number\" value={width} onChange={(e) => setWidth(Number(e.target.value))} placeholder=\"Width px (0=keep)\" className=\"input-field\" />\n        <input type=\"number\" value={height} onChange={(e) => setHeight(Number(e.target.value))} placeholder=\"Height px (0=keep)\" className=\"input-field\" />\n        {s !== 'remove-background' && format !== 'image/png' && <label>Quality {Math.round(quality * 100)}%<input type=\"range\" min={0.1} max={1} step={0.05} value={quality} onChange={(e) => setQuality(Number(e.target.value))} className=\"w-full\" /></label>}\n        <select value={rotate} onChange={(e) => setRotate(Number(e.target.value))} className=\"input-field\">\n          <option value={0}>Rotate 0°</option><option value={90}>90°</option><option value={180}>180°</option><option value={270}>270°</option>\n        </select>\n        <label className=\"flex items-center gap-2\"><input type=\"checkbox\" checked={flipH} onChange={(e) => setFlipH(e.target.checked)} /> Flip Horizontal</label>\n",
+          "after": "        {s === 'image-to-ico' ? (\n          <p className=\"text-neutral-600 dark:text-neutral-400\"><strong>Output: ICO with 16, 32, 48 and 256 px PNG images.</strong> Fits the source image inside each square with transparent padding if needed.</p>\n        ) : s === 'social-image-resizer' ? (\n          <>\n            <p className=\"text-neutral-600 dark:text-neutral-400\">The selected preset determines the output width and height. Choose how the photo fits that size below.</p>\n            <label className=\"block space-y-1\">\n              <span className=\"font-medium\">Output format</span>\n              <select value={format} onChange={(e) => setFormat(e.target.value as typeof format)} className=\"input-field min-h-11 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:focus-visible:outline-blue-300\">\n                <option value=\"image/webp\">WebP</option>\n                <option value=\"image/jpeg\">JPEG</option>\n                <option value=\"image/png\">PNG</option>\n              </select>\n            </label>\n            {format !== 'image/png' && <label>Quality {Math.round(quality * 100)}%<input type=\"range\" min={0.1} max={1} step={0.05} value={quality} onChange={(e) => setQuality(Number(e.target.value))} className=\"w-full\" /></label>}\n          </>\n        ) : (\n          <>\n            {s === 'remove-background' ? (\n              <p className=\"text-neutral-600 dark:text-neutral-400\"><strong>Output: PNG (supports transparency).</strong></p>\n            ) : (\n              <select value={format} onChange={(e) => setFormat(e.target.value as typeof format)} className=\"input-field\">\n                <option value=\"image/webp\">WebP</option>\n                <option value=\"image/jpeg\">JPEG</option>\n                <option value=\"image/png\">PNG</option>\n              </select>\n            )}\n            <input type=\"number\" value={width} onChange={(e) => setWidth(Number(e.target.value))} placeholder=\"Width px (0=keep)\" className=\"input-field\" />\n            <input type=\"number\" value={height} onChange={(e) => setHeight(Number(e.target.value))} placeholder=\"Height px (0=keep)\" className=\"input-field\" />\n            {s !== 'remove-background' && format !== 'image/png' && <label>Quality {Math.round(quality * 100)}%<input type=\"range\" min={0.1} max={1} step={0.05} value={quality} onChange={(e) => setQuality(Number(e.target.value))} className=\"w-full\" /></label>}\n            <select value={rotate} onChange={(e) => setRotate(Number(e.target.value))} className=\"input-field\">\n              <option value={0}>Rotate 0°</option><option value={90}>90°</option><option value={180}>180°</option><option value={270}>270°</option>\n            </select>\n            <label className=\"flex items-center gap-2\"><input type=\"checkbox\" checked={flipH} onChange={(e) => setFlipH(e.target.checked)} /> Flip Horizontal</label>\n          </>\n        )}\n"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "E-33",
+      "scope": "Social selectable profile preset crash",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "preBlob": "8c56b462849fea510c866cbbe6e6aee7ac6f0754",
+        "path": "src/tools/ZeroImageStudio.tsx"
+      },
+      "operations": [
+        {
+          "context": ".hunks.0",
+          "path": "src/tools/ZeroImageStudio.tsx",
+          "before": "  // NOTE: profile-picture-maker is NOT here — it has its own circle-avatar\n  // branch (ring presets, zoom, positioning); the square social maker was wrong for it.\n};\n\nconst FILTER_PRESETS",
+          "after": "  // NOTE: profile-picture-maker is NOT here — it has its own circle-avatar\n  // branch (ring presets, zoom, positioning); the square social maker was wrong for it.\n};\n\n// The square profile size is available inside the social preset pickers,\n// without routing the dedicated circle-avatar tool through the social maker.\nconst SOCIAL_PICKER_PRESETS: Record<string, [number, number]> = {\n  ...SOCIAL_PRESETS,\n  'profile-picture-maker': [800, 800],\n};\n\nconst FILTER_PRESETS"
+        },
+        {
+          "context": ".hunks.1",
+          "path": "src/tools/ZeroImageStudio.tsx",
+          "before": "  const [socialPreset, setSocialPreset] = useState('instagram-post-image');\n  const socialDim = SOCIAL_PRESETS[s] || (s === 'social-image-maker' ? SOCIAL_PRESETS[socialPreset] : undefined);",
+          "after": "  const [socialPreset, setSocialPreset] = useState('instagram-post-image');\n  const selectSocialPreset = (value: string) => {\n    if (Object.prototype.hasOwnProperty.call(SOCIAL_PICKER_PRESETS, value)) setSocialPreset(value);\n  };\n  const socialDim = SOCIAL_PRESETS[s] || (s === 'social-image-maker' ? SOCIAL_PICKER_PRESETS[socialPreset] : undefined);"
+        },
+        {
+          "context": ".hunks.2",
+          "path": "src/tools/ZeroImageStudio.tsx",
+          "before": "        const [pw, ph] = SOCIAL_PRESETS[socialPreset];",
+          "after": "        const [pw, ph] = SOCIAL_PICKER_PRESETS[socialPreset];"
+        },
+        {
+          "context": ".hunks.3",
+          "path": "src/tools/ZeroImageStudio.tsx",
+          "before": "<label>Preset size — {SOCIAL_PRESETS[socialPreset][0]}×{SOCIAL_PRESETS[socialPreset][1]}",
+          "after": "<label>Preset size — {SOCIAL_PICKER_PRESETS[socialPreset][0]}×{SOCIAL_PICKER_PRESETS[socialPreset][1]}"
+        },
+        {
+          "context": ".hunks.4",
+          "path": "src/tools/ZeroImageStudio.tsx",
+          "before": "onChange={(e) => setSocialPreset(e.target.value)}",
+          "after": "onChange={(e) => selectSocialPreset(e.target.value)}"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "E-34",
+      "scope": "Crop asymmetric preset margins optional R2",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "path": "src/lib/pdfEngine.ts"
+      },
+      "operations": [
+        {
+          "context": ".hunks.0",
+          "path": "src/lib/pdfEngine.ts",
+          "before": "      page.drawPage(ep, { x: (tw - dw) / 2, y: (th - dh) / 2, width: dw, height: dh });",
+          "after": "      page.drawPage(ep, {\n        x: opts.marginLeft + (fitW - dw) / 2,\n        y: opts.marginBottom + (fitH - dh) / 2,\n        width: dw, height: dh,\n      });"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "C-07",
+      "scope": "Auto Loan positive price",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "preBlob": "98998d9e4e86753f9d267a2b2357912819ff0100",
+        "path": "src/tools/DevRelTools.tsx",
+        "postBlob": "77c1f378fd23f215dc3f674a482f4b1f5c807e4a"
+      },
+      "operations": [
+        {
+          "context": ".hunks.0",
+          "path": "src/tools/DevRelTools.tsx",
+          "before": "    const price = Math.max(0, num150(st.price));\n    const down = Math.max(0, num150(st.down));",
+          "after": "    const price = num150(st.price);\n    if (!(price > 0)) return { error: 'Enter a car price greater than zero.', emi: 0, interest: 0, loan: 0, text: '' };\n    const down = Math.max(0, num150(st.down));"
+        },
+        {
+          "context": ".hunks.1",
+          "path": "src/tools/DevRelTools.tsx",
+          "before": "    return { emi, interest, loan, text };",
+          "after": "    return { error: null, emi, interest, loan, text };"
+        },
+        {
+          "context": ".hunks.2",
+          "path": "src/tools/DevRelTools.tsx",
+          "before": "      <p className=\"text-sm\" role=\"status\"><strong>EMI ₹{fmt152(r.emi, 0)}/month</strong> — ₹{fmt152(r.loan, 0)} loan, ₹{fmt152(r.interest, 0)} total interest.</p>",
+          "after": "      {r.error ? <p className=\"text-sm\" role=\"alert\">{r.error}</p> : (\n        <p className=\"text-sm\" role=\"status\"><strong>EMI ₹{fmt152(r.emi, 0)}/month</strong> — ₹{fmt152(r.loan, 0)} loan, ₹{fmt152(r.interest, 0)} total interest.</p>\n      )}"
+        },
+        {
+          "context": ".hunks.3",
+          "path": "src/tools/DevRelTools.tsx",
+          "before": "      <Output label=\"Results — updates as you type\" text={r.text} />\n      <div className=\"flex flex-wrap gap-2\">\n        <CopyBtn text={r.text} label=\"Copy results\" />\n        <button type=\"button\" className=\"btn-secondary min-h-[44px]\" onClick={() => setSt(AUTOLOAN_EX154)}>Reset with the example</button>",
+          "after": "      {!r.error && <Output label=\"Results — updates as you type\" text={r.text} />}\n      <div className=\"flex flex-wrap gap-2\">\n        {!r.error && <CopyBtn text={r.text} label=\"Copy results\" />}\n        <button type=\"button\" className=\"btn-secondary min-h-[44px]\" onClick={() => setSt(AUTOLOAN_EX154)}>Reset with the example</button>"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "D-22",
+      "scope": "Standalone Bates persistent labels",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "preBlob": "027154c91cc60fb508a5a0f5e595486de9bdc63e",
+        "path": "src/tools/EditAnnotateTools.tsx"
+      },
+      "operations": [
+        {
+          "context": ".hunks.0",
+          "path": "src/tools/EditAnnotateTools.tsx",
+          "before": "      {slug === 'bates-numbering' && (\n        <div className=\"grid gap-3 sm:grid-cols-3 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 text-xs\">\n          <input value={batesPrefix} onChange={(e) => setBatesPrefix(e.target.value)} placeholder=\"Prefix (e.g. EXH-)\" className=\"input-field\" />\n          <input type=\"number\" min={1} value={batesStart} onChange={(e) => setBatesStart(Number(e.target.value))} className=\"input-field\" />\n          <input type=\"number\" min={2} max={10} value={batesDigits} onChange={(e) => setBatesDigits(Number(e.target.value))} className=\"input-field\" />\n        </div>\n      )}",
+          "after": "      {slug === 'bates-numbering' && (\n        <div className=\"grid gap-3 sm:grid-cols-3 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 text-xs\">\n          <label className=\"block min-w-0 space-y-1\">\n            <span className=\"font-medium\">Prefix</span>\n            <input value={batesPrefix} onChange={(e) => setBatesPrefix(e.target.value)} placeholder=\"Prefix (e.g. EXH-)\" className=\"input-field min-h-11 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:focus-visible:outline-blue-300\" />\n          </label>\n          <label className=\"block min-w-0 space-y-1\">\n            <span className=\"font-medium\">Starting number</span>\n            <input type=\"number\" min={1} value={batesStart} onChange={(e) => setBatesStart(Number(e.target.value))} className=\"input-field min-h-11 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:focus-visible:outline-blue-300\" />\n          </label>\n          <label className=\"block min-w-0 space-y-1\">\n            <span className=\"font-medium\">Minimum digits (zero padding)</span>\n            <input type=\"number\" min={2} max={10} value={batesDigits} onChange={(e) => setBatesDigits(Number(e.target.value))} className=\"input-field min-h-11 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:focus-visible:outline-blue-300\" />\n          </label>\n        </div>\n      )}"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "D-23",
+      "scope": "Standalone Header/Footer persistent labels",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "preBlob": "027154c91cc60fb508a5a0f5e595486de9bdc63e",
+        "path": "src/tools/EditAnnotateTools.tsx"
+      },
+      "operations": [
+        {
+          "context": ".hunks.0",
+          "path": "src/tools/EditAnnotateTools.tsx",
+          "before": "      {(slug === 'page-numbers' || slug === 'headers-footers') && (\n        <div className=\"grid gap-3 sm:grid-cols-2 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 text-xs\">\n          <input value={headerCenter} onChange={(e) => setHeaderCenter(e.target.value)} placeholder=\"Header center (supports {page}, {total}, {date})\" className=\"input-field\" />\n          <input value={footerCenter} onChange={(e) => setFooterCenter(e.target.value)} placeholder=\"Footer center (e.g. Page {page} of {total})\" className=\"input-field\" />\n        </div>\n      )}",
+          "after": "      {(slug === 'page-numbers' || slug === 'headers-footers') && (\n        <div className=\"grid gap-3 sm:grid-cols-2 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 text-xs\">\n          <label className=\"block min-w-0 space-y-1\">\n            <span className=\"font-medium\">Header text (center)</span>\n            <input value={headerCenter} onChange={(e) => setHeaderCenter(e.target.value)} placeholder=\"Header center (supports {page}, {total}, {date})\" className=\"input-field min-h-11 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:focus-visible:outline-blue-300\" />\n          </label>\n          <label className=\"block min-w-0 space-y-1\">\n            <span className=\"font-medium\">Footer text (center)</span>\n            <input value={footerCenter} onChange={(e) => setFooterCenter(e.target.value)} placeholder=\"Footer center (e.g. Page {page} of {total})\" className=\"input-field min-h-11 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:focus-visible:outline-blue-300\" />\n          </label>\n        </div>\n      )}"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "D-24",
+      "scope": "Standalone Invert PDF label",
+      "identity": {
+        "parent": "58c0160dad78e3def3e33c333a7c3639fa776639",
+        "preBlob": "027154c91cc60fb508a5a0f5e595486de9bdc63e",
+        "path": "src/tools/EditAnnotateTools.tsx"
+      },
+      "operations": [
+        {
+          "context": ".hunks.0",
+          "path": "src/tools/EditAnnotateTools.tsx",
+          "before": "      {slug === 'invert-pdf' && (\n        <select value={invertMode} onChange={(e) => setInvertMode(e.target.value as typeof invertMode)} className=\"input-field max-w-md\">\n          <option value=\"dark-smart\">Smart Dark Mode (keeps color photos natural)</option>\n          <option value=\"invert-all\">Full Color Invert (Black ↔ White)</option>\n          <option value=\"sepia\">Warm Sepia Reading Mode</option>\n          <option value=\"grayscale\">Print-Friendly Grayscale</option>\n        </select>\n      )}",
+          "after": "      {slug === 'invert-pdf' && (\n        <label className=\"block max-w-md min-w-0 space-y-1 text-xs\">\n          <span className=\"font-medium\">Color transformation</span>\n          <select value={invertMode} onChange={(e) => setInvertMode(e.target.value as typeof invertMode)} className=\"input-field max-w-md min-h-11 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:focus-visible:outline-blue-300\">\n            <option value=\"dark-smart\">Smart Dark Mode (keeps color photos natural)</option>\n            <option value=\"invert-all\">Full Color Invert (Black ↔ White)</option>\n            <option value=\"sepia\">Warm Sepia Reading Mode</option>\n            <option value=\"grayscale\">Print-Friendly Grayscale</option>\n          </select>\n        </label>\n      )}"
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    },
+    {
+      "id": "C-17",
+      "scope": "Exponent calculator domain range guard",
+      "identity": {
+        "pre": "5da927122bf01de1ad6a7b113e0cf43f6bbc19b1"
+      },
+      "operations": [
+        {
+          "context": ".results.3",
+          "path": null,
+          "before": "-8^0.3333333333333333 = NaN",
+          "after": "For a negative base, only safe integer exponents are supported by this calculator."
+        },
+        {
+          "context": ".results.5",
+          "path": null,
+          "before": "-1^9007199254740992 = 1.000000000",
+          "after": "For a negative base, only safe integer exponents are supported by this calculator."
+        },
+        {
+          "context": ".results.9",
+          "path": null,
+          "before": "0^-1 = Infinity",
+          "after": "A zero base cannot have a negative exponent."
+        },
+        {
+          "context": ".results.10",
+          "path": null,
+          "before": "0^-2 = Infinity",
+          "after": "A zero base cannot have a negative exponent."
+        },
+        {
+          "context": ".results.11",
+          "path": null,
+          "before": "10^309 = Infinity",
+          "after": "This power is outside the supported numerical range."
+        },
+        {
+          "context": ".results.12",
+          "path": null,
+          "before": "10^-324 = 0.000000000",
+          "after": "This power is outside the supported numerical range."
+        },
+        {
+          "context": ".results.15",
+          "path": null,
+          "before": "2^-1075 = 0.000000000",
+          "after": "This power is outside the supported numerical range."
+        },
+        {
+          "context": ".results.16",
+          "path": null,
+          "before": "-2^-1075 = 0.000000000",
+          "after": "This power is outside the supported numerical range."
+        },
+        {
+          "context": ".results.17",
+          "path": null,
+          "before": "Infinity^1 = Infinity",
+          "after": "Enter a finite base and exponent."
+        },
+        {
+          "context": ".results.18",
+          "path": null,
+          "before": "1^Infinity = NaN",
+          "after": "Enter a finite base and exponent."
+        },
+        {
+          "context": ".results.19",
+          "path": null,
+          "before": "NaN^2 = NaN",
+          "after": "Enter a finite base and exponent."
+        }
+      ],
+      "notes": "Exact recorded candidate snippets; may be incremental, scoped or chained. Recheck every before/after path, unique match, identity and inverse; never apply indiscriminately. No native or release claim."
+    }
+  ]
+}
