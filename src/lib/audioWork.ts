@@ -293,6 +293,7 @@ const MP3_SR_TABLE: Record<number, number[]> = {
   0: [11025, 12000, 8000, 0], // MPEG-2.5
 };
 const MP3_BR_TABLE = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 0];
+const MP3_BR_LOW_TABLE = [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160, 0]; // MPEG-2/2.5 Layer III
 
 export function parseMp3Header(ab: ArrayBuffer): { sampleRate: number; channels: number; bitrateKbps: number } | null {
   const u = new Uint8Array(ab);
@@ -305,7 +306,7 @@ export function parseMp3Header(ab: ArrayBuffer): { sampleRate: number; channels:
     const srIdx = (u[i + 2] >> 2) & 0x3;
     const brIdx = (u[i + 2] >> 4) & 0xF;
     const sampleRate = MP3_SR_TABLE[version]?.[srIdx] || 0;
-    const bitrateKbps = MP3_BR_TABLE[brIdx] || 0;
+    const bitrateKbps = (version === 3 ? MP3_BR_TABLE : MP3_BR_LOW_TABLE)[brIdx] || 0;
     if (!sampleRate || !bitrateKbps) continue;
     const mode = (u[i + 3] >> 6) & 0x3;
     return { sampleRate, channels: mode === 3 ? 1 : 2, bitrateKbps };
