@@ -3,8 +3,8 @@ import JSZip from 'jszip';
 import QRCode from 'qrcode';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
-import { fileToImage, processImageCanvas, removeFastBackground } from '../lib/imageEngine';
-import { warmupBgMethod, cutoutInWorker, detectFaceMainThread, warmupFaceDetector, type FaceDetection } from '../lib/bgRemoveClient';
+import { fileToImage, processImageCanvas } from '../lib/imageEngine';
+import { isPassportWorkerAvailable, warmupPassportBg, cutoutInWorker, detectFaceMainThread, warmupFaceDetector, type FaceDetection } from '../lib/bgRemoveClient';
 import ManualErase from '../components/ManualErase';
 import { CaptionOverlay, CaptionControls, CaptionDragChip, burnCaptionIntoBlob, drawCaptionOnCanvas, preloadCaptionDrawing, defaultCaption, type CaptionState } from '../components/CaptionOverlay';
 import { PASSPORT_OUTFITS, drawOutfit, type OutfitTab } from '../lib/passportOutfits';
@@ -28,6 +28,60 @@ const PASSPORT_SIZES: Record<string, { label: string; w: number; h: number }> = 
   br: { label: 'Brazil Passport (50×70 mm • 590×826)', w: 590, h: 826 },
   ru: { label: 'Russia Passport (35×45 mm • 413×531)', w: 413, h: 531 },
 };
+
+/** Normalize face bounding box whether detector returns {x,y,width,height} or {x0,y0,x1,y1}. */
+function normFaceBox(box: any): { x0: number; y0: number; x1: number; y1: number } | null {
+  if (!box || typeof box !== 'object') return null;
+  if (Number.isFinite(box.x) && Number.isFinite(box.y) && Number.isFinite(box.width) && Number.isFinite(box.height) && box.width > 0 && box.height > 0) {
+    return { x0: box.x, y0: box.y, x1: box.x + box.width, y1: box.y + box.height };
+  }
+  if (Number.isFinite(box.x0) && Number.isFinite(box.y0) && Number.isFinite(box.x1) && Number.isFinite(box.y1) && box.x1 > box.x0 && box.y1 > box.y0) {
+    return { x0: box.x0, y0: box.y0, x1: box.x1, y1: box.y1 };
+  }
+  return null;
+}
+
+/** Write true 300 DPI (dots-per-inch) JFIF APP0 density metadata into a JPEG byte stream. */
+function injectJpegDpi300(bytes: Uint8Array, dpi = 300): Uint8Array {
+  if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return bytes;
+  const hi = (dpi >> 8) & 0xff;
+  const lo = dpi & 0xff;
+  let pos = 2;
+  while (pos + 4 < bytes.length && bytes[pos] === 0xff) {
+    const marker = bytes[pos + 1];
+    if (marker === 0xda || marker === 0xd9) break;
+    const segLen = (bytes[pos + 2] << 8) | bytes[pos + 3];
+    if (segLen < 2 || pos + 2 + segLen > bytes.length) break;
+    if (
+      marker === 0xe0 && segLen >= 16 &&
+      bytes[pos + 4] === 0x4a && bytes[pos + 5] === 0x46 && bytes[pos + 6] === 0x49 &&
+      bytes[pos + 7] === 0x46 && bytes[pos + 8] === 0x00
+    ) {
+      const out = new Uint8Array(bytes);
+      out[pos + 11] = 1;
+      out[pos + 12] = hi; out[pos + 13] = lo;
+      out[pos + 14] = hi; out[pos + 15] = lo;
+      return out;
+    }
+    pos += 2 + segLen;
+  }
+  const app0 = new Uint8Array([
+    0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00,
+    0x01, 0x01, 0x01, hi, lo, hi, lo, 0x00, 0x00,
+  ]);
+  const out = new Uint8Array(bytes.length + app0.length);
+  out.set(bytes.subarray(0, 2), 0);
+  out.set(app0, 2);
+  out.set(bytes.subarray(2), 2 + app0.length);
+  return out;
+}
+
+async function canvasToJpegBlob300Dpi(canvas: HTMLCanvasElement, quality = 0.96): Promise<Blob> {
+  const raw = await new Promise<Blob | null>((res) => canvas.toBlob((b) => res(b), 'image/jpeg', quality));
+  if (!raw) throw new Error('Could not encode JPEG in this browser.');
+  const patched = injectJpegDpi300(new Uint8Array(await raw.arrayBuffer()), 300);
+  return new Blob([patched], { type: 'image/jpeg' });
+}
 
 
 
@@ -356,20 +410,58 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
   const passportCutoutRef = useRef<PassportCutout | null>(null);
   // Original upload — Restore in the manual eraser paints its pixels back.
   const passportOriginalRef = useRef<File | null>(null);
+  const passportRunRevRef = useRef(0);
+  const passportRenderRevRef = useRef(0);
+  const passportExportRevRef = useRef(0);
+  const [passportCutoutKey, setPassportCutoutKey] = useState(0);
+  const passportSheetUrlRef = useRef('');
   const [passportErasing, setPassportErasing] = useState(false);
+  const [passportBgRecovery, setPassportBgRecovery] = useState('');
+  const [passportLowResWarn, setPassportLowResWarn] = useState('');
+  const [passportExecPath, setPassportExecPath] = useState<'none' | 'worker' | 'main-thread'>('none');
+  const [passportFaceDetector, setPassportFaceDetector] = useState<'none' | 'native' | 'ultraface'>('none');
+  const passportAbortRef = useRef<AbortController | null>(null);
   const passportCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const passportDragRef = useRef<{ px: number; py: number; ox: number; oy: number } | null>(null);
-  // New photo uploaded: the previous run's result (status, compliance,
-  // Download button, canvas, cached cutout) must not linger as if it
-  // belonged to the new photo — reset at upload time, not just at Run time
-  // (a stale Download button would download the OLD photo's passport).
+
+  const clearPassportSheet = () => {
+    if (passportSheetUrlRef.current && passportSheetUrlRef.current.startsWith('blob:')) {
+      try { URL.revokeObjectURL(passportSheetUrlRef.current); } catch { /* ignore */ }
+    }
+    passportSheetUrlRef.current = '';
+    setPassportSheetUrl('');
+  };
+
+  useEffect(() => () => {
+    passportAbortRef.current?.abort();
+    passportRunRevRef.current += 1;
+    passportRenderRevRef.current += 1;
+    passportExportRevRef.current += 1;
+    clearPassportSheet();
+  }, []);
+
+  // New photo uploaded: retire any in-flight run and clear stale preview/sheet/cutout.
   useEffect(() => {
     if (s !== 'passport-photo-maker') return;
+    passportAbortRef.current?.abort();
+    passportAbortRef.current = null;
+    passportRunRevRef.current += 1;
+    setPassportExecPath('none');
+    setPassportFaceDetector('none');
+    passportRenderRevRef.current += 1;
+    passportExportRevRef.current += 1;
     setPassportReady(false);
     setPassportHasFace(false);
     setPassportCompliance('');
+    setPassportErasing(false);
+    setPassportBgRecovery('');
+    setPassportLowResWarn('');
+    clearPassportSheet();
     setStatus('');
+    setError('');
     passportCutoutRef.current = null;
+    passportOriginalRef.current = null;
+    setPassportCutoutKey((k) => k + 1);
     const canvas = passportCanvasRef.current;
     if (canvas) {
       const ctx = canvas.getContext('2d');
@@ -383,10 +475,10 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
   const [caption, setCaption] = useState<CaptionState>(defaultCaption());
   const passportWrapRef = useRef<HTMLDivElement | null>(null);
 
-  // Warm the AI cutout model in the background worker when the passport
-  // tool opens, so the first Run is fast and the page never freezes.
+  // Warm the pinned local passport models in the background worker when the
+  // passport tool opens (does not preload legacy CDN background models).
   useEffect(() => {
-    if (s === 'passport-photo-maker') { warmupBgMethod('fast'); warmupFaceDetector(); }
+    if (s === 'passport-photo-maker') { warmupPassportBg(); warmupFaceDetector(); }
   }, [s]);
 
   /** Measure the person in a cutout PNG: bounding box + the HEAD, found
@@ -455,194 +547,299 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
     return { box, w, h, head: { top: headTop, bottom: headBottom, cx, height: Math.max(1, headBottom - headTop) } };
   };
 
-  /** Head measurement in source pixels, from the detected face when we
-   *  have one (exact: chin = face-box bottom, eyes = eye keypoints), else
-   *  the mask neck heuristic. Head top is always the mask top (hat/hair). */
-  const passportHead = (cut: PassportCutout): { headTop: number; headH: number; headCx: number; eyeSrcY: number } => {
+  /** Head measurement in source pixels: uses normalized detected face box
+   *  ({x,y,width,height} or {x0,y0,x1,y1}) when available, otherwise falls
+   *  back to the measured subject/head region so manual framing always works. */
+  const passportHead = (cut: PassportCutout): {
+    headTop: number; headH: number; headCx: number; eyeSrcY: number;
+    faceBox: { x0: number; y0: number; x1: number; y1: number } | null;
+  } => {
     const face = cut.face;
-    const headTop = cut.box.y0;
-    const chinSrc = face ? face.box.y1 : cut.head.bottom;
-    const headH = Math.max(1, chinSrc - headTop);
+    const fb = face ? normFaceBox(face.box) : null;
+    if (face && fb) {
+      const faceH = Math.max(1, fb.y1 - fb.y0);
+      const estTop = Math.max(0, fb.y0 - faceH * 0.25);
+      const headTop = cut.box.y0 >= 0 && cut.box.y0 < fb.y0 && (fb.y0 - cut.box.y0) <= faceH * 0.65
+        ? cut.box.y0
+        : estTop;
+      const headH = Math.max(1, fb.y1 - headTop);
+      const rawEyeY = Number.isFinite(face.leftEye?.y) && Number.isFinite(face.rightEye?.y)
+        ? (face.leftEye.y + face.rightEye.y) / 2
+        : headTop + headH * 0.47;
+      return {
+        headTop,
+        headH,
+        headCx: (fb.x0 + fb.x1) / 2,
+        eyeSrcY: rawEyeY,
+        faceBox: fb,
+      };
+    }
+    const headTop = Number.isFinite(cut.box.y0) ? cut.box.y0 : 0;
+    const headBottom = Number.isFinite(cut.head.bottom) && cut.head.bottom > headTop
+      ? cut.head.bottom
+      : Math.max(headTop + 1, cut.h * 0.65);
+    const headH = Math.max(1, headBottom - headTop);
     return {
       headTop,
       headH,
-      headCx: face ? (face.box.x0 + face.box.x1) / 2 : cut.head.cx,
-      eyeSrcY: face ? (face.leftEye.y + face.rightEye.y) / 2 : headTop + headH * 0.47,
+      headCx: Number.isFinite(cut.head.cx) ? cut.head.cx : cut.w / 2,
+      eyeSrcY: headTop + headH * 0.47,
+      faceBox: null,
     };
   };
 
   /** Draw the framed passport photo onto a canvas (display preview or the
    *  full-res download — same framing, guides only on the preview). */
-  const renderPassportTo = async (canvas: HTMLCanvasElement, pw: number, ph: number, withGuides: boolean): Promise<void> => {
+  const renderPassportTo = async (canvas: HTMLCanvasElement, pw: number, ph: number, withGuides: boolean, renderToken?: number): Promise<boolean> => {
     const cut = passportCutoutRef.current;
-    if (!cut) return;
+    if (!cut) return false;
+    const img = await fileToImage(new File([cut.blob], 'cutout.png', { type: 'image/png' }));
+    if (renderToken !== undefined && passportRenderRevRef.current !== renderToken) return false;
     canvas.width = pw; canvas.height = ph;
     const ctx = canvas.getContext('2d')!;
     ctx.fillStyle = passportBg;
     ctx.fillRect(0, 0, pw, ph);
-    const img = await fileToImage(new File([cut.blob], 'cutout.png', { type: 'image/png' }));
-    // Frame the MEASURED head: head height ≈ 70% of the frame height
-    // (ICAO), head top 8% from the top.
-    const { headTop, headH, headCx, eyeSrcY } = passportHead(cut);
-    const baseScale = (0.70 * ph) / Math.max(1, headH);
-    const scale = baseScale * passportZoom;
+    const { headTop, headH, headCx, eyeSrcY, faceBox } = passportHead(cut);
+    const baseScale = faceBox
+      ? (0.68 * ph) / Math.max(1, headH)
+      : Math.max(pw / Math.max(1, cut.w), ph / Math.max(1, cut.h));
+    const scale = Math.max(0.05, baseScale * passportZoom);
     const dw = cut.w * scale;
     const dh = cut.h * scale;
-    const headTopY = ph * 0.08;
-    const chinY = headTopY + headH * scale;
-    const dx = pw / 2 - headCx * scale + passportOffset.x;
-    const dy = headTopY - headTop * scale + passportOffset.y;
-    if (passportBright !== 100) ctx.filter = `brightness(${passportBright}%) contrast(106%)`;
+    const headTopY = ph * 0.10;
+    const chinY = faceBox ? headTopY + headH * scale : ph * 0.72;
+    const dx = faceBox
+      ? pw / 2 - headCx * scale + passportOffset.x
+      : (pw - dw) / 2 + passportOffset.x;
+    const dy = faceBox
+      ? headTopY - headTop * scale + passportOffset.y
+      : (ph - dh) * 0.35 + passportOffset.y;
+    if (passportBright !== 100) ctx.filter = `brightness(${passportBright}%)`;
     ctx.drawImage(img, dx, dy, dw, dh);
     ctx.filter = 'none';
-    // Outfit overlay starts AT the chin line (never on the face) — the old
-    // fixed 60% position covered the mouth whenever the head was big.
     if (passportOutfit !== 'none' && chinY + passportOutfitY < ph - 8) {
-      const oy = chinY + passportOutfitY;
+      const oy = Math.max(ph * 0.55, chinY + passportOutfitY);
       await drawOutfit(ctx, passportOutfit, 0, oy, pw, ph - oy);
+      if (renderToken !== undefined && passportRenderRevRef.current !== renderToken) return false;
     }
-    // Guides ONLY when a face was detected — never draw a head box or eye
-    // line from the mask heuristic (that faked framing on faceless photos).
-    if (withGuides && passportGuides && cut.face) {
-      ctx.strokeStyle = 'rgba(79, 70, 229, 0.8)';
+    if (withGuides && passportGuides) {
+      ctx.strokeStyle = faceBox ? 'rgba(79, 70, 229, 0.85)' : 'rgba(14, 116, 144, 0.85)';
       ctx.lineWidth = 2;
       ctx.setLineDash([8, 6]);
-      // Head box: hugs the DETECTED face (plus 15% padding each side) —
-      // the old full-canvas-width box spilled into the white margins on
-      // tall photos. Vertical span is still the measured head (hat to chin).
-      const faceW = Math.max(1, cut.face.box.x1 - cut.face.box.x0);
-      const pad = faceW * 0.15 * scale;
-      const boxX0 = dx + cut.face.box.x0 * scale - pad;
-      const boxX1 = dx + cut.face.box.x1 * scale + pad;
-      ctx.strokeRect(boxX0, headTopY, boxX1 - boxX0, chinY - headTopY);
-      // Eye line: the DETECTED eye height (47% fallback only when the
-      // detected eyes themselves are mis-scaled). The old 58% guess put
-      // it on the forehead.
-      // Guard: mis-scaled or NaN keypoints would put the line off-frame
-      // where it vanishes silently — clamp into the head box and fall
-      // back to the 47% estimate instead.
-      let eyeY = headTopY + (eyeSrcY - headTop) * scale;
-      if (!Number.isFinite(eyeY) || eyeY < headTopY || eyeY > chinY) {
-        eyeY = headTopY + headH * 0.47 * scale;
-      }
-      ctx.beginPath();
-      ctx.moveTo(0, eyeY); ctx.lineTo(pw, eyeY);
-      ctx.stroke();
-      // Eye dots: where the detector thinks the eyes are (same source space
-      // as the head measurement). If the dots sit on the eyes but the line
-      // doesn't, it's a rendering bug; if the dots are on the forehead, the
-      // detector's keypoints are wrong; no dots = no face was found.
-      if (cut.face) {
-        ctx.fillStyle = 'rgba(79, 70, 229, 0.95)';
-        for (const e of [cut.face.leftEye, cut.face.rightEye]) {
-          const ex = dx + e.x * scale;
-          const ey = dy + e.y * scale;
-          if (!Number.isFinite(ex) || !Number.isFinite(ey) || ey < headTopY || ey > chinY) continue;
-          ctx.beginPath();
-          ctx.arc(ex, ey, Math.max(3, pw * 0.008), 0, Math.PI * 2);
-          ctx.fill();
+      if (faceBox) {
+        const faceW = Math.max(1, faceBox.x1 - faceBox.x0);
+        const pad = faceW * 0.15 * scale;
+        const boxX0 = dx + faceBox.x0 * scale - pad;
+        const boxX1 = dx + faceBox.x1 * scale + pad;
+        ctx.strokeRect(boxX0, headTopY, boxX1 - boxX0, chinY - headTopY);
+        let eyeY = headTopY + (eyeSrcY - headTop) * scale;
+        if (!Number.isFinite(eyeY) || eyeY < headTopY || eyeY > chinY) eyeY = ph * 0.42;
+        ctx.beginPath();
+        ctx.moveTo(0, eyeY); ctx.lineTo(pw, eyeY);
+        ctx.stroke();
+        if (cut.face?.eyeSource === 'detected') {
+          ctx.fillStyle = 'rgba(79, 70, 229, 0.95)';
+          for (const e of [cut.face.leftEye, cut.face.rightEye]) {
+            const ex = dx + e.x * scale;
+            const ey = dy + e.y * scale;
+            if (!Number.isFinite(ex) || !Number.isFinite(ey) || ey < 0 || ey > ph) continue;
+            ctx.beginPath();
+            ctx.arc(ex, ey, Math.max(3, pw * 0.008), 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
+        ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(79, 70, 229, 0.92)';
+        ctx.font = `600 ${Math.max(11, Math.round(pw * 0.028))}px system-ui, sans-serif`;
+        ctx.fillText(
+          cut.face?.eyeSource === 'detected'
+            ? 'FACE BOX + EYE LANDMARKS · VERIFY OFFICIAL SPEC'
+            : 'FACE BOX + ESTIMATED EYE ZONE · VERIFY OFFICIAL SPEC',
+          8,
+          headTopY + 16,
+        );
+      } else {
+        const crownY = ph * 0.10;
+        const eyeGuideY = ph * 0.42;
+        const chinGuideY = ph * 0.76;
+        const boxW = pw * 0.56;
+        const boxX = (pw - boxW) / 2;
+        ctx.strokeRect(boxX, crownY, boxW, chinGuideY - crownY);
+        ctx.beginPath();
+        ctx.moveTo(0, eyeGuideY); ctx.lineTo(pw, eyeGuideY);
+        ctx.moveTo(pw / 2, crownY); ctx.lineTo(pw / 2, chinGuideY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(14, 116, 144, 0.92)';
+        ctx.font = `600 ${Math.max(11, Math.round(pw * 0.028))}px system-ui, sans-serif`;
+        ctx.fillText('MANUAL GUIDE · DRAG & ZOOM TO ALIGN HEAD/EYES', 8, crownY + 16);
       }
-      ctx.setLineDash([]);
-      ctx.fillStyle = 'rgba(79, 70, 229, 0.9)';
-      ctx.font = `600 ${Math.max(11, Math.round(pw * 0.03))}px system-ui, sans-serif`;
-      ctx.fillText('HEAD INSIDE BOX · EYES ON LINE', 8, headTopY + 16);
     }
+    return true;
   };
 
-  /** Re-render the display preview + compliance readout from the cached cutout. */
+  /** Re-render the display preview + framing readout from the cached cutout. */
   const renderPassportPreview = async (): Promise<void> => {
     const cut = passportCutoutRef.current;
     const canvas = passportCanvasRef.current;
     if (!cut || !canvas) return;
-    // No face: never claim a head height. The preview is cleared to blank
-    // white (a previous run's framed photo must not linger), with no guides,
-    // no compliance claim, no download.
-    if (!cut.face) {
-      setPassportCompliance('⚠️ No face detected — upload a clear front-facing photo.');
-      // FIX (2026-12-06): clear the canvas — otherwise the previous run's
-      // framed photo (head box + eye line + dots) stays visible under the
-      // "No face detected" warning and reads as if it were this photo's
-      // result (found by the clean-build live test, photo.jpg after
-      // person2.jpg).
-      const clearCtx = canvas.getContext('2d');
-      if (clearCtx) { clearCtx.clearRect(0, 0, canvas.width, canvas.height); clearCtx.fillStyle = '#ffffff'; clearCtx.fillRect(0, 0, canvas.width, canvas.height); }
-      return;
-    }
+    const renderToken = ++passportRenderRevRef.current;
     const { w: pw, h: ph } = PASSPORT_SIZES[passportPreset] || PASSPORT_SIZES.us;
-    await renderPassportTo(canvas, pw, ph, true);
-    const { headH } = passportHead(cut);
-    const baseScale = (0.70 * ph) / Math.max(1, headH);
-    const headPct = Math.round(((headH * baseScale * passportZoom) / ph) * 100);
-    const centred = Math.abs(passportOffset.x) <= Math.max(6, pw * 0.02);
-    const ok = headPct >= 60 && headPct <= 85 && centred;
-    setPassportCompliance(
-      `${ok ? '✓' : '⚠️'} Head height ${headPct}% of photo (aim 60–85%) · ${centred ? 'centred' : 'off-centre — drag the photo'} · ${pw}×${ph}px @ 300 DPI`,
-    );
+    const painted = await renderPassportTo(canvas, pw, ph, true, renderToken);
+    if (!painted) return;
+    if (Math.min(cut.w, cut.h) < 400 || cut.w < pw || cut.h < ph) {
+      setPassportLowResWarn(
+        `Low-resolution source (${cut.w}×${cut.h}px vs ${pw}×${ph}px target) — upscaling may appear soft. For official printing, use a higher-resolution original photo.`,
+      );
+    } else {
+      setPassportLowResWarn('');
+    }
+    const { headH, faceBox } = passportHead(cut);
+    if (faceBox) {
+      const baseScale = (0.68 * ph) / Math.max(1, headH);
+      const headPct = Math.round(((headH * baseScale * passportZoom) / ph) * 100);
+      const centred = Math.abs(passportOffset.x) <= Math.max(6, pw * 0.02);
+      const inRange = headPct >= 55 && headPct <= 80 && centred;
+      setPassportCompliance(
+        `${inRange ? '✓' : '⚠️'} Framing helper (not official approval): estimated head height ${headPct}% · ${centred ? 'centred' : 'drag to centre'} · Digital ${pw}×${ph}px (300 DPI print metadata)`,
+      );
+    } else {
+      setPassportCompliance(
+        `Manual framing active (auto face detection unavailable or no front-facing face detected) · Drag & zoom to align head inside the guide · Digital ${pw}×${ph}px (300 DPI print metadata)`,
+      );
+    }
   };
 
-  // Live preview: any framing/background/outfit change re-renders instantly
-  // from the cached cutout — no AI re-run. The render runs ONLY here, after
-  // React commits (a direct call from the Run handler raced the commit and
-  // left a blank canvas on the first paint).
   const [passportRenderTick, setPassportRenderTick] = useState(0);
   useEffect(() => {
-    if (s === 'passport-photo-maker' && passportReady) { renderPassportPreview(); }
+    if (s !== 'passport-photo-maker') return;
+    passportExportRevRef.current += 1;
+    clearPassportSheet();
+    if (passportReady) {
+      void renderPassportPreview().catch(() => {});
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [passportPreset, passportBg, passportOutfit, passportZoom, passportOffset, passportOutfitY, passportGuides, passportReady, passportRenderTick]);
+  }, [passportPreset, passportBg, passportBright, passportOutfit, passportZoom, passportOffset, passportOutfitY, passportGuides, caption, passportReady, passportRenderTick]);
 
-  /** Manual-eraser Apply: the edited cutout replaces the automatic one
-   *  (re-measured, so the head/eye guides follow what is left). */
-  const applyPassportErase = async (blob: Blob): Promise<void> => {
-    const measured = await alphaBox(blob);
-    passportCutoutRef.current = { blob, ...measured, face: passportCutoutRef.current?.face ?? null };
-    setPassportErasing(false);
-    setPassportRenderTick((t) => t + 1);
-    setTimeout(() => setPassportRenderTick((t) => t + 1), 350);
-    setStatus('Touch-up applied — drag to re-centre, then download.');
+  /** Manual-eraser Apply: the edited cutout replaces the automatic one only if ownership is unchanged. */
+  const applyPassportErase = async (
+    blob: Blob,
+    expectedRunRev = passportRunRevRef.current,
+    expectedCutout = passportCutoutRef.current,
+  ): Promise<void> => {
+    if (!expectedCutout || passportRunRevRef.current !== expectedRunRev || passportCutoutRef.current !== expectedCutout) return;
+    try {
+      const measured = await alphaBox(blob);
+      if (passportRunRevRef.current !== expectedRunRev || passportCutoutRef.current !== expectedCutout) return;
+      passportCutoutRef.current = { blob, ...measured, face: expectedCutout.face ?? null };
+      passportExportRevRef.current += 1;
+      setPassportCutoutKey((k) => k + 1);
+      setPassportErasing(false);
+      clearPassportSheet();
+      setPassportRenderTick((t) => t + 1);
+      setStatus('Touch-up applied — drag or zoom to adjust framing, then download.');
+    } catch (e) {
+      if (passportRunRevRef.current === expectedRunRev && passportCutoutRef.current === expectedCutout) {
+        setError((e as Error)?.message || 'Could not apply touch-up.');
+      }
+    }
   };
 
   const downloadPassport = async (): Promise<void> => {
     const cut = passportCutoutRef.current;
     if (!cut) return;
-    // No face, no passport photo — never hand out a "passport photo" of
-    // a non-face (yellow blob, screenshot, …).
-    if (!cut.face) { setStatus('No face detected — upload a clear front-facing photo.'); return; }
-    const { w: pw, h: ph } = PASSPORT_SIZES[passportPreset] || PASSPORT_SIZES.us;
+    const runToken = passportRunRevRef.current;
+    const exportToken = ++passportExportRevRef.current;
+    const isExportCurrent = () =>
+      passportRunRevRef.current === runToken &&
+      passportExportRevRef.current === exportToken &&
+      passportCutoutRef.current === cut;
+    const presetKey = passportPreset;
+    const { w: pw, h: ph } = PASSPORT_SIZES[presetKey] || PASSPORT_SIZES.us;
     const base = stripExt(files[0]?.name || 'photo');
-    const sc = document.createElement('canvas');
-    await renderPassportTo(sc, pw, ph, false);
-    // Clean copy for the printable sheet — the sheet must NOT carry the
-    // caption (the old code drew the sheet from the captioned canvas, so
-    // every copy on the sheet was stamped with it).
-    const clean = document.createElement('canvas');
-    await renderPassportTo(clean, pw, ph, false);
-    // Burn the caption/signature into the single photo only.
-    await preloadCaptionDrawing(caption);
-    drawCaptionOnCanvas(sc.getContext('2d')!, caption, pw, ph);
-    sc.toBlob((b) => b && downloadBlob(b, `${base}_passport_${passportPreset}.jpg`), 'image/jpeg', 0.98);
-    // Printable 4×6 inch (1800×1200 @ 300 DPI) multi-photo sheet with cut guides.
-    const sh = document.createElement('canvas'); sh.width = 1800; sh.height = 1200;
-    const shctx = sh.getContext('2d')!;
-    shctx.fillStyle = '#ffffff'; shctx.fillRect(0, 0, 1800, 1200);
-    const cols = Math.max(2, Math.floor(1720 / (pw + 24)));
-    const rows = Math.max(1, Math.floor(1120 / (ph + 24)));
-    const ox = Math.floor((1800 - (cols * pw + (cols - 1) * 24)) / 2);
-    const oy = Math.floor((1200 - (rows * ph + (rows - 1) * 24)) / 2);
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        const x = ox + c * (pw + 24); const y = oy + r * (ph + 24);
-        shctx.drawImage(clean, x, y, pw, ph);
-        shctx.strokeStyle = '#d4d4d8'; shctx.lineWidth = 2; shctx.strokeRect(x, y, pw, ph);
+    const capSnapshot: CaptionState = { ...caption };
+    try {
+      const sc = document.createElement('canvas');
+      const ok1 = await renderPassportTo(sc, pw, ph, false);
+      if (!ok1 || !isExportCurrent()) return;
+      const clean = document.createElement('canvas');
+      const ok2 = await renderPassportTo(clean, pw, ph, false);
+      if (!ok2 || !isExportCurrent()) return;
+      if (capSnapshot.enabled) {
+        await preloadCaptionDrawing(capSnapshot);
+        if (!isExportCurrent()) return;
+        drawCaptionOnCanvas(sc.getContext('2d')!, capSnapshot, pw, ph);
       }
+      const singleBlob = await canvasToJpegBlob300Dpi(sc, 0.97);
+      if (!isExportCurrent()) return;
+      // Printable 4×6 inch (1800×1200 @ 300 DPI) multi-photo sheet with corner cut marks.
+      const sh = document.createElement('canvas'); sh.width = 1800; sh.height = 1200;
+      const shctx = sh.getContext('2d')!;
+      shctx.fillStyle = '#ffffff'; shctx.fillRect(0, 0, 1800, 1200);
+      const gap = 24;
+      const cols = Math.max(1, Math.floor((1800 - 48 + gap) / (pw + gap)));
+      const rows = Math.max(1, Math.floor((1200 - 48 + gap) / (ph + gap)));
+      const ox = Math.floor((1800 - (cols * pw + (cols - 1) * gap)) / 2);
+      const oy = Math.floor((1200 - (rows * ph + (rows - 1) * gap)) / 2);
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const x = ox + c * (pw + gap); const y = oy + r * (ph + gap);
+          shctx.drawImage(clean, x, y, pw, ph);
+          shctx.strokeStyle = '#d4d4d8'; shctx.lineWidth = 1.5; shctx.strokeRect(x, y, pw, ph);
+          shctx.strokeStyle = '#71717a'; shctx.lineWidth = 1.5;
+          const m = 10;
+          const corners: [number, number, number, number][] = [
+            [x - m, y, x - 2, y], [x, y - m, x, y - 2],
+            [x + pw + 2, y, x + pw + m, y], [x + pw, y - m, x + pw, y - 2],
+            [x - m, y + ph, x - 2, y + ph], [x, y + ph + 2, x, y + ph + m],
+            [x + pw + 2, y + ph, x + pw + m, y + ph], [x + pw, y + ph + 2, x + pw, y + ph + m],
+          ];
+          shctx.beginPath();
+          for (const [x1, y1, x2, y2] of corners) { shctx.moveTo(x1, y1); shctx.lineTo(x2, y2); }
+          shctx.stroke();
+        }
+      }
+      const sheetBlob = await canvasToJpegBlob300Dpi(sh, 0.95);
+      if (!isExportCurrent()) return;
+      downloadBlob(singleBlob, `${base}_passport_${presetKey}.jpg`);
+      clearPassportSheet();
+      const sheetUrl = URL.createObjectURL(sheetBlob);
+      if (!isExportCurrent()) {
+        try { URL.revokeObjectURL(sheetUrl); } catch { /* ignore */ }
+        return;
+      }
+      passportSheetUrlRef.current = sheetUrl;
+      setPassportSheetUrl(sheetUrl);
+      setStatus(`Exported ${pw}×${ph}px ${presetKey.toUpperCase()} JPEG (300 DPI metadata) + 1800×1200 printable 4×6 sheet (${cols * rows} copies, ${cols}×${rows} grid).`);
+    } catch (e) {
+      if (isExportCurrent()) setError((e as Error)?.message || 'Could not export passport photo.');
     }
-    setPassportSheetUrl(sh.toDataURL('image/jpeg', 0.94));
-    setStatus(`Passport photo ready — ${pw}×${ph}px ${passportPreset.toUpperCase()} + printable 4×6 sheet (${cols * rows} copies).`);
   };
 
   const runImageAction = async () => {
     if (!files[0]) return;
     setError(''); setStatus('');
+    let passportToken: number | null = null;
+    let passportCtrl: AbortController | null = null;
+    if (s === 'passport-photo-maker') {
+      passportAbortRef.current?.abort();
+      passportCtrl = new AbortController();
+      passportAbortRef.current = passportCtrl;
+      passportToken = ++passportRunRevRef.current;
+      passportRenderRevRef.current += 1;
+      passportExportRevRef.current += 1;
+      passportCutoutRef.current = null;
+      setPassportCutoutKey((k) => k + 1);
+      setPassportReady(false);
+      setPassportHasFace(false);
+      setPassportCompliance('');
+      setPassportErasing(false);
+      setPassportBgRecovery('');
+      setPassportLowResWarn('');
+      setPassportExecPath('none');
+      setPassportFaceDetector('none');
+      clearPassportSheet();
+    }
     try {
       let srcFile = files[0];
       const base = stripExt(srcFile.name);
@@ -666,115 +863,104 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
       }
 
       if (s === 'passport-photo-maker') {
+        const runCtrl = passportCtrl!;
+        const runToken = passportToken!;
+        const isCurrent = () => passportRunRevRef.current === runToken && !runCtrl.signal.aborted;
+        if (!isCurrent()) return;
         const { w: pw, h: ph } = PASSPORT_SIZES[passportPreset] || PASSPORT_SIZES.us;
-        setStatus('Removing background with AI (in a background worker — the page stays responsive)…');
+        const hasWorker = isPassportWorkerAvailable();
+        if (passportBgMode === 'ai') {
+          setStatus(hasWorker
+            ? 'Removing background locally in a background worker…'
+            : 'Removing background locally in your browser (main thread)…');
+        } else {
+          setStatus('Preparing local passport preview…');
+        }
         let cutout: Blob | null = null;
         let cutoutFailed = '';
         let cutoutFace: FaceDetection | null = null;
         let faceNote = '';
         let pathNote = '';
-        // Face note helper — shared by all background modes (hoisted out
-        // of the 'ai' branch so 'color'/'none' can use it too).
-        const faceNoteFor = (faceRes: { face: FaceDetection | null; faceError: string | null; rawKps?: string }): string => {
-          if (faceRes.faceError) return ` (Face detection: ${faceRes.faceError}.)`;
-          if (!faceRes.face) return '';
-          const eyeX = Math.round((faceRes.face.leftEye.x + faceRes.face.rightEye.x) / 2);
-          const eyeY = Math.round((faceRes.face.leftEye.y + faceRes.face.rightEye.y) / 2);
-          return ` (Face detected — eyes (${eyeX}, ${eyeY}) — eye line from the detected eyes.)`;
+        const faceNoteFor = (faceRes: { face: FaceDetection | null; faceError: string | null }): string => {
+          if (faceRes.faceError) return ` (Local face detection unavailable: ${faceRes.faceError} — manual framing ready.)`;
+          if (!faceRes.face) return ' (Auto face detection unavailable or no face found — manual framing ready.)';
+          return faceRes.face.eyeSource === 'detected'
+            ? ' (Local face box & eye landmarks detected.)'
+            : ' (Local face box detected; eye line is an estimated guide.)';
         };
         if (passportBgMode === 'ai') {
-          let faceP: Promise<{ face: FaceDetection | null; faceError: string | null; rawKps?: string }> | null = null;
+          let faceP: Promise<{ face: FaceDetection | null; faceError: string | null }> | null = null;
           try {
-            faceP = detectFaceMainThread(srcFile).catch(() => ({ face: null, faceError: 'face detection failed' }));
+            faceP = detectFaceMainThread(srcFile, { signal: runCtrl.signal }).catch((err) => ({ face: null, faceError: (err as Error)?.message || 'failed' }));
             const r = await cutoutInWorker(srcFile, 'fast', (p) => {
-              if (p.stage === 'model') setStatus(`Downloading AI model… ${p.pct}%`);
-              else if (p.stage === 'segmenting') setStatus('Cutting out your photo…');
-            });
+              if (!isCurrent()) return;
+              if (p.stage === 'model') setStatus(`Downloading verified local AI model… ${p.pct}%`);
+              else if (p.stage === 'segmenting') setStatus('Segmenting subject locally…');
+            }, { signal: runCtrl.signal, verifiedLocal: true });
+            if (!isCurrent()) return;
             cutout = r.blob;
+            const ep = r.executionPath === 'worker' ? 'worker' : 'main-thread';
+            setPassportExecPath(ep);
+            if (ep === 'main-thread' && hasWorker) pathNote = ' (Ran verified model on main thread.)';
             const faceRes = await faceP;
+            if (!isCurrent()) return;
             cutoutFace = faceRes.face ?? null;
+            setPassportFaceDetector(cutoutFace?.detector ?? 'none');
             faceNote = faceNoteFor(faceRes);
-            setStatus(`Background removed (${(r.removed * 100).toFixed(0)}% of pixels transparent) — framing your photo…${faceNote}`);
           } catch (e) {
-            cutoutFailed = (e as Error).message;
-            // The main-thread detector is independent of the cutout
-            // worker — still await it, so the eye line uses the detected
-            // eyes even when the cutout fell back to the main thread.
+            if (!isCurrent()) return;
+            cutoutFailed = (e as Error)?.message || 'model unavailable';
             if (faceP) {
               try {
                 const faceRes = await faceP;
+                if (!isCurrent()) return;
                 cutoutFace = faceRes.face ?? null;
+                setPassportFaceDetector(cutoutFace?.detector ?? 'none');
                 faceNote = faceNoteFor(faceRes);
-              } catch { /* face worker down too — mask estimate stands */ }
-            }
-            try {
-              const r = await removeFastBackground(srcFile);
-              cutout = r.blob;
-              pathNote = ` (Background removed on the main thread — worker error: ${cutoutFailed || 'unknown'}.)`;
-              setStatus(`Worker cutout failed (${cutoutFailed}) — removed the background on the main thread instead.`);
-            } catch (e2) {
-              cutoutFailed = (e2 as Error).message;
+              } catch { /* manual framing fallback */ }
             }
           }
         }
-        if (!cutout && passportBgMode !== 'none') {
-          // Colour fallback (white-ish backgrounds only) — also the path
-          // when the user picked 'color', and when AI found no person.
+        if (!cutout && passportBgMode === 'color') {
           const clean = await processImageCanvas(srcFile, {
             format: 'image/png',
-            filter: `brightness(${passportBright}%) contrast(106%)`,
             removeBg: { tolerance: passportTol, targetRGB: [255, 255, 255] },
           });
+          if (!isCurrent()) return;
           cutout = clean.blob;
-          if (passportBgMode === 'ai') {
-            setStatus(`AI cutout could not run (${cutoutFailed}) — used colour removal instead (works best on plain light backgrounds).`);
-          }
         }
         if (!cutout) {
-          // 'none': keep the original background, frame the whole photo.
           const img = await fileToImage(srcFile);
+          if (!isCurrent()) return;
           const c = document.createElement('canvas');
           c.width = img.naturalWidth; c.height = img.naturalHeight;
           c.getContext('2d')!.drawImage(img, 0, 0);
-          cutout = await new Promise<Blob>((res) => c.toBlob((b) => res(b!), 'image/png'));
+          cutout = await new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('Could not decode photo.'))), 'image/png'));
+          if (!isCurrent()) return;
+          if (passportBgMode === 'ai' && cutoutFailed) {
+            setPassportBgRecovery(`Local AI model could not run (${cutoutFailed}). Showing your original photo for manual framing — you can also switch to Colour Clean or use Touch Up Manually.`);
+          }
         }
-        // Face detection runs in EVERY background mode — a passport photo
-        // needs a face, and without detection the guides would be guessed
-        // from the mask. In 'ai' mode it already ran in parallel above.
         if (passportBgMode !== 'ai') {
           try {
-            const faceRes = await detectFaceMainThread(srcFile);
+            const faceRes = await detectFaceMainThread(srcFile, { signal: runCtrl.signal });
+            if (!isCurrent()) return;
             cutoutFace = faceRes.face ?? null;
+            setPassportFaceDetector(cutoutFace?.detector ?? 'none');
             faceNote = faceNoteFor(faceRes);
-          } catch { /* detector down — treated as no face below */ }
+          } catch { /* manual framing ready */ }
         }
         passportOriginalRef.current = srcFile;
-        let measured;
-        try {
-          measured = await alphaBox(cutout);
-        } catch (e) {
-          setError(`Measuring the photo failed: ${(e as Error)?.message ?? String(e)}`);
-          throw e;
-        }
+        const measured = await alphaBox(cutout);
+        if (!isCurrent()) return;
         passportCutoutRef.current = { blob: cutout, ...measured, face: cutoutFace };
+        setPassportCutoutKey((k) => k + 1);
         setPassportOffset({ x: 0, y: 0 });
         setPassportZoom(1);
         setPassportReady(true);
         setPassportHasFace(!!cutoutFace);
-        // The preview renders from the effect (post-commit) — a direct
-        // call here raced the commit and left a blank canvas. Bump the
-        // tick to force that render, plus one safety re-render shortly
-        // after in case the first paint is ever missed.
         setPassportRenderTick((t) => t + 1);
-        setTimeout(() => setPassportRenderTick((t) => t + 1), 350);
-        if (cutoutFace) {
-          setStatus(`Created ${pw}×${ph}px ${passportPreset.toUpperCase()} passport photo — drag the photo to re-centre, adjust zoom, pick an outfit, then download.${faceNote}${pathNote}`);
-        } else {
-          // No face: say so plainly. The framed preview still shows, but
-          // no head-height claim, no guides, and no download (see
-          // renderPassportPreview / downloadPassport).
-          setStatus('No face detected — upload a clear front-facing photo.');
-        }
+        setStatus(`Preview ready (${pw}×${ph}px ${passportPreset.toUpperCase()} @ 300 DPI) — drag to position, adjust zoom, then download.${faceNote}${pathNote}`);
         return;
       } else if (s === 'instagram-grid-splitter') {
         const img = await fileToImage(srcFile);
@@ -815,7 +1001,10 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
         downloadBlob(r.blob, `${base}.${outFmt.split('/')[1]}`);
         setStatus(`Converted ${formatBytes(srcFile.size)} → ${formatBytes(r.blob.size)} (${outFmt}).`);
       }
-    } catch (e) { setError((e as Error).message); }
+    } catch (e) {
+      if (s === 'passport-photo-maker' && passportToken !== null && passportRunRevRef.current !== passportToken) return;
+      setError((e as Error).message);
+    }
   };
 
   return (
@@ -836,48 +1025,63 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
                 <option value="none">Keep original background</option>
               </select>
             </label>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="text-[11px] font-medium">BG colour:</span>
-              {['#ffffff', '#dbeafe', '#f3f4f6', '#dc2626'].map((col) => (
-                <button key={col} type="button" onClick={() => setPassportBg(col)} style={{ backgroundColor: col }} className={`h-6 w-6 rounded-full border-2 ${passportBg === col ? 'border-indigo-500 scale-110' : 'border-neutral-300'}`} />
+              {[['#ffffff', 'White'], ['#dbeafe', 'Light blue'], ['#f3f4f6', 'Light gray'], ['#dc2626', 'Red']].map(([col, lbl]) => (
+                <button key={col} type="button" aria-label={`Background ${lbl}`} onClick={() => setPassportBg(col)} style={{ backgroundColor: col }} className={`min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] rounded-full border-2 ${passportBg === col ? 'border-indigo-500 scale-105' : 'border-neutral-300'}`} />
               ))}
-              <input type="color" value={passportBg} onChange={(e) => setPassportBg(e.currentTarget.value)} className="h-6 w-8 rounded border" />
+              <input type="color" aria-label="Custom background colour" value={passportBg} onChange={(e) => setPassportBg(e.currentTarget.value)} className="min-h-[44px] sm:min-h-[32px] w-11 rounded border" />
             </div>
-            <label className="space-y-1">Brightness ({passportBright}%)<input type="range" min={80} max={135} value={passportBright} onChange={(e) => setPassportBright(Number(e.currentTarget.value))} className="w-full" /></label>
+            <label className="space-y-1">Brightness ({passportBright}%)<input type="range" min={80} max={135} value={passportBright} onChange={(e) => setPassportBright(Number(e.currentTarget.value))} className="w-full min-h-[36px]" /></label>
             {passportBgMode === 'color' && (
-              <label className="space-y-1">BG Tolerance ({passportTol})<input type="range" min={10} max={110} value={passportTol} onChange={(e) => setPassportTol(Number(e.currentTarget.value))} className="w-full" /></label>
+              <label className="space-y-1">BG Tolerance ({passportTol})<input type="range" min={10} max={110} value={passportTol} onChange={(e) => setPassportTol(Number(e.currentTarget.value))} className="w-full min-h-[36px]" /></label>
             )}
           </div>
-          <div className="space-y-2">
+          <div className="space-y-2 rounded-lg border border-amber-200/70 bg-amber-50/40 dark:border-amber-900/50 dark:bg-amber-950/20 p-3">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-medium">Change outfit:</span>
+              <span className="text-[11px] font-semibold">Optional non-official outfit overlay:</span>
               {(['men', 'women', 'children'] as OutfitTab[]).map((t) => (
-                <button key={t} type="button" onClick={() => setPassportOutfitTab(t)} className={`rounded-full border px-3 py-1 text-[11px] ${passportOutfitTab === t ? 'border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-950' : 'border-neutral-300'}`}>
+                <button key={t} type="button" onClick={() => setPassportOutfitTab(t)} className={`min-h-[44px] sm:min-h-[32px] rounded-full border px-3 py-1 text-[11px] ${passportOutfitTab === t ? 'border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-950' : 'border-neutral-300'}`}>
                   {t === 'men' ? "Men's" : t === 'women' ? "Women's" : "Children's"}
                 </button>
               ))}
-              <button type="button" onClick={() => setPassportOutfit('none')} className={`rounded-full border px-3 py-1 text-[11px] ${passportOutfit === 'none' ? 'border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-950' : 'border-neutral-300'}`}>No outfit</button>
+              <button type="button" onClick={() => setPassportOutfit('none')} className={`min-h-[44px] sm:min-h-[32px] rounded-full border px-3 py-1 text-[11px] ${passportOutfit === 'none' ? 'border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-950' : 'border-neutral-300'}`}>No outfit</button>
             </div>
+            <p className="text-[11px] text-amber-800 dark:text-amber-300">Note: Virtual outfits and captions are optional non-official edits. Many passport/visa agencies reject digitally added clothing or text — leave both off for official submissions, and never alter facial features.</p>
             <div className="flex flex-wrap gap-2">
               {PASSPORT_OUTFITS.filter((o) => o.tab === passportOutfitTab).map((o) => (
-                <button key={o.id} type="button" onClick={() => setPassportOutfit(o.id)} className={`w-[72px] rounded-lg border p-1 text-center ${passportOutfit === o.id ? 'border-indigo-500 ring-2 ring-indigo-200' : 'border-neutral-300'}`}>
+                <button key={o.id} type="button" onClick={() => setPassportOutfit(o.id)} className={`w-[72px] min-h-[44px] rounded-lg border p-1 text-center ${passportOutfit === o.id ? 'border-indigo-500 ring-2 ring-indigo-200' : 'border-neutral-300'}`}>
                   <img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(o.svg)}`} alt={o.label} className="h-12 w-full rounded bg-neutral-100 object-contain dark:bg-neutral-800" />
                   <span className="block text-[10px] leading-tight">{o.label}</span>
                 </button>
               ))}
             </div>
             {passportOutfit !== 'none' && (
-              <label className="block max-w-xs space-y-1">Outfit position ({passportOutfitY > 0 ? `+${passportOutfitY}` : passportOutfitY}px)<input type="range" min={-60} max={60} value={passportOutfitY} onChange={(e) => setPassportOutfitY(Number(e.currentTarget.value))} className="w-full" /></label>
+              <label className="block max-w-xs space-y-1">Outfit position ({passportOutfitY > 0 ? `+${passportOutfitY}` : passportOutfitY}px)<input type="range" min={-60} max={60} value={passportOutfitY} onChange={(e) => setPassportOutfitY(Number(e.currentTarget.value))} className="w-full min-h-[36px]" /></label>
             )}
           </div>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <label className="space-y-1">Zoom ({Math.round(passportZoom * 100)}%)<input type="range" min={0.8} max={1.6} step={0.05} value={passportZoom} onChange={(e) => setPassportZoom(Number(e.currentTarget.value))} className="w-full" /></label>
-            <label className="flex items-center gap-2"><input type="checkbox" checked={passportGuides} onChange={(e) => setPassportGuides(e.target.checked)} /> Show framing guides (head box + eye line)</label>
-            <button type="button" onClick={() => { setPassportOffset({ x: 0, y: 0 }); setPassportZoom(1); }} className="btn-secondary self-start">Reset framing</button>
+          <div className="grid gap-3 sm:grid-cols-3 items-center">
+            <label className="space-y-1">Zoom ({Math.round(passportZoom * 100)}%)<input type="range" min={0.5} max={2.5} step={0.05} value={passportZoom} onChange={(e) => setPassportZoom(Number(e.currentTarget.value))} className="w-full min-h-[36px]" /></label>
+            <label className="flex min-h-[44px] items-center gap-2"><input type="checkbox" checked={passportGuides} onChange={(e) => setPassportGuides(e.currentTarget.checked)} /> Show framing guides (head zone + eye line)</label>
+            <button type="button" onClick={() => { setPassportOffset({ x: 0, y: 0 }); setPassportZoom(1); }} className="btn-secondary min-h-[44px] self-start">Reset framing</button>
           </div>
-          <p className="text-[11px] text-neutral-500">AI background removal runs in a background worker, so the page stays responsive on mobile. Drag the photo to re-centre it. Outfits are drawn vector overlays (not photos) — they cover the shoulders, never the face.</p>
-          {passportCompliance && <div className={passportCompliance.startsWith('✓') ? 'text-emerald-600' : 'text-amber-600'}>{passportCompliance}</div>}
-          <div ref={passportWrapRef} className="relative inline-block max-w-full">
+          <p className="text-[11px] text-neutral-500">On-device photo handling in your browser — your photo is never uploaded. First-time page load and any background mode may download verified local AI model files (for background segmentation and/or face-framing detection) over the network into browser cache. Framing guides are visual helpers only (not official government approval); always verify final crop, lighting, and background against your issuing agency&apos;s current rules.</p>
+          {passportBgRecovery && (
+            <div className="rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/30 p-3 space-y-2 text-amber-900 dark:text-amber-200">
+              <div>{passportBgRecovery}</div>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setPassportBgMode('color')}>Switch to Colour Clean</button>
+                <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setPassportBgMode('none')}>Keep Original Background</button>
+              </div>
+            </div>
+          )}
+          {passportCompliance && <div className={passportCompliance.startsWith('✓') ? 'text-emerald-600' : 'text-amber-700 dark:text-amber-400'}>{passportCompliance}</div>}
+          {passportLowResWarn && (
+            <div role="status" className="rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/30 px-3 py-2 text-[11px] text-amber-900 dark:text-amber-200">
+              ⚠️ {passportLowResWarn}
+            </div>
+          )}
+          <div ref={passportWrapRef} data-passport-exec-path={passportExecPath} data-passport-detector={passportFaceDetector} className="relative inline-block max-w-full">
             {!passportReady && <p className="text-[11px] text-neutral-500">Upload a photo and press Run — the framed preview appears here.</p>}
             <canvas
               ref={passportCanvasRef}
@@ -893,8 +1097,10 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
                 const d = passportDragRef.current;
                 if (!d) return;
                 const rect = (e.currentTarget as HTMLCanvasElement).getBoundingClientRect();
-                const scale = ((PASSPORT_SIZES[passportPreset] || PASSPORT_SIZES.us).w) / Math.max(1, rect.width);
-                setPassportOffset({ x: d.ox + (e.clientX - d.px) * scale, y: d.oy + (e.clientY - d.py) * scale });
+                const spec = PASSPORT_SIZES[passportPreset] || PASSPORT_SIZES.us;
+                const scaleX = spec.w / Math.max(1, rect.width);
+                const scaleY = spec.h / Math.max(1, rect.height);
+                setPassportOffset({ x: d.ox + (e.clientX - d.px) * scaleX, y: d.oy + (e.clientY - d.py) * scaleY });
               }}
               onPointerUp={() => { passportDragRef.current = null; }}
               onPointerCancel={() => { passportDragRef.current = null; }}
@@ -903,29 +1109,36 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
           </div>
           {passportReady && (
             <div className="flex flex-wrap items-center gap-2">
-              {passportHasFace && <button type="button" onClick={downloadPassport} className="btn-primary">Download passport photo (JPG, 300 DPI)</button>}
-              <button type="button" onClick={() => setPassportErasing((v) => !v)} className="btn-secondary">Touch up manually (erase / restore)</button>
-              {passportHasFace && passportSheetUrl && (
-                <a href={passportSheetUrl} download="passport_4x6_printable_sheet.jpg" className="btn-secondary">Download 4×6 Printable Sheet (300 DPI)</a>
+              <button type="button" onClick={() => { void downloadPassport(); }} className="btn-primary min-h-[44px]">Download passport photo (JPG, 300 DPI)</button>
+              <button type="button" onClick={() => setPassportErasing((v) => !v)} className="btn-secondary min-h-[44px]">Touch up manually (erase / restore)</button>
+              {passportSheetUrl && (
+                <a href={passportSheetUrl} download="passport_4x6_printable_sheet.jpg" className="btn-secondary min-h-[44px] inline-flex items-center">Download 4×6 Printable Sheet (1800×1200, 300 DPI)</a>
               )}
             </div>
           )}
           {passportReady && <CaptionControls caption={caption} onChange={setCaption} />}
-          {passportReady && passportErasing && passportCutoutRef.current && (
-            <ManualErase
-              image={passportCutoutRef.current.blob}
-              restoreImage={passportOriginalRef.current}
-              onApply={applyPassportErase}
-              onCancel={() => setPassportErasing(false)}
-            />
-          )}
+          {passportReady && passportErasing && passportCutoutRef.current && (() => {
+            const boundRunRev = passportRunRevRef.current;
+            const boundCutout = passportCutoutRef.current;
+            return (
+              <ManualErase
+                key={passportCutoutKey}
+                image={boundCutout.blob}
+                restoreImage={passportOriginalRef.current}
+                onApply={(blob) => { void applyPassportErase(blob, boundRunRev, boundCutout); }}
+                onCancel={() => setPassportErasing(false)}
+                trackCanvasContentPointer={true}
+                showPreviewBrushPresets={true}
+              />
+            );
+          })()}
         </div>
       )}
       {s.startsWith('compress-image-to-') && (
         <label className="block max-w-xs space-y-1"><span>Target Max Size (KB)</span><input type="number" min={10} value={targetKB} onChange={(e) => setTargetKB(Number(e.currentTarget.value))} className="input-field" /></label>
       )}
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" disabled={!files.length} onClick={runImageAction} className="btn-primary">Run {tool.name}</button>
+        <button type="button" disabled={!files.length} onClick={() => { void runImageAction(); }} className="btn-primary">Run {tool.name}</button>
         {status && <span id="react-status-line" className="text-emerald-600">{status}</span>}
         {error && <span className="text-red-600">{error}</span>}
       </div>

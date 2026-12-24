@@ -11,6 +11,9 @@ export default defineConfig({
     tailwind({ applyBaseStyles: false }),
   ],
   vite: {
+    worker: {
+      format: 'es',
+    },
     resolve: {
       alias: {
         react: 'preact/compat',

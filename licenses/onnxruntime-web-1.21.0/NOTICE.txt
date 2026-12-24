@@ -1,0 +1,10 @@
+Third-Party Runtime Redistribution Notice
+Package: onnxruntime-web@1.21.0 (Microsoft ONNX Runtime WebAssembly runtime)
+License: MIT License (see LICENSE in this directory)
+Upstream release tag: https://github.com/microsoft/onnxruntime/tree/v1.21.0
+Upstream ThirdPartyNotices.txt: https://github.com/microsoft/onnxruntime/blob/v1.21.0/ThirdPartyNotices.txt
+
+Note: The npm tarball for onnxruntime-web@1.21.0 omits LICENSE and ThirdPartyNotices.txt.
+ZeroPDF checks in the upstream v1.21.0 MIT LICENSE here for deterministic offline builds.
+To bundle the full upstream ThirdPartyNotices.txt offline, place the verified v1.21.0
+file at licenses/onnxruntime-web-1.21.0/ThirdPartyNotices.txt before running scripts/sync-ort-wasm.mjs.
