@@ -405,6 +405,13 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
   const [passportRunning, setPassportRunning] = useState(false);
   const [passportBusyText, setPassportBusyText] = useState('');
   const passportRunningRef = useRef(false);
+  const passportTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearPassportTimeout = () => {
+    if (passportTimeoutRef.current !== null) {
+      clearTimeout(passportTimeoutRef.current);
+      passportTimeoutRef.current = null;
+    }
+  };
   const passportFaceNoteRef = useRef('');
   const passportPathNoteRef = useRef('');
   const [passportCanvasMountSeq, setPassportCanvasMountSeq] = useState(0);
@@ -465,6 +472,7 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
   };
 
   useEffect(() => () => {
+    clearPassportTimeout();
     passportAbortRef.current?.abort();
     passportRunRevRef.current += 1;
     passportRunningRef.current = false;
@@ -476,6 +484,7 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
   // New photo uploaded: retire any in-flight run and clear stale preview/sheet/cutout.
   useEffect(() => {
     if (s !== 'passport-photo-maker') return;
+    clearPassportTimeout();
     passportAbortRef.current?.abort();
     passportAbortRef.current = null;
     passportRunRevRef.current += 1;
@@ -758,14 +767,17 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
       painted = await renderPassportTo(canvas, pw, ph, true, renderToken, true);
     } catch (err) {
       if (passportRenderRevRef.current !== renderToken || passportRunRevRef.current !== runToken) return;
+      clearPassportTimeout();
       passportRunningRef.current = false;
       setPassportRunning(false);
       setPassportBusyText('');
       setPassportPreviewPainted(false);
+      setStatus('');
       setError(`Preview render failed: ${(err as Error)?.message || String(err)}`);
       return;
     }
     if (!painted || passportRenderRevRef.current !== renderToken || passportRunRevRef.current !== runToken || passportCutoutRef.current !== cut || passportCanvasRef.current !== canvas || !canvas.isConnected) return;
+    clearPassportTimeout();
     passportRunningRef.current = false;
     setPassportRunning(false);
     setPassportBusyText('');
@@ -927,9 +939,38 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
       setPassportCutoutKey((k) => k + 1);
       passportPendingStatusRef.current = '';
       setPassportPreviewPainted(false);
+      clearPassportTimeout();
       passportRunningRef.current = true;
       setPassportRunning(true);
       setPassportBusyText('Processing photo locally in your browser…');
+      // Owned deadline stays active until actual canvas paint completes (synchronous main-thread WASM cannot be pre-empted by JS timers)
+      passportTimeoutRef.current = setTimeout(() => {
+        passportTimeoutRef.current = null;
+        if (passportToken !== null && passportRunRevRef.current === passportToken) {
+          passportCtrl?.abort();
+          passportAbortRef.current = null;
+          passportRunRevRef.current += 1;
+          passportRenderRevRef.current += 1;
+          passportExportRevRef.current += 1;
+          passportRunningRef.current = false;
+          passportPendingStatusRef.current = '';
+          passportFaceNoteRef.current = '';
+          passportPathNoteRef.current = '';
+          passportCutoutRef.current = null;
+          passportOriginalRef.current = null;
+          setPassportCutoutKey((k) => k + 1);
+          clearPassportSheet();
+          setPassportRunning(false);
+          setPassportBusyText('');
+          setPassportPreviewPainted(false);
+          setPassportReady(false);
+          setPassportHasFace(false);
+          setPassportCompliance('');
+          setPassportLowResWarn('');
+          setStatus('');
+          setError('Processing timed out after 45s. Try Colour Clean, Keep Original, or a smaller photo.');
+        }
+      }, 45_000);
       setPassportReady(false);
       setPassportHasFace(false);
       setPassportCompliance('');
@@ -1108,9 +1149,11 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
     } catch (e) {
       if (s === 'passport-photo-maker' && passportToken !== null && passportRunRevRef.current !== passportToken) return;
       if (s === 'passport-photo-maker') {
+        clearPassportTimeout();
         passportRunningRef.current = false;
         setPassportBusyText('');
         setPassportRunning(false);
+        setStatus('');
       }
       setError((e as Error).message);
     }
@@ -1515,6 +1558,7 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
           <button
             type="button"
             onClick={() => {
+              clearPassportTimeout();
               passportAbortRef.current?.abort();
               passportAbortRef.current = null;
               passportRunRevRef.current += 1;
