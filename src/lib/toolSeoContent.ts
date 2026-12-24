@@ -1117,7 +1117,72 @@ function pdfAudioGuide(tool: ToolDef): ToolSeoGuide {
   };
 }
 
+function passportPhotoGuide(): ToolSeoGuide {
+  return {
+    title: 'Passport & Visa Photo Maker (On-Device Browser Tool) | ZeroPDF',
+    description: 'Prepare 300 DPI passport/visa JPEGs and 4x6 printable sheets on-device in your browser with zero photo uploads. First-time model download needs network.',
+    schemaCategory: 'MultimediaApplication',
+    specs: {
+      engine: 'On-device image processing and AI models',
+      input: 'JPG, PNG, WebP, HEIC/HEIF portrait photos',
+      offline: 'First-time model download needs network; repeat runs can work offline only when all required page assets and cached models remain available in browser storage',
+    },
+    featureList: [
+      '11 country and visa presets at 300 DPI print metadata (US 2x2 in, India, EU/Schengen, UK, Canada, China, Japan, Australia, and more)',
+      'On-device browser inference with zero photo uploads — portrait pixels stay on your device',
+      'AI background removal, Colour Clean for plain backgrounds, or Keep Original background',
+      'Interactive drag, zoom, brightness, background colour picker, and manual erase/restore touch-up',
+      'Exports a 300 DPI single JPEG plus an 1800x1200 (4x6 inch) multi-copy printable sheet with cut marks',
+    ],
+    intro: [
+      'Passport & Visa Photo Maker prepares sized digital passport/visa JPEGs (300 DPI metadata) and 4x6 inch printable sheets directly on your device without uploading your portrait to a server.',
+      'Background segmentation and face-framing detection run locally in your browser using versioned, verified local models. On first visit or first run, the browser may download verified local model files over the network in any mode (AI Remove, Colour Clean, or Keep Original) for background warmup and/or face detection, then cache them locally.',
+    ],
+    sections: [
+      {
+        h2: 'How to prepare a passport or visa photo on-device',
+        paragraphs: [
+          'Choose your target country preset, select a clear front-facing portrait, and pick AI Remove, Colour Clean, or Keep Original background before pressing Run.',
+        ],
+        steps: [
+          'Select one of the 11 country/visa size presets and choose AI Remove, Colour Clean, or Keep Original background.',
+          'Drop or pick a well-lit, front-facing portrait photo and click Run Passport & Visa Photo Maker.',
+          'Drag, zoom, adjust brightness, or use Touch Up Manually (erase/restore) to align your head inside the visual framing guide.',
+          'Export the single 300 DPI JPEG and optional 1800x1200 (4x6 inch) printable sheet, then inspect the final photo against your issuing authority rules.',
+        ],
+      },
+      {
+        h2: 'Photo privacy, model downloads, and compliance notice',
+        paragraphs: [
+          'Your portrait pixels stay in local browser memory and are never uploaded to a server. Opening this page or running any mode may fetch verified local model files into browser cache on first use, alongside normal site page assets and standard site analytics. Repeat runs can work offline only when all required page assets and cached models remain available in browser storage.',
+          'Framing guides, head-height estimates, and optional outfit/caption overlays are visual helpers only and do not constitute official government approval. Many passport and visa agencies reject digitally added clothing, captions, or altered facial features—leave optional overlays off for official submissions and verify current agency requirements.',
+        ],
+      },
+    ],
+    faqs: [
+      {
+        q: 'Are my portrait photos uploaded to a server?',
+        a: 'No. Background removal, face detection, framing, and JPEG export run on-device in your browser. Zero portrait bytes are uploaded.',
+      },
+      {
+        q: 'Does Passport & Visa Photo Maker need a network connection?',
+        a: 'Yes on first use: loading the page and warming or running local segmentation and face-detection models (which may occur in AI Remove, Colour Clean, and Keep Original modes) downloads verified model files into your browser cache. Repeat runs can work offline only if all required page assets and cached models remain available in browser storage.',
+      },
+      {
+        q: 'Does the framing check guarantee passport or visa acceptance?',
+        a: 'No. The head-height and centering indicators are visual helpers only. Always check lighting, expression, glasses/headwear rules, background colour, and print quality against your issuing authority guidelines.',
+      },
+    ],
+    workflowLinks: [
+      { slug: 'image-compress', name: 'Image Compressor', reason: 'Reduce JPEG file size if an online visa portal enforces a strict KB cap.' },
+      { slug: 'remove-background', name: 'Remove Background', reason: 'Create transparent cutouts for general non-passport graphics.' },
+      { slug: 'heic-to-jpg', name: 'HEIC to JPG', reason: 'Convert iPhone HEIC photos to standard JPEG before editing.' },
+    ],
+  };
+}
+
 export function getToolSeoGuide(tool: ToolDef): ToolSeoGuide {
+  if (tool.slug === 'passport-photo-maker') return passportPhotoGuide();
   if (tool.slug === 'metadata-remover') return metadataRemoverGuide();
   if (tool.slug === 'subtitle-case-converter') return subtitleCaseGuide();
   if (tool.slug === 'subtitle-translator') return subtitleTranslatorGuide(tool);
