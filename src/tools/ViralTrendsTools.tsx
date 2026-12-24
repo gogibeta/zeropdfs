@@ -594,9 +594,15 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
     const cut = passportCutoutRef.current;
     if (!cut) return false;
     const img = await fileToImage(new File([cut.blob], 'cutout.png', { type: 'image/png' }));
+    if (passportCutoutRef.current !== cut) return false;
     if (renderToken !== undefined && passportRenderRevRef.current !== renderToken) return false;
-    canvas.width = pw; canvas.height = ph;
+    if (canvas.width !== pw) canvas.width = pw;
+    if (canvas.height !== ph) canvas.height = ph;
     const ctx = canvas.getContext('2d')!;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.filter = 'none';
+    ctx.setLineDash([]);
     ctx.fillStyle = passportBg;
     ctx.fillRect(0, 0, pw, ph);
     const { headTop, headH, headCx, eyeSrcY, faceBox } = passportHead(cut);
@@ -620,6 +626,7 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
     if (passportOutfit !== 'none' && chinY + passportOutfitY < ph - 8) {
       const oy = Math.max(ph * 0.55, chinY + passportOutfitY);
       await drawOutfit(ctx, passportOutfit, 0, oy, pw, ph - oy);
+      if (passportCutoutRef.current !== cut) return false;
       if (renderToken !== undefined && passportRenderRevRef.current !== renderToken) return false;
     }
     if (withGuides && passportGuides) {
@@ -686,7 +693,7 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
     const renderToken = ++passportRenderRevRef.current;
     const { w: pw, h: ph } = PASSPORT_SIZES[passportPreset] || PASSPORT_SIZES.us;
     const painted = await renderPassportTo(canvas, pw, ph, true, renderToken);
-    if (!painted) return;
+    if (!painted || passportRenderRevRef.current !== renderToken || passportCutoutRef.current !== cut) return;
     if (Math.min(cut.w, cut.h) < 400 || cut.w < pw || cut.h < ph) {
       setPassportLowResWarn(
         `Low-resolution source (${cut.w}×${cut.h}px vs ${pw}×${ph}px target) — upscaling may appear soft. For official printing, use a higher-resolution original photo.`,
@@ -1085,10 +1092,8 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
             {!passportReady && <p className="text-[11px] text-neutral-500">Upload a photo and press Run — the framed preview appears here.</p>}
             <canvas
               ref={passportCanvasRef}
-              width={(PASSPORT_SIZES[passportPreset] || PASSPORT_SIZES.us).w}
-              height={(PASSPORT_SIZES[passportPreset] || PASSPORT_SIZES.us).h}
               className="max-h-[480px] touch-none cursor-grab rounded-xl border object-contain active:cursor-grabbing"
-              style={{ width: 'auto', maxWidth: '100%' }}
+              style={{ width: 'auto', maxWidth: '100%', aspectRatio: `${(PASSPORT_SIZES[passportPreset] || PASSPORT_SIZES.us).w} / ${(PASSPORT_SIZES[passportPreset] || PASSPORT_SIZES.us).h}` }}
               onPointerDown={(e) => {
                 passportDragRef.current = { px: e.clientX, py: e.clientY, ox: passportOffset.x, oy: passportOffset.y };
                 (e.currentTarget as HTMLCanvasElement).setPointerCapture(e.pointerId);
