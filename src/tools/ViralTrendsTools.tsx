@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import JSZip from 'jszip';
 import QRCode from 'qrcode';
 import { ToolDef } from '../data/tools';
@@ -387,6 +387,9 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
   const [passportCompliance, setPassportCompliance] = useState('');
   const [passportGuides, setPassportGuides] = useState(true);
   const [passportReady, setPassportReady] = useState(false);
+  const [passportPreviewPainted, setPassportPreviewPainted] = useState(false);
+  const [passportCanvasMountSeq, setPassportCanvasMountSeq] = useState(0);
+  const passportPendingStatusRef = useRef('');
   // FIX (2026-12-06): this declaration was MISSING — the no-face fix
   // (1a416ed7) added setPassportHasFace() in the Run tail and
   // passportHasFace in the JSX, but never declared the state. The build
@@ -422,6 +425,16 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
   const [passportFaceDetector, setPassportFaceDetector] = useState<'none' | 'native' | 'ultraface'>('none');
   const passportAbortRef = useRef<AbortController | null>(null);
   const passportCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const passportLastCanvasNodeRef = useRef<HTMLCanvasElement | null>(null);
+  const setPassportCanvasNode = useCallback((node: HTMLCanvasElement | null) => {
+    passportCanvasRef.current = node;
+    if (node && passportLastCanvasNodeRef.current !== node) {
+      const hadPrev = passportLastCanvasNodeRef.current !== null;
+      passportLastCanvasNodeRef.current = node;
+      if (hadPrev) setPassportPreviewPainted(false);
+      setPassportCanvasMountSeq((n) => n + 1);
+    }
+  }, []);
   const passportDragRef = useRef<{ px: number; py: number; ox: number; oy: number } | null>(null);
 
   const clearPassportSheet = () => {
@@ -450,6 +463,8 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
     setPassportFaceDetector('none');
     passportRenderRevRef.current += 1;
     passportExportRevRef.current += 1;
+    passportPendingStatusRef.current = '';
+    setPassportPreviewPainted(false);
     setPassportReady(false);
     setPassportHasFace(false);
     setPassportCompliance('');
@@ -590,13 +605,31 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
 
   /** Draw the framed passport photo onto a canvas (display preview or the
    *  full-res download — same framing, guides only on the preview). */
-  const renderPassportTo = async (canvas: HTMLCanvasElement, pw: number, ph: number, withGuides: boolean, renderToken?: number): Promise<boolean> => {
+  const renderPassportTo = async (
+    canvas: HTMLCanvasElement,
+    pw: number,
+    ph: number,
+    withGuides: boolean,
+    renderToken?: number,
+    requireConnectedPreview = false,
+  ): Promise<boolean> => {
     const cut = passportCutoutRef.current;
     if (!cut) return false;
+    const isStillOwned = () =>
+      passportCutoutRef.current === cut &&
+      (renderToken === undefined || passportRenderRevRef.current === renderToken) &&
+      (!requireConnectedPreview || (passportCanvasRef.current === canvas && canvas.isConnected));
     const img = await fileToImage(new File([cut.blob], 'cutout.png', { type: 'image/png' }));
-    if (renderToken !== undefined && passportRenderRevRef.current !== renderToken) return false;
-    canvas.width = pw; canvas.height = ph;
-    const ctx = canvas.getContext('2d')!;
+    if (!isStillOwned()) return false;
+    // Render onto a detached offscreen canvas so async drawOutfit never mutates the live canvas if ownership changes mid-draw.
+    const scratch = document.createElement('canvas');
+    scratch.width = pw;
+    scratch.height = ph;
+    const ctx = scratch.getContext('2d')!;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.filter = 'none';
+    ctx.setLineDash([]);
     ctx.fillStyle = passportBg;
     ctx.fillRect(0, 0, pw, ph);
     const { headTop, headH, headCx, eyeSrcY, faceBox } = passportHead(cut);
@@ -620,7 +653,7 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
     if (passportOutfit !== 'none' && chinY + passportOutfitY < ph - 8) {
       const oy = Math.max(ph * 0.55, chinY + passportOutfitY);
       await drawOutfit(ctx, passportOutfit, 0, oy, pw, ph - oy);
-      if (renderToken !== undefined && passportRenderRevRef.current !== renderToken) return false;
+      if (!isStillOwned()) return false;
     }
     if (withGuides && passportGuides) {
       ctx.strokeStyle = faceBox ? 'rgba(79, 70, 229, 0.85)' : 'rgba(14, 116, 144, 0.85)';
@@ -675,6 +708,15 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
         ctx.fillText('MANUAL GUIDE · DRAG & ZOOM TO ALIGN HEAD/EYES', 8, crownY + 16);
       }
     }
+    if (!isStillOwned()) return false;
+    if (canvas.width !== pw) canvas.width = pw;
+    if (canvas.height !== ph) canvas.height = ph;
+    const dst = canvas.getContext('2d')!;
+    dst.setTransform(1, 0, 0, 1, 0, 0);
+    dst.globalAlpha = 1;
+    dst.filter = 'none';
+    dst.clearRect(0, 0, pw, ph);
+    dst.drawImage(scratch, 0, 0);
     return true;
   };
 
@@ -682,11 +724,17 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
   const renderPassportPreview = async (): Promise<void> => {
     const cut = passportCutoutRef.current;
     const canvas = passportCanvasRef.current;
-    if (!cut || !canvas) return;
+    if (!cut || !canvas || !canvas.isConnected) return;
     const renderToken = ++passportRenderRevRef.current;
     const { w: pw, h: ph } = PASSPORT_SIZES[passportPreset] || PASSPORT_SIZES.us;
-    const painted = await renderPassportTo(canvas, pw, ph, true, renderToken);
-    if (!painted) return;
+    const painted = await renderPassportTo(canvas, pw, ph, true, renderToken, true);
+    if (!painted || passportRenderRevRef.current !== renderToken || passportCutoutRef.current !== cut || passportCanvasRef.current !== canvas || !canvas.isConnected) return;
+    setPassportPreviewPainted(true);
+    if (passportPendingStatusRef.current) {
+      const msg = passportPendingStatusRef.current;
+      passportPendingStatusRef.current = '';
+      setStatus(msg);
+    }
     if (Math.min(cut.w, cut.h) < 400 || cut.w < pw || cut.h < ph) {
       setPassportLowResWarn(
         `Low-resolution source (${cut.w}×${cut.h}px vs ${pw}×${ph}px target) — upscaling may appear soft. For official printing, use a higher-resolution original photo.`,
@@ -719,7 +767,7 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
       void renderPassportPreview().catch(() => {});
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [passportPreset, passportBg, passportBright, passportOutfit, passportZoom, passportOffset, passportOutfitY, passportGuides, caption, passportReady, passportRenderTick]);
+  }, [passportPreset, passportBg, passportBright, passportOutfit, passportZoom, passportOffset, passportOutfitY, passportGuides, caption, passportReady, passportRenderTick, passportCanvasMountSeq]);
 
   /** Manual-eraser Apply: the edited cutout replaces the automatic one only if ownership is unchanged. */
   const applyPassportErase = async (
@@ -830,6 +878,8 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
       passportExportRevRef.current += 1;
       passportCutoutRef.current = null;
       setPassportCutoutKey((k) => k + 1);
+      passportPendingStatusRef.current = '';
+      setPassportPreviewPainted(false);
       setPassportReady(false);
       setPassportHasFace(false);
       setPassportCompliance('');
@@ -957,10 +1007,11 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
         setPassportCutoutKey((k) => k + 1);
         setPassportOffset({ x: 0, y: 0 });
         setPassportZoom(1);
+        passportPendingStatusRef.current = `Preview ready (${pw}×${ph}px ${passportPreset.toUpperCase()} @ 300 DPI) — drag to position, adjust zoom, then download.${faceNote}${pathNote}`;
+        setStatus('Rendering framed preview…');
         setPassportReady(true);
         setPassportHasFace(!!cutoutFace);
         setPassportRenderTick((t) => t + 1);
-        setStatus(`Preview ready (${pw}×${ph}px ${passportPreset.toUpperCase()} @ 300 DPI) — drag to position, adjust zoom, then download.${faceNote}${pathNote}`);
         return;
       } else if (s === 'instagram-grid-splitter') {
         const img = await fileToImage(srcFile);
@@ -1066,29 +1117,30 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
             <button type="button" onClick={() => { setPassportOffset({ x: 0, y: 0 }); setPassportZoom(1); }} className="btn-secondary min-h-[44px] self-start">Reset framing</button>
           </div>
           <p className="text-[11px] text-neutral-500">On-device photo handling in your browser — your photo is never uploaded. First-time page load and any background mode may download verified local AI model files (for background segmentation and/or face-framing detection) over the network into browser cache. Framing guides are visual helpers only (not official government approval); always verify final crop, lighting, and background against your issuing agency&apos;s current rules.</p>
-          {passportBgRecovery && (
-            <div className="rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/30 p-3 space-y-2 text-amber-900 dark:text-amber-200">
-              <div>{passportBgRecovery}</div>
-              <div className="flex flex-wrap gap-2">
-                <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setPassportBgMode('color')}>Switch to Colour Clean</button>
-                <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setPassportBgMode('none')}>Keep Original Background</button>
+          <div key="passport-notices" className="space-y-2">
+            {passportBgRecovery && (
+              <div className="rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/30 p-3 space-y-2 text-amber-900 dark:text-amber-200">
+                <div>{passportBgRecovery}</div>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setPassportBgMode('color')}>Switch to Colour Clean</button>
+                  <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setPassportBgMode('none')}>Keep Original Background</button>
+                </div>
               </div>
-            </div>
-          )}
-          {passportCompliance && <div className={passportCompliance.startsWith('✓') ? 'text-emerald-600' : 'text-amber-700 dark:text-amber-400'}>{passportCompliance}</div>}
-          {passportLowResWarn && (
-            <div role="status" className="rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/30 px-3 py-2 text-[11px] text-amber-900 dark:text-amber-200">
-              ⚠️ {passportLowResWarn}
-            </div>
-          )}
-          <div ref={passportWrapRef} data-passport-exec-path={passportExecPath} data-passport-detector={passportFaceDetector} className="relative inline-block max-w-full">
-            {!passportReady && <p className="text-[11px] text-neutral-500">Upload a photo and press Run — the framed preview appears here.</p>}
+            )}
+            {passportCompliance && <div className={passportCompliance.startsWith('✓') ? 'text-emerald-600' : 'text-amber-700 dark:text-amber-400'}>{passportCompliance}</div>}
+            {passportLowResWarn && (
+              <div role="status" className="rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/30 px-3 py-2 text-[11px] text-amber-900 dark:text-amber-200">
+                ⚠️ {passportLowResWarn}
+              </div>
+            )}
+          </div>
+          <div key="passport-preview-wrap" ref={passportWrapRef} data-passport-exec-path={passportExecPath} data-passport-detector={passportFaceDetector} data-passport-painted={passportPreviewPainted ? 'true' : 'false'} className="relative inline-block max-w-full">
+            <p key="passport-placeholder" className={passportReady ? 'hidden' : 'text-[11px] text-neutral-500'}>Upload a photo and press Run — the framed preview appears here.</p>
             <canvas
-              ref={passportCanvasRef}
-              width={(PASSPORT_SIZES[passportPreset] || PASSPORT_SIZES.us).w}
-              height={(PASSPORT_SIZES[passportPreset] || PASSPORT_SIZES.us).h}
+              key="passport-preview-canvas"
+              ref={setPassportCanvasNode}
               className="max-h-[480px] touch-none cursor-grab rounded-xl border object-contain active:cursor-grabbing"
-              style={{ width: 'auto', maxWidth: '100%' }}
+              style={{ width: 'auto', maxWidth: '100%', aspectRatio: `${(PASSPORT_SIZES[passportPreset] || PASSPORT_SIZES.us).w} / ${(PASSPORT_SIZES[passportPreset] || PASSPORT_SIZES.us).h}` }}
               onPointerDown={(e) => {
                 passportDragRef.current = { px: e.clientX, py: e.clientY, ox: passportOffset.x, oy: passportOffset.y };
                 (e.currentTarget as HTMLCanvasElement).setPointerCapture(e.pointerId);
@@ -1105,10 +1157,12 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
               onPointerUp={() => { passportDragRef.current = null; }}
               onPointerCancel={() => { passportDragRef.current = null; }}
             />
-            {passportReady && <CaptionDragChip caption={caption} onChange={setCaption} containerRef={passportWrapRef} />}
+            <div key="passport-caption-slot">
+              {passportReady && passportPreviewPainted ? <CaptionDragChip caption={caption} onChange={setCaption} containerRef={passportWrapRef} /> : null}
+            </div>
           </div>
-          {passportReady && (
-            <div className="flex flex-wrap items-center gap-2">
+          {passportReady && passportPreviewPainted && (
+            <div key="passport-actions" className="flex flex-wrap items-center gap-2">
               <button type="button" onClick={() => { void downloadPassport(); }} className="btn-primary min-h-[44px]">Download passport photo (JPG, 300 DPI)</button>
               <button type="button" onClick={() => setPassportErasing((v) => !v)} className="btn-secondary min-h-[44px]">Touch up manually (erase / restore)</button>
               {passportSheetUrl && (
