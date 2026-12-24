@@ -543,18 +543,53 @@ export default function SocialCreatorCalcTools({ tool }: { tool: ToolDef }) {
     );
   }
   if (s === 'concrete-paint-tile-calculator') {
-    const areaSqFt = concL * concW;
+    const MIN_DIM_FT = 0.01;
+    const MAX_DIM_FT = 100_000;
+    const MIN_TILE_FT = 0.05;
+    const MAX_TILE_FT = 1_000;
+    const MIN_DEPTH_IN = 0.1;
+    const MAX_DEPTH_IN = 1_000;
+    const MIN_COATS = 1;
+    const MAX_COATS = 20;
+    const MAX_COUNT = 1e9;
+    const fmtMeas = (n: number): string => (n < 0.01 ? n.toPrecision(3) : n < 1 ? n.toFixed(4) : n.toFixed(2));
+    const dimsOk = Number.isFinite(concL) && Number.isFinite(concW) && concL >= MIN_DIM_FT && concW >= MIN_DIM_FT && concL <= MAX_DIM_FT && concW <= MAX_DIM_FT;
+    const areaSqFt = dimsOk ? concL * concW : NaN;
     const areaSqM = areaSqFt * 0.092903;
     let result = '';
-    if (concMode === 'paint') result = `Area: ${areaSqFt} sq.ft (${areaSqM.toFixed(1)} m²) → Paint needed (${coats} coat(s), ~350 sq.ft per gallon per coat): ${((areaSqFt * coats) / 350).toFixed(2)} gallons (${(((areaSqFt * coats) / 350) * 3.785).toFixed(1)} litres).`;
-    else if (concMode === 'tiles') {
-      const tileSqFt = tileSize * tileSize;
-      const tiles = Math.ceil((areaSqFt / tileSqFt) * 1.1);
-      result = `Area: ${areaSqFt} sq.ft → ${tileSize}×${tileSize} ft tiles: ${tiles} tiles (includes 10% wastage/cutting). Tile boxes (10 per box): ${Math.ceil(tiles / 10)}.`;
+    if (!dimsOk || !Number.isFinite(areaSqFt) || areaSqFt <= 0 || !Number.isFinite(areaSqM) || areaSqM <= 0) {
+      result = `Enter finite Length and Width between ${MIN_DIM_FT} and ${MAX_DIM_FT.toLocaleString()} ft.`;
+    } else if (concMode === 'paint') {
+      if (!Number.isInteger(coats) || coats < MIN_COATS || coats > MAX_COATS) {
+        result = `Enter a whole number of coats between ${MIN_COATS} and ${MAX_COATS}.`;
+      } else {
+        const gal = (areaSqFt * coats) / 350;
+        const lit = gal * 3.785;
+        result = Number.isFinite(lit) && lit > 0 && lit <= MAX_COUNT
+          ? `Area: ${fmtMeas(areaSqFt)} sq.ft (${fmtMeas(areaSqM)} m²) → Paint needed (${coats} coat(s), ~350 sq.ft per gallon per coat): ${fmtMeas(gal)} gallons (${fmtMeas(lit)} litres).`
+          : 'Calculated paint volume exceeds safe finite range.';
+      }
+    } else if (concMode === 'tiles') {
+      if (!Number.isFinite(tileSize) || tileSize < MIN_TILE_FT || tileSize > MAX_TILE_FT) {
+        result = `Enter a tile size between ${MIN_TILE_FT} ft and ${MAX_TILE_FT.toLocaleString()} ft.`;
+      } else {
+        const tileSqFt = tileSize * tileSize;
+        const tiles = tileSqFt > 0 ? Math.ceil((areaSqFt / tileSqFt) * 1.1) : NaN;
+        result = Number.isSafeInteger(tiles) && tiles > 0 && tiles <= MAX_COUNT
+          ? `Area: ${fmtMeas(areaSqFt)} sq.ft → ${tileSize}×${tileSize} ft tiles: ${tiles} tiles (includes 10% wastage/cutting). Tile boxes (10 per box): ${Math.ceil(tiles / 10)}.`
+          : 'Calculated tile count exceeds safe finite range (1,000,000,000 tiles).';
+      }
     } else {
-      const volM3 = areaSqM * (concDepth / 39.37);
-      const cementBags = Math.ceil(volM3 * 7.5); // ~1:2:4 mix, 50 kg bags
-      result = `Slab ${concL}×${concW} ft, ${concDepth} in thick → Concrete: ${volM3.toFixed(2)} m³ (${(volM3 * 35.31).toFixed(1)} cu.ft). Cement (1:2:4 mix): ~${cementBags} bags of 50 kg. Sand: ${(volM3 * 0.42).toFixed(2)} m³. Aggregate: ${(volM3 * 0.84).toFixed(2)} m³.`;
+      if (!Number.isFinite(concDepth) || concDepth < MIN_DEPTH_IN || concDepth > MAX_DEPTH_IN) {
+        result = `Enter a slab thickness between ${MIN_DEPTH_IN} and ${MAX_DEPTH_IN.toLocaleString()} inches.`;
+      } else {
+        const volM3 = areaSqM * (concDepth / 39.37);
+        const volCuFt = volM3 * 35.31;
+        const cementBags = Math.ceil(volM3 * 7.5);
+        result = Number.isFinite(volM3) && volM3 > 0 && Number.isSafeInteger(cementBags) && cementBags > 0 && cementBags <= MAX_COUNT
+          ? `Slab ${concL}×${concW} ft, ${concDepth} in thick → Concrete: ${fmtMeas(volM3)} m³ (${fmtMeas(volCuFt)} cu.ft). Cement (1:2:4 mix): ~${cementBags} bags of 50 kg. Sand: ${fmtMeas(volM3 * 0.42)} m³. Aggregate: ${fmtMeas(volM3 * 0.84)} m³.`
+          : 'Calculated concrete volume exceeds safe finite range.';
+      }
     }
     return (
       <div className="space-y-4 text-xs">
@@ -564,11 +599,11 @@ export default function SocialCreatorCalcTools({ tool }: { tool: ToolDef }) {
           ))}
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
-          <label>Length (ft)<input type="number" value={concL} onChange={(e) => setConcL(Number(e.target.value))} className="input-field font-mono" /></label>
-          <label>Width (ft)<input type="number" value={concW} onChange={(e) => setConcW(Number(e.target.value))} className="input-field font-mono" /></label>
-          {concMode === 'paint' && <label>Coats<input type="number" min={1} max={3} value={coats} onChange={(e) => setCoats(Number(e.target.value))} className="input-field font-mono" /></label>}
-          {concMode === 'tiles' && <label>Tile size (ft, square)<input type="number" step="0.5" value={tileSize} onChange={(e) => setTileSize(Number(e.target.value))} className="input-field font-mono" /></label>}
-          {concMode === 'concrete' && <label>Slab thickness (inches)<input type="number" value={concDepth} onChange={(e) => setConcDepth(Number(e.target.value))} className="input-field font-mono" /></label>}
+          <label>Length (ft)<input type="number" min={MIN_DIM_FT} max={MAX_DIM_FT} step="any" value={concL} onChange={(e) => setConcL(Number(e.target.value))} className="input-field font-mono" /></label>
+          <label>Width (ft)<input type="number" min={MIN_DIM_FT} max={MAX_DIM_FT} step="any" value={concW} onChange={(e) => setConcW(Number(e.target.value))} className="input-field font-mono" /></label>
+          {concMode === 'paint' && <label>Coats<input type="number" min={MIN_COATS} max={MAX_COATS} step={1} value={coats} onChange={(e) => setCoats(Number(e.target.value))} className="input-field font-mono" /></label>}
+          {concMode === 'tiles' && <label>Tile size (ft, square)<input type="number" min={MIN_TILE_FT} max={MAX_TILE_FT} step="any" value={tileSize} onChange={(e) => setTileSize(Number(e.target.value))} className="input-field font-mono" /></label>}
+          {concMode === 'concrete' && <label>Slab thickness (inches)<input type="number" min={MIN_DEPTH_IN} max={MAX_DEPTH_IN} step="any" value={concDepth} onChange={(e) => setConcDepth(Number(e.target.value))} className="input-field font-mono" /></label>}
         </div>
         <div className="rounded-xl border bg-white dark:bg-[#0c0c10] p-4 font-mono text-sm font-semibold">{result}</div>
       </div>
