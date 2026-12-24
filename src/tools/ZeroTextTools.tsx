@@ -43,7 +43,8 @@ function transformBySlug(slug: string, text: string, findStr = '', repStr = '', 
     case 'shuffle-lines': return text.split(/\r?\n/).sort(() => Math.random() - 0.5).join('\n');
     case 'remove-duplicate-lines': return Array.from(new Set(text.split(/\r?\n/))).join('\n');
     case 'remove-empty-lines': return text.split(/\r?\n/).filter((l) => l.trim()).join('\n');
-    case 'remove-extra-spaces': case 'trim-whitespace': return text.replace(/[ \t]+/g, ' ').split(/\r?\n/).map((l) => l.trim()).join('\n');
+    case 'remove-extra-spaces': return text.replace(/[ \t]+/g, ' ').split(/\r?\n/).map((l) => l.trim()).join('\n');
+    case 'trim-whitespace': return text.split(/\r?\n/).map((l) => l.trim()).join('\n');
     case 'line-numbers': return text.split(/\r?\n/).map((l, i) => `${i + 1}. ${l}`).join('\n');
     // Single newlines become spaces; paragraph breaks (\n\n) survive.
     case 'line-break-formatter': return formatLineBreaks(text);
@@ -61,7 +62,10 @@ function transformBySlug(slug: string, text: string, findStr = '', repStr = '', 
     case 'italic-text-generator': case 'cursive-text-generator': return text.replace(/[A-Za-z]/g, (c) => String.fromCodePoint(c.charCodeAt(0) + (c <= 'Z' ? 0x1D434 - 65 : 0x1D44E - 97)));
     case 'bubble-text': return text.replace(/[A-Za-z]/g, (c) => String.fromCodePoint(c.charCodeAt(0) + (c <= 'Z' ? 0x24B6 - 65 : 0x24D0 - 97)));
     case 'small-caps-text': return toSmallCaps(text);
-    case 'fancy-to-plain-text': return text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+    case 'fancy-to-plain-text': return Array.from(text, (char) => {
+      const compatible = char.normalize('NFKC');
+      return compatible === char.normalize('NFC') ? char : compatible;
+    }).join('');
     case 'extract-emails': return Array.from(new Set(text.match(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g) || [])).join('\n');
     case 'extract-urls': return Array.from(new Set(text.match(/https?:\/\/[^\s"'<>]+/g) || [])).join('\n');
     case 'extract-hashtags': return Array.from(new Set(text.match(/#[A-Za-z0-9_]+/g) || [])).join('\n');

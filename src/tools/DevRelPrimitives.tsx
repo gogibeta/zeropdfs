@@ -1,22 +1,51 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { downloadBlob } from '../lib/sanitize';
 
 const inputCls = 'input-field min-h-[44px] w-full';
 
 function CopyBtn({ text, label }: { text: string; label: string }) {
-  const [done, setDone] = useState(false);
+  const [status, setStatus] = useState<{ text: string; kind: 'copied' | 'error' } | null>(null);
+  const epoch = useRef(0);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearTimer = () => {
+    if (timer.current !== null) { clearTimeout(timer.current); timer.current = null; }
+  };
+  useLayoutEffect(() => {
+    ++epoch.current;
+    clearTimer();
+    setStatus(null);
+    return () => { ++epoch.current; clearTimer(); };
+  }, [text]);
+  const visible = status?.text === text ? status.kind : null;
   return (
+    <>
     <button
       type="button"
       className="btn-primary min-h-[44px]"
       onClick={async () => {
-        try { await navigator.clipboard.writeText(text); } catch { /* clipboard may be blocked */ }
-        setDone(true);
-        setTimeout(() => setDone(false), 1600);
+        const ticket = ++epoch.current;
+        clearTimer();
+        setStatus(null);
+        let kind: 'copied' | 'error';
+        try {
+          if (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') throw new Error('Clipboard unavailable');
+          await navigator.clipboard.writeText(text);
+          kind = 'copied';
+        } catch { kind = 'error'; }
+        if (ticket !== epoch.current) return;
+        setStatus({ text, kind });
+        timer.current = setTimeout(() => {
+          if (ticket === epoch.current) {
+            setStatus(null);
+            timer.current = null;
+          }
+        }, 1600);
       }}
     >
-      {done ? 'Copied' : label}
+      {visible === 'copied' ? 'Copied' : visible === 'error' ? 'Could not copy' : label}
     </button>
+    <span role="status" className="sr-only">{visible === 'copied' ? 'Copied' : visible === 'error' ? 'Could not copy' : ''}</span>
+    </>
   );
 }
 

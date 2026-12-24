@@ -2,13 +2,16 @@
 
 import { playBlip } from './settings';
 
+const WIN_RESERVED_RE = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i;
+
 export function sanitizeFilename(name: string, fallback = 'output'): string {
   const cleaned = (name || fallback)
-    .replace(/[\\/:*?"<>|\x00-\x1F]/g, '_')
+    .replace(/[\\/:*?"<>|\x00-\x1F\x7F]/g, '_')
     .replace(/\.\.+/g, '.')
     .replace(/^\.+|\.+$/g, '')
     .trim();
-  return cleaned.slice(0, 180) || fallback;
+  const safe = cleaned && WIN_RESERVED_RE.test(cleaned) ? `_${cleaned}` : cleaned;
+  return safe.slice(0, 180) || fallback;
 }
 
 export function stripExt(name: string): string {
@@ -22,6 +25,26 @@ export function escapeHtml(str: string): string {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+/** Strict URL allowlist resisting browser normalization (/\evil, \\evil, control chars, malformed data URIs). */
+export function isSafeHtmlUrl(raw: string): boolean {
+  const aval = (raw || '').trim();
+  if (!aval || /[\x00-\x1F\x7F]/.test(aval)) return false;
+  if (aval.startsWith('#')) return true;
+  if (aval.startsWith('/')) {
+    if (aval.startsWith('//') || aval.startsWith('/\\') || aval.includes('\\')) return false;
+    return true;
+  }
+  if (/^data:/i.test(aval)) {
+    return /^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(aval);
+  }
+  try {
+    const parsed = new URL(aval);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:' || parsed.protocol === 'mailto:';
+  } catch {
+    return false;
+  }
 }
 
 /** DOMParser-based allowlist HTML sanitizer (blocks scripts, event handlers, javascript: URIs, iframes, objects) */
@@ -42,8 +65,7 @@ export function sanitizeHtml(unsafeHtml: string): string {
         if (aname.startsWith('on') || aname === 'srcdoc' || aname === 'formaction' || aname === 'style') {
           child.removeAttribute(attr.name);
         } else if (aname === 'href' || aname === 'src' || aname === 'xlink:href') {
-          const safeUrl = /^(https?:|mailto:|#|\/|data:image\/(png|jpeg|webp|gif);base64,)/i.test(aval);
-          if (!safeUrl) child.removeAttribute(attr.name);
+          if (!isSafeHtmlUrl(aval)) child.removeAttribute(attr.name);
         }
       }
       if (tag === 'a') {
@@ -172,7 +194,10 @@ export function redownloadIfCurrent(detail: DownloadReadyDetail): void {
 }
 
 export function downloadBytes(bytes: Uint8Array, filename: string, mime = 'application/pdf'): void {
-  downloadBlob(new Blob([bytes.buffer as ArrayBuffer], { type: mime }), filename);
+  const exact = bytes.byteOffset === 0 && bytes.byteLength === bytes.buffer.byteLength
+    ? (bytes.buffer as ArrayBuffer)
+    : bytes.slice().buffer;
+  downloadBlob(new Blob([exact], { type: mime }), filename);
 }
 
 export function parsePageRange(input: string, maxPages: number): number[] {
