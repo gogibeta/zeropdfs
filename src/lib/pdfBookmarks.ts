@@ -38,27 +38,31 @@ export async function readBookmarks(
   password?: string,
 ): Promise<{ entries: BookmarkEntry[]; pageCount: number }> {
   const pdf = await loadPdfJs(bytes, password);
-  const entries: BookmarkEntry[] = [];
-  const walk = async (items: OutlineItem[], level: number): Promise<void> => {
-    for (const it of items || []) {
-      let page = 1;
-      try {
-        const dest = typeof it.dest === 'string' ? await pdf.getDestination(it.dest) : it.dest;
-        if (dest && dest[0]) page = (await pdf.getPageIndex(dest[0] as never)) + 1;
-      } catch { /* unresolvable destination — point at page 1, user can fix */ }
-      entries.push({
-        title: (it.title || '').trim() || '(untitled)',
-        page,
-        level,
-        bold: !!it.bold,
-        italic: !!it.italic,
-      });
-      if (it.items?.length) await walk(it.items, level + 1);
-    }
-  };
-  const outline = await pdf.getOutline().catch(() => null);
-  if (outline) await walk(outline as OutlineItem[], 1);
-  return { entries, pageCount: pdf.numPages };
+  try {
+    const entries: BookmarkEntry[] = [];
+    const walk = async (items: OutlineItem[], level: number): Promise<void> => {
+      for (const it of items || []) {
+        let page = 1;
+        try {
+          const dest = typeof it.dest === 'string' ? await pdf.getDestination(it.dest) : it.dest;
+          if (dest && dest[0]) page = (await pdf.getPageIndex(dest[0] as never)) + 1;
+        } catch { /* unresolvable destination — point at page 1, user can fix */ }
+        entries.push({
+          title: (it.title || '').trim() || '(untitled)',
+          page,
+          level,
+          bold: !!it.bold,
+          italic: !!it.italic,
+        });
+        if (it.items?.length) await walk(it.items, level + 1);
+      }
+    };
+    const outline = await pdf.getOutline().catch(() => null);
+    if (outline) await walk(outline as OutlineItem[], 1);
+    return { entries, pageCount: pdf.numPages };
+  } finally {
+    try { await pdf.loadingTask.destroy(); } catch { /* preserve outline result */ }
+  }
 }
 
 /**
@@ -73,8 +77,11 @@ export function normalizeBookmarks(entries: BookmarkEntry[], pageCount: number):
   for (const e of entries) {
     const title = (e.title || '').trim();
     if (!title) continue;
-    const page = Math.min(Math.max(1, Math.round(e.page) || 1), Math.max(1, pageCount));
-    let level = Math.min(Math.max(1, Math.round(e.level) || 1), 6);
+    const maxPage = Number.isSafeInteger(pageCount) && pageCount >= 1 ? pageCount : 1;
+    const rawPage = Number.isFinite(e.page) ? Math.round(e.page) : 1;
+    const rawLevel = Number.isFinite(e.level) ? Math.round(e.level) : 1;
+    const page = Math.min(Math.max(1, rawPage), maxPage);
+    let level = Math.min(Math.max(1, rawLevel), 6);
     if (out.length === 0) level = 1;
     else if (level > prevLevel + 1) level = prevLevel + 1;
     out.push({ title, page, level, bold: !!e.bold, italic: !!e.italic });

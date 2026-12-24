@@ -75,7 +75,8 @@ export function ifft(re: Float32Array, im: Float32Array): void {
 }
 
 function hannWindow(n: number): Float32Array {
-  const w = new Float32Array(n);
+  const w = new Float32Array(Math.max(0, n));
+  if (n <= 1) { if (n === 1) w[0] = 1; return w; }
   for (let i = 0; i < n; i++) w[i] = 0.5 * (1 - Math.cos((2 * Math.PI * i) / (n - 1)));
   return w;
 }
@@ -135,7 +136,10 @@ export function timeStretch(input: Float32Array, factor: number): Float32Array {
 
 /** Linear-interpolation resample by a factor (factor > 1 = faster/shorter). */
 export function resampleLinear(input: Float32Array, factor: number): Float32Array {
+  if (!Number.isFinite(factor) || factor <= 0) throw new Error('Resample factor must be a positive finite number.');
+  if (input.length === 0) return new Float32Array(0);
   const outLen = Math.max(1, Math.round(input.length / factor));
+  if (!Number.isFinite(outLen) || outLen > 100_000_000) throw new Error('Resampled audio exceeds safe length.');
   const out = new Float32Array(outLen);
   for (let i = 0; i < outLen; i++) {
     const pos = i * factor;

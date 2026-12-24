@@ -16,7 +16,7 @@ export function hexToRgb(hex: string): Rgb | null {
   return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
 }
 export function rgbToHex(r: number, g: number, b: number): string {
-  const p = (v: number) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
+  const p = (v: number) => Math.max(0, Math.min(255, Number.isFinite(v) ? Math.round(v) : 0)).toString(16).padStart(2, '0');
   return `#${p(r)}${p(g)}${p(b)}`;
 }
 export function rgbToHsl(r: number, g: number, b: number): { h: number; s: number; l: number } {
@@ -33,8 +33,11 @@ export function rgbToHsl(r: number, g: number, b: number): { h: number; s: numbe
   return { h, s: s * 100, l: l * 100 };
 }
 export function hslToRgb(h: number, s: number, l: number): Rgb {
-  const hn = ((h % 360) + 360) % 360 / 360;
-  const sn = s / 100, ln = l / 100;
+  const safeH = Number.isFinite(h) ? h : 0;
+  const safeS = Number.isFinite(s) ? Math.max(0, Math.min(100, s)) : 0;
+  const safeL = Number.isFinite(l) ? Math.max(0, Math.min(100, l)) : 0;
+  const hn = ((safeH % 360) + 360) % 360 / 360;
+  const sn = safeS / 100, ln = safeL / 100;
   if (sn === 0) return { r: ln * 255, g: ln * 255, b: ln * 255 };
   const q = ln < 0.5 ? ln * (1 + sn) : ln + sn - ln * sn;
   const p = 2 * ln - q;

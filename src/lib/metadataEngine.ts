@@ -52,10 +52,13 @@ function concat(parts: Uint8Array[]): Uint8Array {
 }
 
 async function inflate(data: Uint8Array): Promise<Uint8Array | null> {
+  const exact = data.byteOffset === 0 && data.byteLength === data.buffer.byteLength
+    ? (data.buffer as ArrayBuffer)
+    : data.slice().buffer;
   for (const fmt of ['deflate', 'deflate-raw'] as const) {
     try {
       const ds = new DecompressionStream(fmt);
-      const buf = await new Response(new Blob([data.buffer as ArrayBuffer]).stream().pipeThrough(ds)).arrayBuffer();
+      const buf = await new Response(new Blob([exact]).stream().pipeThrough(ds)).arrayBuffer();
       return new Uint8Array(buf);
     } catch { /* try next */ }
   }
@@ -66,10 +69,15 @@ const cleanText = (s: string, max = 300) => {
   const t = s.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, '').trim();
   return t.length > max ? t.slice(0, max) + `… (${t.length} chars)` : t;
 };
+const safeCodePoint = (cp: number, fallback: string) =>
+  Number.isInteger(cp) && cp >= 0 && cp <= 0x10ffff && !(cp >= 0xd800 && cp <= 0xdfff)
+    ? String.fromCodePoint(cp)
+    : fallback;
 const xmlUnescape = (s: string) => s
   .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')
-  .replace(/&apos;/g, "'").replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCodePoint(parseInt(h, 16)))
-  .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(parseInt(d, 10)))
+  .replace(/&apos;/g, "'")
+  .replace(/&#x([0-9a-fA-F]+);/g, (m, h) => safeCodePoint(parseInt(h, 16), m))
+  .replace(/&#(\d+);/g, (m, d) => safeCodePoint(parseInt(d, 10), m))
   .replace(/&amp;/g, '&');
 
 // ---------------------------------------------------------------- TIFF core

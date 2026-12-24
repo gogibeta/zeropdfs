@@ -44,9 +44,11 @@ export function findRepeatedPhrases(
   minWords = 3,
   maxWords = 5
 ): Array<{ phrase: string; count: number }> {
+  const lo = Math.max(1, Math.min(20, Math.floor(Number.isFinite(minWords) ? minWords : 3)));
+  const hi = Math.max(lo, Math.min(20, Math.floor(Number.isFinite(maxWords) ? maxWords : 5)));
   const words = (text.toLowerCase().match(/[a-z0-9']+/g) || []).filter(Boolean);
   const counts = new Map<string, number>();
-  for (let n = minWords; n <= maxWords; n++) {
+  for (let n = lo; n <= hi; n++) {
     for (let i = 0; i + n <= words.length; i++) {
       const phrase = words.slice(i, i + n).join(' ');
       counts.set(phrase, (counts.get(phrase) || 0) + 1);
@@ -131,9 +133,11 @@ export function cleanText(text: string, opts: CleanOptions = DEFAULT_CLEAN): str
     // 2026-12-05). The dot rule only fires before an uppercase letter, so
     // domains and decimals ("3.14") are left alone.
     const protectedParts: string[] = [];
+    let marker = '\uE000ZPPROT';
+    while (out.includes(marker)) marker += '_';
     out = out.replace(/(https?:\/\/[^\s]+|[\w.+-]+@[\w-]+\.[\w.]+)/g, (m) => {
       protectedParts.push(m);
-      return `\u0000${protectedParts.length - 1}\u0000`;
+      return `${marker}${protectedParts.length - 1}\uE001`;
     });
     out = out
       .replace(/\s+([,.!?;:])/g, '$1')
@@ -142,7 +146,8 @@ export function cleanText(text: string, opts: CleanOptions = DEFAULT_CLEAN): str
       .replace(/\.([A-Z])/g, '. $1')
       .replace(/\(\s+/g, '(')
       .replace(/\s+\)/g, ')');
-    out = out.replace(/\u0000(\d+)\u0000/g, (_, n) => protectedParts[Number(n)]);
+    const restoreRe = new RegExp(`${marker}(\\d+)\uE001`, 'g');
+    out = out.replace(restoreRe, (_, n) => protectedParts[Number(n)]);
   }
   if (opts.normalizeQuotes) {
     out = out.replace(/[""]/g, '"').replace(/['']/g, "'");
