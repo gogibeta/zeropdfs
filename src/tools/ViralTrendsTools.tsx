@@ -375,10 +375,21 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
   const [passportBgHexInput, setPassportBgHexInput] = useState('#ffffff');
   const [passportRgbDraft, setPassportRgbDraft] = useState<[string, string, string]>(['255', '255', '255']);
   const [passportBgHexError, setPassportBgHexError] = useState('');
+  const [passportHue, setPassportHue] = useState(0);
+  const passportSvRef = useRef<HTMLDivElement | null>(null);
+  const passportHueRef = useRef<HTMLDivElement | null>(null);
+  const passportSvPointerIdRef = useRef<number | null>(null);
+  const passportHuePointerIdRef = useRef<number | null>(null);
   // Background: 'ai' = real AI removal in a background worker (default),
   // 'color' = old chroma-key clean (white-ish backgrounds only),
   // 'none' = keep the original background.
   const [passportBgMode, setPassportBgMode] = useState<'ai' | 'color' | 'none'>('ai');
+  useEffect(() => {
+    if (passportBgMode === 'none') {
+      passportSvPointerIdRef.current = null;
+      passportHuePointerIdRef.current = null;
+    }
+  }, [passportBgMode]);
   const [passportTol, setPassportTol] = useState(48);
   const [passportBright, setPassportBright] = useState(105);
   const [passportSheetUrl, setPassportSheetUrl] = useState('');
@@ -1116,14 +1127,73 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
               const hexToRgb = (h: string): [number, number, number] => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
               const rgbToHex = (r: number, g: number, b: number) => '#' + [r, g, b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
               const [cr, cg, cb] = hexToRgb(passportBg);
+              const rgbToHsv = (r: number, g: number, b: number): [number, number, number] => {
+                const rn = r / 255, gn = g / 255, bn = b / 255;
+                const max = Math.max(rn, gn, bn), min = Math.min(rn, gn, bn), d = max - min;
+                let h = passportHue;
+                if (d > 0) {
+                  if (max === rn) h = ((gn - bn) / d + (gn < bn ? 6 : 0)) * 60;
+                  else if (max === gn) h = ((bn - rn) / d + 2) * 60;
+                  else h = ((rn - gn) / d + 4) * 60;
+                }
+                const s = max === 0 ? 0 : d / max;
+                return [Math.round(h) % 360, Math.round(s * 100), Math.round(max * 100)];
+              };
+              const hsvToRgb = (h: number, sPct: number, vPct: number): [number, number, number] => {
+                const hh = ((h % 360) + 360) % 360;
+                const s = Math.max(0, Math.min(100, sPct)) / 100;
+                const v = Math.max(0, Math.min(100, vPct)) / 100;
+                const c = v * s;
+                const x = c * (1 - Math.abs(((hh / 60) % 2) - 1));
+                const m = v - c;
+                let r = 0, g = 0, b = 0;
+                if (hh < 60) { r = c; g = x; }
+                else if (hh < 120) { r = x; g = c; }
+                else if (hh < 180) { g = c; b = x; }
+                else if (hh < 240) { g = x; b = c; }
+                else if (hh < 300) { r = x; b = c; }
+                else { r = c; b = x; }
+                return [Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((b + m) * 255)];
+              };
+              const [, cs, cv] = rgbToHsv(cr, cg, cb);
+              const ch = Math.min(360, Math.max(0, passportHue));
               const disabled = passportBgMode === 'none';
               const applyValidHex = (hex: string) => {
                 const norm = hex.toLowerCase();
                 const [nr, ng, nb] = hexToRgb(norm);
+                const [nh] = rgbToHsv(nr, ng, nb);
+                if (nr !== ng || ng !== nb) setPassportHue(nh);
                 setPassportBg(norm);
                 setPassportBgHexInput(norm);
                 setPassportRgbDraft([String(nr), String(ng), String(nb)]);
                 setPassportBgHexError('');
+              };
+              const applyHsv = (nh: number, ns: number, nv: number) => {
+                const safeH = Math.max(0, Math.min(360, Math.round(nh)));
+                setPassportHue(safeH);
+                const [nr, ng, nb] = hsvToRgb(safeH, ns, nv);
+                const hex = rgbToHex(nr, ng, nb);
+                setPassportBg(hex);
+                setPassportBgHexInput(hex);
+                setPassportRgbDraft([String(nr), String(ng), String(nb)]);
+                setPassportBgHexError('');
+              };
+              const updateSvFromPointer = (clientX: number, clientY: number) => {
+                const el = passportSvRef.current;
+                if (!el) return;
+                const rect = el.getBoundingClientRect();
+                if (rect.width <= 0 || rect.height <= 0) return;
+                const ns = Math.max(0, Math.min(100, Math.round(((clientX - rect.left) / rect.width) * 100)));
+                const nv = Math.max(0, Math.min(100, Math.round((1 - (clientY - rect.top) / rect.height) * 100)));
+                applyHsv(passportHue, ns, nv);
+              };
+              const updateHueFromPointer = (clientX: number) => {
+                const el = passportHueRef.current;
+                if (!el) return;
+                const rect = el.getBoundingClientRect();
+                if (rect.width <= 0) return;
+                const nh = Math.max(0, Math.min(360, Math.round(((clientX - rect.left) / rect.width) * 360)));
+                applyHsv(nh, cs, cv);
               };
               const isStrictByte = (s: string): number | null => {
                 if (!/^(?:0|[1-9]\d{0,2})$/.test(s)) return null;
@@ -1159,6 +1229,75 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
                         </div>
                       </div>
                     ))}
+                  </div>
+                  <div className="space-y-2 pt-1">
+                    <div className="text-[11px] font-medium">On-page touch colour picker · HSV({ch}°, {cs}%, {cv}%)</div>
+                    <div
+                      ref={passportSvRef}
+                      role="slider"
+                      tabIndex={disabled ? -1 : 0}
+                      aria-label="Saturation and brightness picker"
+                      aria-valuetext={`Saturation ${cs} percent, brightness ${cv} percent`}
+                      aria-valuenow={cs}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-disabled={disabled}
+                      onPointerDown={(e) => { if (disabled || !e.isPrimary || passportSvPointerIdRef.current !== null) return; passportSvPointerIdRef.current = e.pointerId; e.currentTarget.setPointerCapture(e.pointerId); updateSvFromPointer(e.clientX, e.clientY); }}
+                      onPointerMove={(e) => { if (!disabled && passportSvPointerIdRef.current === e.pointerId) updateSvFromPointer(e.clientX, e.clientY); }}
+                      onPointerUp={(e) => { if (passportSvPointerIdRef.current === e.pointerId) passportSvPointerIdRef.current = null; }}
+                      onPointerCancel={(e) => { if (passportSvPointerIdRef.current === e.pointerId) passportSvPointerIdRef.current = null; }}
+                      onLostPointerCapture={(e) => { if (passportSvPointerIdRef.current === e.pointerId) passportSvPointerIdRef.current = null; }}
+                      onKeyDown={(e) => {
+                        if (disabled) return;
+                        const step = e.shiftKey ? 10 : 1;
+                        if (e.key === 'ArrowRight') { e.preventDefault(); applyHsv(passportHue, cs + step, cv); }
+                        else if (e.key === 'ArrowLeft') { e.preventDefault(); applyHsv(passportHue, cs - step, cv); }
+                        else if (e.key === 'ArrowUp') { e.preventDefault(); applyHsv(passportHue, cs, cv + step); }
+                        else if (e.key === 'ArrowDown') { e.preventDefault(); applyHsv(passportHue, cs, cv - step); }
+                      }}
+                      style={{ backgroundColor: `hsl(${passportHue}, 100%, 50%)`, backgroundImage: 'linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent)' }}
+                      className={`relative h-40 w-full max-w-md rounded-lg border border-neutral-300 dark:border-neutral-600 touch-none select-none focus:outline-none focus:ring-2 focus:ring-indigo-500 ${disabled ? 'cursor-not-allowed' : 'cursor-crosshair'}`}
+                    >
+                      <span
+                        aria-hidden="true"
+                        style={{ left: `${cs}%`, top: `${100 - cv}%` }}
+                        className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 h-5 w-5 rounded-full border-2 border-white shadow-[0_0_0_1.5px_#000]"
+                      />
+                    </div>
+                    <div className="grid gap-2 sm:grid-cols-3 max-w-md pt-1">
+                      <label className="text-[10px] space-y-0.5"><span className="font-medium">Hue ({Math.min(360, Math.max(0, passportHue))}°)</span><input type="range" disabled={disabled} aria-label="Hue degrees (0-360)" min={0} max={360} step={1} value={Math.min(360, Math.max(0, passportHue))} onChange={(e) => applyHsv(Number(e.currentTarget.value), cs, cv)} className="w-full min-h-[44px]" /></label>
+                      <label className="text-[10px] space-y-0.5"><span className="font-medium">Saturation ({cs}%)</span><input type="range" disabled={disabled} aria-label="Saturation percent (0-100)" min={0} max={100} step={1} value={cs} onChange={(e) => applyHsv(passportHue, Number(e.currentTarget.value), cv)} className="w-full min-h-[44px]" /></label>
+                      <label className="text-[10px] space-y-0.5"><span className="font-medium">Brightness ({cv}%)</span><input type="range" disabled={disabled} aria-label="Brightness value percent (0-100)" min={0} max={100} step={1} value={cv} onChange={(e) => applyHsv(passportHue, cs, Number(e.currentTarget.value))} className="w-full min-h-[44px]" /></label>
+                    </div>
+                    <div
+                      ref={passportHueRef}
+                      role="slider"
+                      tabIndex={disabled ? -1 : 0}
+                      aria-label="Hue slider"
+                      aria-valuemin={0}
+                      aria-valuemax={360}
+                      aria-valuenow={ch}
+                      aria-disabled={disabled}
+                      onPointerDown={(e) => { if (disabled || !e.isPrimary || passportHuePointerIdRef.current !== null) return; passportHuePointerIdRef.current = e.pointerId; e.currentTarget.setPointerCapture(e.pointerId); updateHueFromPointer(e.clientX); }}
+                      onPointerMove={(e) => { if (!disabled && passportHuePointerIdRef.current === e.pointerId) updateHueFromPointer(e.clientX); }}
+                      onPointerUp={(e) => { if (passportHuePointerIdRef.current === e.pointerId) passportHuePointerIdRef.current = null; }}
+                      onPointerCancel={(e) => { if (passportHuePointerIdRef.current === e.pointerId) passportHuePointerIdRef.current = null; }}
+                      onLostPointerCapture={(e) => { if (passportHuePointerIdRef.current === e.pointerId) passportHuePointerIdRef.current = null; }}
+                      onKeyDown={(e) => {
+                        if (disabled) return;
+                        const step = e.shiftKey ? 15 : 2;
+                        if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); applyHsv(passportHue + step, cs, cv); }
+                        else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); applyHsv(passportHue - step, cs, cv); }
+                      }}
+                      style={{ background: 'linear-gradient(to right, #f00 0%, #ff0 17%, #0f0 33%, #0ff 50%, #00f 67%, #f0f 83%, #f00 100%)' }}
+                      className={`relative h-11 w-full max-w-md rounded-lg border border-neutral-300 dark:border-neutral-600 touch-none select-none focus:outline-none focus:ring-2 focus:ring-indigo-500 ${disabled ? 'cursor-not-allowed' : 'cursor-pointer'}`}
+                    >
+                      <span
+                        aria-hidden="true"
+                        style={{ left: `${(Math.min(360, Math.max(0, passportHue)) / 360) * 100}%` }}
+                        className="pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2 h-11 w-3 rounded border-2 border-white shadow-[0_0_0_1.5px_#000]"
+                      />
+                    </div>
                   </div>
                   <div className="flex flex-wrap items-end gap-2 pt-1">
                     <label className="space-y-1 text-[11px]">
