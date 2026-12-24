@@ -391,7 +391,10 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
           groups = rangeText.split(';').map((g) => parsePageRange(g.trim(), total)).filter((g) => g.length);
           if (!groups.length) throw new Error('Enter ranges separated by semicolons, e.g. 1-3; 4-6; 7-10.');
         } else if (splitMode === 'equal') {
-          const k = Math.max(2, Math.min(splitParts, total));
+          if (!Number.isInteger(splitParts) || splitParts < (total >= 2 ? 2 : 1)) {
+            throw new Error(total >= 2 ? `Enter a whole number of equal parts between 2 and ${total}.` : 'This 1-page PDF can only be split into 1 part.');
+          }
+          const k = Math.max(1, Math.min(splitParts, total));
           groups = Array.from({ length: k }, () => [] as number[]);
           for (let p = 1; p <= total; p++) groups[Math.min(k - 1, Math.floor(((p - 1) * k) / total))].push(p);
         }
@@ -414,12 +417,13 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
           if (oddEvenMode === 'split') {
             const res = await splitOddEvenPdf(bytes0, base);
             saveBlob(res.zip, `${base}_odd_even.zip`);
-            setStatus(`Split into odd (${res.odd} pages) + even (${res.even} pages) PDFs in one ZIP.`);
+            setStatus(res.even > 0 ? `Split into odd (${res.odd} pages) + even (${res.even} pages) PDFs in one ZIP.` : `Split complete — ${res.odd} odd page(s) in ZIP (no even pages in this ${total}-page PDF).`);
             return;
           }
           const wantOdd = oddEvenMode === 'odd';
           const sel: number[] = [];
           for (let i = 1; i <= total; i++) if ((i % 2 === 1) === wantOdd) sel.push(i);
+          if (!sel.length) throw new Error(`No ${oddEvenMode} pages found in this ${total}-page PDF.`);
           const out = await extractOrDeletePages(bytes0, sel, 'extract');
           saveBytes(out, `${base}_${oddEvenMode}_pages.pdf`);
           setStatus(`Extracted ${sel.length} ${oddEvenMode} page(s) (${formatBytes(out.byteLength)}).`);
@@ -644,7 +648,7 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
           <div className="grid gap-3 sm:grid-cols-3 pt-2">
             <input value={mergeOutName} onChange={(e) => { invalidateMerge(); setMergeOutName(e.currentTarget.value); }} placeholder="Output filename.pdf" className="input-field font-mono" />
             <label className="flex items-center gap-2"><input type="checkbox" checked={mergeBlankSep} onChange={(e) => { invalidateMerge(); setMergeBlankSep(e.currentTarget.checked); }} /> Insert blank page between files</label>
-            <label className="flex items-center gap-2"><input type="checkbox" checked={mergeStripMeta} onChange={(e) => { invalidateMerge(); setMergeStripMeta(e.currentTarget.checked); }} /> Strip hidden metadata</label>
+            <label className="flex items-center gap-2"><input type="checkbox" checked={mergeStripMeta} onChange={(e) => { invalidateMerge(); setMergeStripMeta(e.currentTarget.checked); }} /> Clear title, author and subject metadata</label>
           </div>
         </div>
       )}
