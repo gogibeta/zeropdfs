@@ -402,6 +402,11 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
   const [passportGuides, setPassportGuides] = useState(true);
   const [passportReady, setPassportReady] = useState(false);
   const [passportPreviewPainted, setPassportPreviewPainted] = useState(false);
+  const [passportRunning, setPassportRunning] = useState(false);
+  const [passportBusyText, setPassportBusyText] = useState('');
+  const passportRunningRef = useRef(false);
+  const passportFaceNoteRef = useRef('');
+  const passportPathNoteRef = useRef('');
   const [passportCanvasMountSeq, setPassportCanvasMountSeq] = useState(0);
   const passportPendingStatusRef = useRef('');
   // FIX (2026-12-06): this declaration was MISSING — the no-face fix
@@ -462,6 +467,7 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
   useEffect(() => () => {
     passportAbortRef.current?.abort();
     passportRunRevRef.current += 1;
+    passportRunningRef.current = false;
     passportRenderRevRef.current += 1;
     passportExportRevRef.current += 1;
     clearPassportSheet();
@@ -473,6 +479,11 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
     passportAbortRef.current?.abort();
     passportAbortRef.current = null;
     passportRunRevRef.current += 1;
+    passportRunningRef.current = false;
+    setPassportRunning(false);
+    setPassportBusyText('');
+    passportFaceNoteRef.current = '';
+    passportPathNoteRef.current = '';
     setPassportExecPath('none');
     setPassportFaceDetector('none');
     passportRenderRevRef.current += 1;
@@ -740,9 +751,24 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
     const canvas = passportCanvasRef.current;
     if (!cut || !canvas || !canvas.isConnected) return;
     const renderToken = ++passportRenderRevRef.current;
+    const runToken = passportRunRevRef.current;
     const { w: pw, h: ph } = PASSPORT_SIZES[passportPreset] || PASSPORT_SIZES.us;
-    const painted = await renderPassportTo(canvas, pw, ph, true, renderToken, true);
-    if (!painted || passportRenderRevRef.current !== renderToken || passportCutoutRef.current !== cut || passportCanvasRef.current !== canvas || !canvas.isConnected) return;
+    let painted = false;
+    try {
+      painted = await renderPassportTo(canvas, pw, ph, true, renderToken, true);
+    } catch (err) {
+      if (passportRenderRevRef.current !== renderToken || passportRunRevRef.current !== runToken) return;
+      passportRunningRef.current = false;
+      setPassportRunning(false);
+      setPassportBusyText('');
+      setPassportPreviewPainted(false);
+      setError(`Preview render failed: ${(err as Error)?.message || String(err)}`);
+      return;
+    }
+    if (!painted || passportRenderRevRef.current !== renderToken || passportRunRevRef.current !== runToken || passportCutoutRef.current !== cut || passportCanvasRef.current !== canvas || !canvas.isConnected) return;
+    passportRunningRef.current = false;
+    setPassportRunning(false);
+    setPassportBusyText('');
     setPassportPreviewPainted(true);
     if (passportPendingStatusRef.current) {
       const msg = passportPendingStatusRef.current;
@@ -778,10 +804,16 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
     passportExportRevRef.current += 1;
     clearPassportSheet();
     if (passportReady) {
-      void renderPassportPreview().catch(() => {});
+      void renderPassportPreview();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [passportPreset, passportBg, passportBright, passportOutfit, passportZoom, passportOffset, passportOutfitY, passportGuides, caption, passportReady, passportRenderTick, passportCanvasMountSeq]);
+
+  useEffect(() => {
+    if (s !== 'passport-photo-maker' || !passportReady || !passportPreviewPainted || passportRunning) return;
+    const spec = PASSPORT_SIZES[passportPreset] || PASSPORT_SIZES.us;
+    setStatus(`Preview ready (${spec.w}×${spec.h}px ${passportPreset.toUpperCase()} @ 300 DPI) — drag to position, adjust zoom, then download.${passportFaceNoteRef.current}${passportPathNoteRef.current}`);
+  }, [s, passportPreset, passportReady, passportPreviewPainted, passportRunning]);
 
   /** Manual-eraser Apply: the edited cutout replaces the automatic one only if ownership is unchanged. */
   const applyPassportErase = async (
@@ -880,6 +912,7 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
 
   const runImageAction = async () => {
     if (!files[0]) return;
+    if (s === 'passport-photo-maker' && passportRunningRef.current) return;
     setError(''); setStatus('');
     let passportToken: number | null = null;
     let passportCtrl: AbortController | null = null;
@@ -894,6 +927,9 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
       setPassportCutoutKey((k) => k + 1);
       passportPendingStatusRef.current = '';
       setPassportPreviewPainted(false);
+      passportRunningRef.current = true;
+      setPassportRunning(true);
+      setPassportBusyText('Processing photo locally in your browser…');
       setPassportReady(false);
       setPassportHasFace(false);
       setPassportCompliance('');
@@ -1021,7 +1057,10 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
         setPassportCutoutKey((k) => k + 1);
         setPassportOffset({ x: 0, y: 0 });
         setPassportZoom(1);
+        passportFaceNoteRef.current = faceNote;
+        passportPathNoteRef.current = pathNote;
         passportPendingStatusRef.current = `Preview ready (${pw}×${ph}px ${passportPreset.toUpperCase()} @ 300 DPI) — drag to position, adjust zoom, then download.${faceNote}${pathNote}`;
+        setPassportBusyText('Rendering framed preview…');
         setStatus('Rendering framed preview…');
         setPassportReady(true);
         setPassportHasFace(!!cutoutFace);
@@ -1068,6 +1107,11 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
       }
     } catch (e) {
       if (s === 'passport-photo-maker' && passportToken !== null && passportRunRevRef.current !== passportToken) return;
+      if (s === 'passport-photo-maker') {
+        passportRunningRef.current = false;
+        setPassportBusyText('');
+        setPassportRunning(false);
+      }
       setError((e as Error).message);
     }
   };
@@ -1408,7 +1452,8 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
             )}
           </div>
           <div key="passport-preview-wrap" ref={passportWrapRef} data-passport-exec-path={passportExecPath} data-passport-detector={passportFaceDetector} data-passport-painted={passportPreviewPainted ? 'true' : 'false'} className="relative inline-block max-w-full">
-            <p key="passport-placeholder" className={passportReady ? 'hidden' : 'text-[11px] text-neutral-500'}>Upload a photo and press Run — the framed preview appears here.</p>
+            <p key="passport-busy" role="status" aria-live="polite" className={passportRunning && !passportPreviewPainted ? 'mb-2 rounded-lg border border-indigo-200 bg-indigo-50/80 dark:border-indigo-900/60 dark:bg-indigo-950/30 px-3 py-2 text-[11px] font-medium text-indigo-800 dark:text-indigo-200' : 'hidden'}>{passportBusyText || 'Processing photo locally…'}</p>
+            <p key="passport-placeholder" className={passportReady || passportRunning ? 'hidden' : 'text-[11px] text-neutral-500'}>Upload a photo and press Run — the framed preview appears here.</p>
             <canvas
               key="passport-preview-canvas"
               ref={setPassportCanvasNode}
@@ -1465,7 +1510,38 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
         <label className="block max-w-xs space-y-1"><span>Target Max Size (KB)</span><input type="number" min={10} value={targetKB} onChange={(e) => setTargetKB(Number(e.currentTarget.value))} className="input-field" /></label>
       )}
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" disabled={!files.length} onClick={() => { void runImageAction(); }} className="btn-primary">Run {tool.name}</button>
+        <button type="button" disabled={!files.length || (s === 'passport-photo-maker' && passportRunning)} onClick={() => { void runImageAction(); }} className="btn-primary min-h-[44px] disabled:opacity-60">{s === 'passport-photo-maker' && passportRunning ? 'Processing…' : `Run ${tool.name}`}</button>
+        {s === 'passport-photo-maker' && passportRunning && (
+          <button
+            type="button"
+            onClick={() => {
+              passportAbortRef.current?.abort();
+              passportAbortRef.current = null;
+              passportRunRevRef.current += 1;
+              passportRenderRevRef.current += 1;
+              passportExportRevRef.current += 1;
+              passportRunningRef.current = false;
+              passportPendingStatusRef.current = '';
+              passportFaceNoteRef.current = '';
+              passportPathNoteRef.current = '';
+              passportCutoutRef.current = null;
+              passportOriginalRef.current = null;
+              setPassportCutoutKey((k) => k + 1);
+              clearPassportSheet();
+              setPassportRunning(false);
+              setPassportBusyText('');
+              setPassportPreviewPainted(false);
+              setPassportReady(false);
+              setPassportHasFace(false);
+              setPassportCompliance('');
+              setPassportLowResWarn('');
+              setStatus('Cancelled — press Run to try again or pick another photo.');
+            }}
+            className="btn-secondary min-h-[44px]"
+          >
+            Cancel
+          </button>
+        )}
         {status && <span id="react-status-line" className="text-emerald-600">{status}</span>}
         {error && <span className="text-red-600">{error}</span>}
       </div>
