@@ -372,6 +372,9 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
   // ==================== 7. NEXT-GEN IMAGE CONVERTERS (HEIC, AVIF, WebP, Target-KB, Passport Photo, IG Grid) ====================
   const [passportPreset, setPassportPreset] = useState('us');
   const [passportBg, setPassportBg] = useState('#ffffff');
+  const [passportBgHexInput, setPassportBgHexInput] = useState('#ffffff');
+  const [passportRgbDraft, setPassportRgbDraft] = useState<[string, string, string]>(['255', '255', '255']);
+  const [passportBgHexError, setPassportBgHexError] = useState('');
   // Background: 'ai' = real AI removal in a background worker (default),
   // 'color' = old chroma-key clean (white-ish backgrounds only),
   // 'none' = keep the original background.
@@ -1076,13 +1079,144 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
                 <option value="none">Keep original background</option>
               </select>
             </label>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-medium">BG colour:</span>
-              {[['#ffffff', 'White'], ['#dbeafe', 'Light blue'], ['#f3f4f6', 'Light gray'], ['#dc2626', 'Red']].map(([col, lbl]) => (
-                <button key={col} type="button" aria-label={`Background ${lbl}`} onClick={() => setPassportBg(col)} style={{ backgroundColor: col }} className={`min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] rounded-full border-2 ${passportBg === col ? 'border-indigo-500 scale-105' : 'border-neutral-300'}`} />
-              ))}
-              <input type="color" aria-label="Custom background colour" value={passportBg} onChange={(e) => setPassportBg(e.currentTarget.value)} className="min-h-[44px] sm:min-h-[32px] w-11 rounded border" />
-            </div>
+            {(() => {
+              const groups: { title: string; items: [string, string][] }[] = [
+                {
+                  title: 'Passport & Visa Neutrals',
+                  items: [
+                    ['#ffffff', 'White'], ['#fefdf8', 'Pure Ivory'], ['#f8fafc', 'Off-White'], ['#f3f4f6', 'Light Gray'],
+                    ['#e5e7eb', 'Neutral Gray'], ['#d1d5db', 'Cool Gray'], ['#cbd5e1', 'Studio Gray'], ['#e7e5e4', 'Warm Gray'],
+                  ],
+                },
+                {
+                  title: 'Blues & Teals',
+                  items: [
+                    ['#dbeafe', 'Light Blue'], ['#e0f2fe', 'Ice Blue'], ['#bae6fd', 'Sky Blue'], ['#93c5fd', 'Powder Blue'],
+                    ['#38bdf8', 'Cerulean'], ['#2563eb', 'Classic Blue'], ['#1d4ed8', 'Royal Blue'], ['#1e3a8a', 'Navy'],
+                  ],
+                },
+                {
+                  title: 'Reds & Warm Tones',
+                  items: [
+                    ['#dc2626', 'Red'], ['#b91c1c', 'Crimson'], ['#991b1b', 'Dark Red'], ['#f87171', 'Coral'],
+                    ['#fef3c7', 'Cream'], ['#fde68a', 'Soft Sand'], ['#ffedd5', 'Peach'], ['#ffe4e6', 'Soft Rose'],
+                  ],
+                },
+                {
+                  title: 'Studio Greens, Purples & Dark',
+                  items: [
+                    ['#d1fae5', 'Soft Mint'], ['#a7f3d0', 'Sage'], ['#10b981', 'Emerald'], ['#14b8a6', 'Teal'],
+                    ['#0f766e', 'Deep Teal'], ['#ede9fe', 'Lavender'], ['#ddd6fe', 'Soft Violet'], ['#7c3aed', 'Purple'],
+                    ['#fce7f3', 'Soft Pink'], ['#64748b', 'Slate'], ['#334155', 'Charcoal'], ['#0f172a', 'Black'],
+                  ],
+                },
+              ];
+              const allSwatches = groups.flatMap((g) => g.items);
+              const matched = allSwatches.find(([c]) => c === passportBg.toLowerCase());
+              const hexToRgb = (h: string): [number, number, number] => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+              const rgbToHex = (r: number, g: number, b: number) => '#' + [r, g, b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+              const [cr, cg, cb] = hexToRgb(passportBg);
+              const disabled = passportBgMode === 'none';
+              const applyValidHex = (hex: string) => {
+                const norm = hex.toLowerCase();
+                const [nr, ng, nb] = hexToRgb(norm);
+                setPassportBg(norm);
+                setPassportBgHexInput(norm);
+                setPassportRgbDraft([String(nr), String(ng), String(nb)]);
+                setPassportBgHexError('');
+              };
+              const isStrictByte = (s: string): number | null => {
+                if (!/^(?:0|[1-9]\d{0,2})$/.test(s)) return null;
+                const n = Number(s);
+                return n >= 0 && n <= 255 ? n : null;
+              };
+              return (
+                <div className={`space-y-3 sm:col-span-2 lg:col-span-4 rounded-lg border border-neutral-200 dark:border-neutral-800 p-3 max-w-full overflow-hidden ${disabled ? 'opacity-60' : ''}`}>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11px] font-semibold">
+                      Background colour: <span className="font-mono">{matched ? `${matched[1]} (${passportBg.toUpperCase()})` : `Custom (${passportBg.toUpperCase()})`}</span> · RGB({cr}, {cg}, {cb})
+                    </span>
+                    <span className="text-[10px] text-neutral-500">Requirements vary. Follow the issuing authority; decorative colours may not be accepted.</span>
+                  </div>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {groups.map((grp) => (
+                      <div key={grp.title} className="space-y-1">
+                        <div className="text-[10px] font-medium text-neutral-500">{grp.title}</div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {grp.items.map(([col, lbl]) => (
+                            <button
+                              key={col}
+                              type="button"
+                              disabled={disabled}
+                              aria-label={`${lbl} (${col})`}
+                              aria-pressed={passportBg.toLowerCase() === col}
+                              title={`${lbl} (${col.toUpperCase()})`}
+                              onClick={() => applyValidHex(col)}
+                              style={{ backgroundColor: col }}
+                              className={`min-h-[44px] min-w-[44px] rounded-lg border-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition ${passportBg.toLowerCase() === col ? 'border-indigo-600 ring-2 ring-indigo-300 scale-105' : 'border-neutral-300 dark:border-neutral-600'} disabled:cursor-not-allowed`}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="flex flex-wrap items-end gap-2 pt-1">
+                    <label className="space-y-1 text-[11px]">
+                      <span className="block font-medium">Custom colour</span>
+                      <input type="color" disabled={disabled} aria-label="Custom colour spectrum picker" value={passportBg} onChange={(e) => applyValidHex(e.currentTarget.value)} className="min-h-[44px] w-14 rounded border border-neutral-300 cursor-pointer disabled:cursor-not-allowed" />
+                    </label>
+                    <label className="space-y-1 text-[11px]">
+                      <span className="block font-medium">HEX</span>
+                      <input
+                        type="text"
+                        disabled={disabled}
+                        aria-label="Background HEX colour"
+                        placeholder="#ffffff"
+                        value={passportBgHexInput}
+                        onChange={(e) => {
+                          const raw = e.currentTarget.value.trim();
+                          setPassportBgHexInput(raw);
+                          if (/^#[0-9a-fA-F]{6}$/.test(raw)) applyValidHex(raw);
+                          else setPassportBgHexError('Enter a valid #RRGGBB hex value (keeping previous valid colour).');
+                        }}
+                        className="input-field w-28 min-h-[44px] font-mono text-xs disabled:cursor-not-allowed"
+                      />
+                    </label>
+                    {(['R', 'G', 'B'] as const).map((ch, idx) => (
+                      <label key={ch} className="space-y-1 text-[11px]">
+                        <span className="block font-medium">{ch}</span>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          disabled={disabled}
+                          aria-label={`Background ${ch} channel (0-255)`}
+                          value={passportRgbDraft[idx]}
+                          onChange={(e) => {
+                            const raw = e.currentTarget.value.trim();
+                            const nextDraft: [string, string, string] = [...passportRgbDraft] as [string, string, string];
+                            nextDraft[idx] = raw;
+                            setPassportRgbDraft(nextDraft);
+                            const parsed = nextDraft.map(isStrictByte);
+                            if (parsed.every((v) => v !== null)) {
+                              const [nr, ng, nb] = parsed as [number, number, number];
+                              const hex = rgbToHex(nr, ng, nb);
+                              setPassportBg(hex);
+                              setPassportBgHexInput(hex);
+                              setPassportBgHexError('');
+                            } else {
+                              setPassportBgHexError('RGB values must be whole numbers from 0 to 255 (keeping previous valid colour).');
+                            }
+                          }}
+                          className="input-field w-16 min-h-[44px] font-mono text-xs disabled:cursor-not-allowed"
+                        />
+                      </label>
+                    ))}
+                  </div>
+                  {disabled && <p className="text-[11px] text-neutral-500">Keep original background is active — your selected colour is preserved and applies when you switch back to AI remove or Colour clean.</p>}
+                  {passportBgHexError && !disabled && <p role="alert" className="text-[11px] text-red-600 dark:text-red-400">{passportBgHexError}</p>}
+                </div>
+              );
+            })()}
             <label className="space-y-1">Brightness ({passportBright}%)<input type="range" min={80} max={135} value={passportBright} onChange={(e) => setPassportBright(Number(e.currentTarget.value))} className="w-full min-h-[36px]" /></label>
             {passportBgMode === 'color' && (
               <label className="space-y-1">BG Tolerance ({passportTol})<input type="range" min={10} max={110} value={passportTol} onChange={(e) => setPassportTol(Number(e.currentTarget.value))} className="w-full min-h-[36px]" /></label>
