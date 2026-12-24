@@ -201,19 +201,32 @@ export function downloadBytes(bytes: Uint8Array, filename: string, mime = 'appli
 }
 
 export function parsePageRange(input: string, maxPages: number): number[] {
+  if (!Number.isSafeInteger(maxPages) || maxPages < 1) {
+    throw new Error('Document has no readable pages.');
+  }
+  const trimmed = (input || '').trim();
+  if (!trimmed) throw new Error('Enter a page number or range (for example, 1-3, 5).');
   const out = new Set<number>();
-  const parts = input.split(',').map((s) => s.trim()).filter(Boolean);
-  for (const p of parts) {
-    if (p.includes('-')) {
-      const [aStr, bStr] = p.split('-');
-      const a = Math.max(1, parseInt(aStr, 10) || 1);
-      const b = Math.min(maxPages, parseInt(bStr, 10) || maxPages);
-      const lo = Math.min(a, b);
-      const hi = Math.max(a, b);
-      for (let i = lo; i <= hi; i++) out.add(i);
+  const parts = trimmed.split(',');
+  for (const rawPart of parts) {
+    const p = rawPart.trim();
+    if (!p) throw new Error('Empty page range segment.');
+    const rangeMatch = /^(\d+)\s*-\s*(\d+)$/.exec(p);
+    if (rangeMatch) {
+      const a = Number(rangeMatch[1]);
+      const b = Number(rangeMatch[2]);
+      if (!Number.isSafeInteger(a) || !Number.isSafeInteger(b) || a < 1 || b < 1 || a > maxPages || b > maxPages || a > b) {
+        throw new Error(`Invalid page range "${p}" (valid pages: 1-${maxPages}).`);
+      }
+      for (let i = a; i <= b; i++) out.add(i);
+    } else if (/^\d+$/.test(p)) {
+      const n = Number(p);
+      if (!Number.isSafeInteger(n) || n < 1 || n > maxPages) {
+        throw new Error(`Page "${p}" is out of range (valid pages: 1-${maxPages}).`);
+      }
+      out.add(n);
     } else {
-      const n = parseInt(p, 10);
-      if (n >= 1 && n <= maxPages) out.add(n);
+      throw new Error(`Invalid page range token "${p}". Use numbers or ascending ranges like 1-3, 5.`);
     }
   }
   return Array.from(out).sort((a, b) => a - b);
