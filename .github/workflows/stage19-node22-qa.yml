@@ -1,0 +1,39 @@
+name: Stage19 isolated Node22 QA
+on:
+  push:
+    branches: ['zeropdf-review/stage19-node22-qa']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Verify exact product parent and QA-only delta
+        run: |
+          test "$(git rev-parse HEAD^)" = "799775a0f6dfc44f1a8b11cfa2f5b12f3f74dbc7"
+          test "$(git rev-parse HEAD^^{tree})" = "afebf0770dc1ee453fadac26107077534e794152"
+          test "$(git rev-parse HEAD^:src/tools/ViralTrendsTools.tsx)" = "11af33b9c63b10c7b3e256c47cf350d9064aaa6d"
+          test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/stage19-node22-qa.yml"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --version && npm --version && npm ci
+      - run: npm run test:sitemap
+      - run: npm run build
+        env:
+          ASTRO_TELEMETRY_DISABLED: '1'
+          NODE_OPTIONS: '--max-old-space-size=4096'
+      - run: node scripts/test-all-tools.mjs && node scripts/test-real-e2e.mjs
+      - name: Verify Passport assets and licenses
+        run: |
+          test -f dist/passport-photo-maker/index.html
+          test -f dist/vendor/ort-1.21.0/LICENSE
+          test -f dist/vendor/ort-1.21.0/NOTICE.txt
+          test -f dist/vendor/ort-1.21.0/ThirdPartyNotices.txt
+          test "$(sha256sum dist/vendor/ort-1.21.0/ort-wasm-simd-threaded.wasm | cut -d' ' -f1)" = "06b3f98e5aa2fffec1e3ac57a48bf1073828c6624e14d210750bc596c2e35d65"
+          test "$(sha256sum dist/vendor/ort-1.21.0/ThirdPartyNotices.txt | cut -d' ' -f1)" = "8c06e8cff286a4a117b3b246a4c7da68428a144af757823db50e3d6520941ec6"
