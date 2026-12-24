@@ -8,20 +8,25 @@ export function removeBackgroundRGBA(
   tolerance: number,
   recolor?: [number, number, number]
 ): void {
-  const tol = Math.max(0, Math.min(255, tolerance));
-  for (let i = 0; i < data.length; i += 4) {
+  const tol = Number.isFinite(tolerance) ? Math.max(0, Math.min(255, tolerance)) : 0;
+  for (let i = 0; i + 3 < data.length; i += 4) {
+    const alpha = data[i + 3];
+    if (alpha === 0) continue; // Existing transparent pixels stay transparent verbatim
     const dist = (Math.abs(data[i] - targetR) + Math.abs(data[i + 1] - targetG) + Math.abs(data[i + 2] - targetB)) / 3;
     if (dist <= tol) {
+      // Background (e.g. white paper) -> fully transparent
       data[i + 3] = 0;
     } else if (dist <= tol + 24) {
+      // Feather edge -> attenuate alpha proportionally; apply selected inkRGB if provided
       const factor = Math.max(0, Math.min(1, (dist - tol) / 24));
-      data[i + 3] = Math.round(data[i + 3] * factor);
+      data[i + 3] = Math.round(alpha * factor);
       if (recolor) {
         data[i] = recolor[0];
         data[i + 1] = recolor[1];
         data[i + 2] = recolor[2];
       }
     } else if (recolor) {
+      // Foreground (e.g. dark ink/thumbprint) -> recolor to selected inkRGB while preserving alpha
       data[i] = recolor[0];
       data[i + 1] = recolor[1];
       data[i + 2] = recolor[2];
