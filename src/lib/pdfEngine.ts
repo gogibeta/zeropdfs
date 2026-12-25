@@ -83,6 +83,12 @@ export async function extractOrDeletePages(
 ): Promise<Uint8Array> {
   const src = await PDFDocument.load(bytes, { ignoreEncryption: true });
   const total = src.getPageCount();
+  if (total === 0) throw new Error('Cannot process a 0-page PDF.');
+  for (const n of selected1Based) {
+    if (!Number.isSafeInteger(n) || n < 1 || n > total) {
+      throw new Error(`Invalid page number ${n} (valid 1-based range: 1–${total}).`);
+    }
+  }
   const selSet = new Set(selected1Based);
   const keepIndices: number[] = [];
   for (let i = 1; i <= total; i++) {
@@ -94,22 +100,32 @@ export async function extractOrDeletePages(
   const out = await PDFDocument.create();
   const copied = await out.copyPages(src, keepIndices);
   copied.forEach((p) => out.addPage(p));
-  return out.save({ useObjectStreams: true });
+  return out.save({ useObjectStreams: true, addDefaultPage: false });
 }
 
 export async function splitPdfToZip(bytes: Uint8Array, baseName: string, ranges?: number[][]): Promise<Blob> {
   const src = await PDFDocument.load(bytes, { ignoreEncryption: true });
+  const total = src.getPageCount();
+  if (total === 0) throw new Error('Cannot split a 0-page PDF.');
   const zip = new JSZip();
-  const groups = ranges && ranges.length ? ranges : Array.from({ length: src.getPageCount() }, (_, i) => [i + 1]);
+  const groups = ranges && ranges.length ? ranges : Array.from({ length: total }, (_, i) => [i + 1]);
+  let written = 0;
   for (let g = 0; g < groups.length; g++) {
+    const grp = groups[g];
+    if (!grp.length) continue;
+    for (const n of grp) {
+      if (!Number.isSafeInteger(n) || n < 1 || n > total) {
+        throw new Error(`Invalid page number ${n} in split group ${g + 1} (valid 1-based range: 1–${total}).`);
+      }
+    }
     const out = await PDFDocument.create();
-    const idxs = groups[g].map((n) => n - 1).filter((n) => n >= 0 && n < src.getPageCount());
-    if (!idxs.length) continue;
-    const copied = await out.copyPages(src, idxs);
+    const copied = await out.copyPages(src, grp.map((n) => n - 1));
     copied.forEach((p) => out.addPage(p));
-    const saved = await out.save({ useObjectStreams: true });
-    zip.file(`${stripExt(baseName)}_part_${String(g + 1).padStart(2, '0')}.pdf`, saved);
+    const saved = await out.save({ useObjectStreams: true, addDefaultPage: false });
+    written++;
+    zip.file(`${stripExt(baseName)}_part_${String(written).padStart(2, '0')}.pdf`, saved);
   }
+  if (written === 0) throw new Error('No valid pages matched the requested split ranges.');
   return zip.generateAsync({ type: 'blob' });
 }
 
@@ -215,35 +231,40 @@ export async function splitByTextOrBookmarks(
   phrase = ''
 ): Promise<{ zip: Blob; partCount: number }> {
   const pdf = await loadPdfJs(bytes);
-  const splitStarts = new Set<number>([1]);
-  if (mode === 'bookmarks') {
-    const outline = await pdf.getOutline();
-    if (outline) {
-      for (const item of outline) {
-        try {
-          const dest = typeof item.dest === 'string' ? await pdf.getDestination(item.dest) : item.dest;
-          if (dest && dest[0]) {
-            const pageIndex = await pdf.getPageIndex(dest[0]);
-            splitStarts.add(pageIndex + 1);
+  let ranges: number[][] = [];
+  try {
+    if (pdf.numPages === 0) throw new Error('Cannot split a 0-page PDF.');
+    const splitStarts = new Set<number>([1]);
+    if (mode === 'bookmarks') {
+      const outline = await pdf.getOutline();
+      if (outline) {
+        for (const item of outline) {
+          try {
+            const dest = typeof item.dest === 'string' ? await pdf.getDestination(item.dest) : item.dest;
+            if (dest && dest[0]) {
+              const pageIndex = await pdf.getPageIndex(dest[0]);
+              splitStarts.add(pageIndex + 1);
+            }
+          } catch {
+            // ignore unresolvable bookmark
           }
-        } catch {
-          // ignore unresolvable bookmark
         }
       }
+    } else if (phrase.trim()) {
+      const needle = phrase.trim().toLowerCase();
+      const texts = await extractAllPagesText(bytes);
+      texts.forEach((t, idx) => {
+        if (t.toLowerCase().includes(needle)) splitStarts.add(idx + 1);
+      });
     }
-  } else if (phrase.trim()) {
-    const needle = phrase.trim().toLowerCase();
-    const texts = await extractAllPagesText(bytes);
-    texts.forEach((t, idx) => {
-      if (t.toLowerCase().includes(needle)) splitStarts.add(idx + 1);
-    });
-  }
-  const sorted = Array.from(splitStarts).sort((a, b) => a - b);
-  const ranges: number[][] = [];
-  for (let i = 0; i < sorted.length; i++) {
-    const from = sorted[i];
-    const to = i + 1 < sorted.length ? sorted[i + 1] - 1 : pdf.numPages;
-    if (from <= to) ranges.push(Array.from({ length: to - from + 1 }, (_, k) => from + k));
+    const sorted = Array.from(splitStarts).sort((a, b) => a - b);
+    for (let i = 0; i < sorted.length; i++) {
+      const from = sorted[i];
+      const to = i + 1 < sorted.length ? sorted[i + 1] - 1 : pdf.numPages;
+      if (from <= to) ranges.push(Array.from({ length: to - from + 1 }, (_, k) => from + k));
+    }
+  } finally {
+    try { await pdf.loadingTask.destroy(); } catch { /* ignore */ }
   }
   return { zip: await splitPdfToZip(bytes, baseName, ranges), partCount: ranges.length };
 }
@@ -346,15 +367,27 @@ export async function analyzePdfSize(bytes: Uint8Array) {
 }
 
 export async function rotatePdf(bytes: Uint8Array, angle: 90 | 180 | 270, pages1Based?: number[]): Promise<Uint8Array> {
+  if (![90, 180, 270].includes(angle)) throw new Error('Rotation angle must be 90, 180, or 270 degrees.');
   const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
-  const sel = pages1Based && pages1Based.length ? new Set(pages1Based) : null;
+  const total = doc.getPageCount();
+  if (total === 0) throw new Error('Cannot rotate a 0-page PDF.');
+  let sel: Set<number> | null = null;
+  if (pages1Based !== undefined) {
+    if (!pages1Based.length) throw new Error('Select at least one page to rotate.');
+    for (const n of pages1Based) {
+      if (!Number.isSafeInteger(n) || n < 1 || n > total) {
+        throw new Error(`Invalid page number ${n} (valid 1-based range: 1–${total}).`);
+      }
+    }
+    sel = new Set(pages1Based);
+  }
   doc.getPages().forEach((page, idx) => {
     if (!sel || sel.has(idx + 1)) {
       const cur = page.getRotation().angle;
-      page.setRotation(degrees((cur + angle) % 360));
+      page.setRotation(degrees((((cur + angle) % 360) + 360) % 360));
     }
   });
-  return doc.save({ useObjectStreams: true });
+  return doc.save({ useObjectStreams: true, addDefaultPage: false });
 }
 
 export async function organizePdf(bytes: Uint8Array, order: Array<{ index: number; rotation: number }>): Promise<Uint8Array> {
@@ -734,22 +767,27 @@ export async function invertPdfColors(
   onProgress?: (p: number) => void
 ): Promise<Uint8Array> {
   const pdf = await loadPdfJs(bytes);
-  const out = await PDFDocument.create();
-  for (let i = 1; i <= pdf.numPages; i++) {
-    const page = await pdf.getPage(i);
-    const vp = page.getViewport({ scale: 1 });
-    const canvas = await renderPageToCanvas(pdf, i, 3);
-    const ctx = canvas.getContext('2d')!;
-    const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    smartInvertRGBA(imgData.data, mode);
-    ctx.putImageData(imgData, 0, 0);
-    const jpg = Uint8Array.from(atob(canvas.toDataURL('image/jpeg', 0.95).split(',')[1]), (c) => c.charCodeAt(0));
-    const img = await out.embedJpg(jpg);
-    const p = out.addPage([vp.width, vp.height]);
-    p.drawImage(img, { x: 0, y: 0, width: vp.width, height: vp.height });
-    onProgress?.(Math.round((i / pdf.numPages) * 100));
+  try {
+    if (pdf.numPages === 0) throw new Error('Cannot invert colors of a 0-page PDF.');
+    const out = await PDFDocument.create();
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+      const vp = page.getViewport({ scale: 1 });
+      const canvas = await renderPageToCanvas(pdf, i, 3);
+      const ctx = canvas.getContext('2d')!;
+      const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      smartInvertRGBA(imgData.data, mode);
+      ctx.putImageData(imgData, 0, 0);
+      const jpg = Uint8Array.from(atob(canvas.toDataURL('image/jpeg', 0.95).split(',')[1]), (c) => c.charCodeAt(0));
+      const img = await out.embedJpg(jpg);
+      const p = out.addPage([vp.width, vp.height]);
+      p.drawImage(img, { x: 0, y: 0, width: vp.width, height: vp.height });
+      onProgress?.(Math.round((i / pdf.numPages) * 100));
+    }
+    return out.save({ useObjectStreams: true, addDefaultPage: false });
+  } finally {
+    try { await pdf.loadingTask.destroy(); } catch { /* ignore */ }
   }
-  return out.save({ useObjectStreams: true });
 }
 
 export interface RedactBox {
@@ -1056,22 +1094,27 @@ export async function analyzePdfFull(bytes: Uint8Array): Promise<PdfFullAnalysis
  * coverage. A page is blank when under 0.2% of pixels differ from white. */
 export async function detectBlankPages(bytes: Uint8Array, onProgress?: (p: number) => void): Promise<number[]> {
   const pdf = await loadPdfJs(bytes);
-  const blank: number[] = [];
-  for (let i = 1; i <= pdf.numPages; i++) {
-    const canvas = await renderPageToCanvas(pdf, i, 0.5);
-    const ctx = canvas.getContext('2d')!;
-    const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    const d = img.data;
-    let ink = 0;
-    const total = d.length / 4;
-    const step = 4;
-    for (let p = 0; p < d.length; p += 4 * step) {
-      if (d[p] < 250 || d[p + 1] < 250 || d[p + 2] < 250) ink++;
+  try {
+    if (pdf.numPages === 0) throw new Error('Cannot detect blank pages in a 0-page PDF.');
+    const blank: number[] = [];
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const canvas = await renderPageToCanvas(pdf, i, 0.5);
+      const ctx = canvas.getContext('2d')!;
+      const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const d = img.data;
+      let ink = 0;
+      const total = d.length / 4;
+      const step = 4;
+      for (let p = 0; p < d.length; p += 4 * step) {
+        if (d[p] < 250 || d[p + 1] < 250 || d[p + 2] < 250) ink++;
+      }
+      if (ink / Math.max(1, total / step) < 0.002) blank.push(i);
+      onProgress?.(Math.round((i / pdf.numPages) * 100));
     }
-    if (ink / Math.max(1, total / step) < 0.002) blank.push(i);
-    onProgress?.(Math.round((i / pdf.numPages) * 100));
+    return blank;
+  } finally {
+    try { await pdf.loadingTask.destroy(); } catch { /* ignore */ }
   }
-  return blank;
 }
 
 /** True booklet imposition: pads to a multiple of 4 pages, then lays
@@ -1129,6 +1172,8 @@ export async function bookletPdf(bytes: Uint8Array): Promise<Uint8Array> {
  * diagnosable instead of a shrug. */
 export async function extractEmbeddedImages(bytes: Uint8Array, onProgress?: (p: number) => void): Promise<{ zip: Blob; count: number; list: Array<{ name: string; width: number; height: number; page: number }>; diag: { pages: number; xobjOps: number; resolved: number; unresolved: number } }> {
   const pdf = await loadPdfJs(bytes);
+  try {
+  if (pdf.numPages === 0) throw new Error('Cannot extract images from a 0-page PDF.');
   const zip = new JSZip();
   const seen = new Set<string>();
   const list: Array<{ name: string; width: number; height: number; page: number }> = [];
@@ -1208,6 +1253,9 @@ export async function extractEmbeddedImages(bytes: Uint8Array, onProgress?: (p: 
     onProgress?.(Math.round((p / pdf.numPages) * 100));
   }
   return { zip: await zip.generateAsync({ type: 'blob' }), count: n, list, diag };
+  } finally {
+    try { await pdf.loadingTask.destroy(); } catch { /* ignore */ }
+  }
 }
 
 /** Split into two PDFs: odd pages and even pages, in one ZIP. */

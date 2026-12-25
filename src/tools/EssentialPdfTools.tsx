@@ -43,6 +43,35 @@ import { ensureDecrypted } from '../lib/qpdfDecrypt';
 import { parsePdfByteTarget } from '../lib/parsePdfByteTarget';
 import LoadingState, { useBusyJob } from '../components/LoadingState';
 
+function parseStrictPageRange(raw: string, total: number): number[] {
+  if (total < 1) throw new Error('Cannot select pages from a 0-page PDF.');
+  const trimmed = raw.trim();
+  if (!trimmed) throw new Error(`Enter page numbers between 1 and ${total} (e.g. 1-3, 5).`);
+  const seen = new Set<number>();
+  const out: number[] = [];
+  for (const part of trimmed.split(',')) {
+    const tok = part.trim();
+    if (!tok) throw new Error(`Empty token in page range "${raw}".`);
+    const rm = tok.match(/^(\d+)\s*-\s*(\d+)$/);
+    if (rm) {
+      const a = Number(rm[1]), b = Number(rm[2]);
+      if (!Number.isSafeInteger(a) || !Number.isSafeInteger(b) || a < 1 || b < 1 || a > total || b > total || a > b) {
+        throw new Error(`Invalid range "${tok}" (valid 1-based pages: 1–${total}).`);
+      }
+      for (let p = a; p <= b; p++) if (!seen.has(p)) { seen.add(p); out.push(p); }
+    } else if (/^\d+$/.test(tok)) {
+      const p = Number(tok);
+      if (!Number.isSafeInteger(p) || p < 1 || p > total) {
+        throw new Error(`Page ${tok} is out of range (valid 1-based pages: 1–${total}).`);
+      }
+      if (!seen.has(p)) { seen.add(p); out.push(p); }
+    } else {
+      throw new Error(`Invalid page token "${tok}" (expected 1-based page numbers like 1-3, 5).`);
+    }
+  }
+  return out;
+}
+
 function singlePdfSizeSummary(input: number, output: number): string {
   const delta = output - input;
   const change = delta === 0 ? 'same size' : `${Math.abs(delta)} B ${delta > 0 ? 'larger' : 'smaller'}`;
@@ -391,7 +420,7 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
           groups = [];
           for (let p = 1; p <= total; p += n) groups.push(Array.from({ length: Math.min(n, total - p + 1) }, (_, k) => p + k));
         } else if (splitMode === 'ranges') {
-          groups = rangeText.split(';').map((g) => parsePageRange(g.trim(), total)).filter((g) => g.length);
+          groups = rangeText.split(';').map((g) => parseStrictPageRange(g, total));
           if (!groups.length) throw new Error('Enter ranges separated by semicolons, e.g. 1-3; 4-6; 7-10.');
         } else if (splitMode === 'equal') {
           if (!Number.isInteger(splitParts) || splitParts < (total >= 2 ? 2 : 1)) {
@@ -432,7 +461,7 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
           setStatus(`Extracted ${sel.length} ${oddEvenMode} page(s) (${formatBytes(out.byteLength)}).`);
           return;
         }
-        const pages = parsePageRange(rangeText, total);
+        const pages = parseStrictPageRange(rangeText, total);
         if (!pages.length) throw new Error(`Enter valid page numbers between 1 and ${total}.`);
         const out = await extractOrDeletePages(bytes0, pages, slug === 'extract-pdf-pages' ? 'extract' : 'delete');
         saveBytes(out, `${base}_${slug === 'extract-pdf-pages' ? 'extracted' : 'trimmed'}.pdf`);
@@ -448,7 +477,7 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
           for (let fi = 0; fi < files.length; fi++) {
             const b = await ensureDecrypted(new Uint8Array(await files[fi].arrayBuffer()), pdfPassword || undefined);
             const d = await PDFDocument.load(b, { ignoreEncryption: true });
-            const sel = rangeText.trim() && rangeText.trim().toLowerCase() !== 'all' ? parsePageRange(rangeText, d.getPageCount()) : undefined;
+            const sel = rangeText.trim() && rangeText.trim().toLowerCase() !== 'all' ? parseStrictPageRange(rangeText, d.getPageCount()) : undefined;
             zip.file(`${stripExt(files[fi].name)}_rotated_${angle}.pdf`, await rotatePdf(b, angle, sel));
             setProgress(Math.round(((fi + 1) / files.length) * 100));
           }
@@ -457,7 +486,7 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
           setStatus(`Rotated ${files.length} PDFs by ${angle}° into ZIP (${formatBytes(blob.size)}).`);
         } else {
           const doc = await PDFDocument.load(bytes0, { ignoreEncryption: true });
-          const sel = rangeText.trim() && rangeText.trim().toLowerCase() !== 'all' ? parsePageRange(rangeText, doc.getPageCount()) : undefined;
+          const sel = rangeText.trim() && rangeText.trim().toLowerCase() !== 'all' ? parseStrictPageRange(rangeText, doc.getPageCount()) : undefined;
           const out = await rotatePdf(bytes0, angle, sel);
           saveBytes(out, `${base}_rotated_${angle}.pdf`);
           setStatus(`Rotated by ${angle}° (${formatBytes(out.byteLength)}).`);
