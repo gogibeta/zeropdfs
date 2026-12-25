@@ -1764,7 +1764,15 @@ Online: ${navigator.onLine}`}
           const xIdx = csvCol ? headers.findIndex((h) => h.trim().toLowerCase() === csvCol.trim().toLowerCase()) : 0;
           const yIdx = csvCols ? headers.findIndex((h) => h.trim().toLowerCase() === csvCols.trim().toLowerCase()) : 1;
           if (xIdx < 0 || yIdx < 0) throw new Error(`Columns not found (headers: ${headers.join(', ')})`);
-          const pts = data.map((r) => ({ label: r[xIdx] || '', value: Number(r[yIdx]) || 0 }));
+          const pts = data.map((r, rowIdx) => {
+            const rawVal = (r[yIdx] ?? '').trim();
+            const numVal = Number(rawVal);
+            if (!rawVal || !Number.isFinite(numVal) || numVal < 0) {
+              throw new Error(`Row ${rowIdx + 1} has a non-numeric or negative Y value: "${rawVal}"`);
+            }
+            return { label: r[xIdx] || '', value: numVal };
+          });
+          if (!pts.length) throw new Error('Add at least one data row to plot.');
           const max = Math.max(...pts.map((p) => p.value), 1);
           const W = 640, H = 300, bw = Math.max(12, Math.min(60, (W - 40) / Math.max(1, pts.length) - 6));
           const bars = pts.map((p, i) => {
@@ -1929,8 +1937,9 @@ Online: ${navigator.onLine}`}
 
   return (
     <div className="space-y-3 text-xs">
-      <textarea rows={6} value={input} onChange={(e) => { if (isJsonFlattenPair) { retireJsonFlattenOutput(); setError(''); } setInput(e.target.value); }} onPaste={(e) => {
+      <textarea rows={6} value={input} onChange={(e) => { if (isJsonFlattenPair) { retireJsonFlattenOutput(); setError(''); } if (s === 'csv-chart') { setChartSvg(''); setOutput(''); setError(''); } setInput(e.target.value); }} onPaste={(e) => {
         if (isJsonFlattenPair) { retireJsonFlattenOutput(); setError(''); }
+        if (s === 'csv-chart') { setChartSvg(''); setOutput(''); setError(''); }
         // Paste verbatim: the default paste path in some browsers/automation
         // collapses newlines, which turned a pasted multi-line CSV into one
         // line ("a,b1,2" -> output "[]"). Insert the clipboard text as-is.
@@ -1989,8 +1998,8 @@ Online: ${navigator.onLine}`}
       {s === 'csv-delimiter-converter' && <input value={input2} onChange={(e) => setInput2(e.target.value)} placeholder="Target delimiter (default: ;)" className="input-field font-mono max-w-xs" />}
       {s === 'csv-chart' && (
         <div className="grid gap-2 sm:grid-cols-2">
-          <input value={csvCol} onChange={(e) => setCsvCol(e.target.value)} placeholder="X column (label, default: first)" className="input-field" />
-          <input value={csvCols} onChange={(e) => setCsvCols(e.target.value)} placeholder="Y column (value, default: second)" className="input-field" />
+          <input value={csvCol} onChange={(e) => { setChartSvg(''); setOutput(''); setError(''); setCsvCol(e.target.value); }} placeholder="X column (label, default: first)" className="input-field" />
+          <input value={csvCols} onChange={(e) => { setChartSvg(''); setOutput(''); setError(''); setCsvCols(e.target.value); }} placeholder="Y column (value, default: second)" className="input-field" />
         </div>
       )}
       <div className="flex flex-wrap gap-2">
