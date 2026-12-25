@@ -59,7 +59,7 @@ export function sortJsonKeys(obj: unknown): unknown {
   if (obj && typeof obj === 'object') {
     const out: Record<string, unknown> = {};
     for (const k of Object.keys(obj as Record<string, unknown>).sort()) {
-      out[k] = sortJsonKeys((obj as Record<string, unknown>)[k]);
+      setOwnProp(out, k, sortJsonKeys((obj as Record<string, unknown>)[k]));
     }
     return out;
   }
@@ -72,7 +72,7 @@ export function analyzeText(text: string) {
   const words = text.trim() ? text.trim().split(/\s+/).length : 0;
   const lines = text ? text.split(/\r?\n/).length : 0;
   const sentences = text.trim() ? text.split(/[.!?]+/).filter((s) => s.trim()).length : 0;
-  const readingMinutes = Math.max(1, Math.ceil(words / 200));
+  const readingMinutes = words === 0 ? 0 : Math.max(1, Math.ceil(words / 200));
   const emails = Array.from(new Set(text.match(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g) || []));
   const urls = Array.from(new Set(text.match(/https?:\/\/[^\s"'<>]+/g) || []));
   const hashtags = Array.from(new Set(text.match(/#[A-Za-z0-9_]+/g) || []));
