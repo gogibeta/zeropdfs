@@ -89,12 +89,83 @@ async function convertHeicToPng(file: File): Promise<Blob> {
   return Array.isArray(out) ? out[0] : out;
 }
 
-function loadImageFromBlob(blob: Blob, name: string): Promise<HTMLImageElement> {
+async function createImageBitmapAbortable(blob: Blob, signal?: AbortSignal): Promise<ImageBitmap> {
+  throwIfAborted(signal);
+  const bmpPromise = createImageBitmap(blob);
+  if (!signal) return bmpPromise;
+  return await new Promise<ImageBitmap>((resolve, reject) => {
+    let settled = false;
+    const onAbort = () => {
+      if (settled) return;
+      settled = true;
+      const reason = signal.reason;
+      reject(reason instanceof Error ? reason : new DOMException('ImageBitmap decode aborted', 'AbortError'));
+    };
+    signal.addEventListener('abort', onAbort, { once: true });
+    bmpPromise.then(
+      (bmp) => {
+        signal.removeEventListener('abort', onAbort);
+        if (settled) {
+          // Late-resolving bitmap after abort: close strictly once instead of leaking.
+          try { bmp.close(); } catch { /* already closed */ }
+          return;
+        }
+        settled = true;
+        resolve(bmp);
+      },
+      (err) => {
+        signal.removeEventListener('abort', onAbort);
+        if (settled) return;
+        settled = true;
+        reject(err);
+      },
+    );
+  });
+}
+
+function throwIfAborted(signal?: AbortSignal): void {
+  if (!signal?.aborted) return;
+  const reason = signal.reason;
+  if (reason instanceof Error) throw reason;
+  throw new DOMException('Image decode aborted', 'AbortError');
+}
+
+function loadImageFromBlob(blob: Blob, name: string, signal?: AbortSignal): Promise<HTMLImageElement> {
+  if (signal?.aborted) {
+    return Promise.reject(
+      signal.reason instanceof Error ? signal.reason : new DOMException(`Aborted decoding ${name}`, 'AbortError'),
+    );
+  }
   const url = URL.createObjectURL(blob);
   return new Promise((resolve, reject) => {
     const img = new Image();
-    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error(`Failed to decode ${name}`)); };
+    let settled = false;
+    const cleanup = () => {
+      img.onload = null;
+      img.onerror = null;
+      signal?.removeEventListener('abort', onAbort);
+      URL.revokeObjectURL(url);
+    };
+    const onAbort = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      img.src = '';
+      reject(signal?.reason instanceof Error ? signal.reason : new DOMException(`Aborted decoding ${name}`, 'AbortError'));
+    };
+    img.onload = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolve(img);
+    };
+    img.onerror = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(new Error(`Failed to decode ${name}`));
+    };
+    signal?.addEventListener('abort', onAbort, { once: true });
     img.src = url;
   });
 }
@@ -102,8 +173,10 @@ function loadImageFromBlob(blob: Blob, name: string): Promise<HTMLImageElement> 
 /** Rasterize an SVG at its real size. Browsers decode a bare <svg> at
  * 300x150 when it has no width/height, so read viewBox / width / height
  * from the markup first and draw to a canvas at that size. */
-async function svgToImage(file: File): Promise<HTMLImageElement> {
+async function svgToImage(file: File, signal?: AbortSignal): Promise<HTMLImageElement> {
+  throwIfAborted(signal);
   const text = await file.text();
+  throwIfAborted(signal);
   const attr = (name: string) => {
     const m = text.match(new RegExp(`${name}\\s*=\\s*["']([\\d.]+)(px)?["']`, 'i'));
     return m ? Number(m[1]) : null;
@@ -113,54 +186,74 @@ async function svgToImage(file: File): Promise<HTMLImageElement> {
   let w = attr('width'), h = attr('height');
   if ((!w || !h) && vbParts.length === 4) { w = vbParts[2]; h = vbParts[3]; }
   if (!w || !h) { w = 1024; h = Math.round(1024 * ((h && w) ? h / w : 1)); }
-  const img = await loadImageFromBlob(file, file.name);
+  const img = await loadImageFromBlob(file, file.name, signal);
   // If the browser already decoded it at a real size, keep it.
   if (img.naturalWidth > 300 || img.naturalHeight > 150) return img;
+  throwIfAborted(signal);
   const c = document.createElement('canvas');
   c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h));
   c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
   const png = await new Promise<Blob>((res) => c.toBlob((b) => res(b!), 'image/png'));
-  return await loadImageFromBlob(png, file.name);
+  throwIfAborted(signal);
+  return await loadImageFromBlob(png, file.name, signal);
 }
 
 /** Decode any image file, robustly. Handles mislabelled files, HEIC
  * (iPhone photos, converted on the fly), and falls back to createImageBitmap
  * when the <img> decoder fails. Errors name the real format and what to do,
- * instead of a bare "Failed to decode". */
-export async function fileToImage(file: File): Promise<HTMLImageElement> {
+ * instead of a bare "Failed to decode".
+ * Note: abort stops waiting and releases object URLs / late ImageBitmaps, but
+ * cannot preempt synchronous main-thread TIFF/canvas work already in flight. */
+export async function fileToImage(file: File, signal?: AbortSignal): Promise<HTMLImageElement> {
+  throwIfAborted(signal);
   const fmt = await detectImageFormat(file);
+  throwIfAborted(signal);
   let decodable: Blob = file;
   if (fmt === 'heic') {
     decodable = await convertHeicToPng(file);
+    throwIfAborted(signal);
   } else if (fmt === 'svg') {
-    return await svgToImage(file);
+    return await svgToImage(file, signal);
   } else if (fmt === 'tiff') {
     // Browsers cannot decode TIFF — decode it ourselves (UTIF.js, the same
     // decoder tiff-to-pdf already uses) and hand the browser a PNG.
     // Multi-page TIFFs convert their first page here; tiff-to-pdf keeps all.
-    const pages = await decodeTiffPages(await file.arrayBuffer());
+    const buf = await file.arrayBuffer();
+    throwIfAborted(signal);
+    const pages = await decodeTiffPages(buf);
+    throwIfAborted(signal);
     const canvas = rgbaToCanvas(pages[0].width, pages[0].height, pages[0].rgba);
     const png = await new Promise<Blob>((res, rej) => canvas.toBlob((b) => b ? res(b) : rej(new Error('Could not rasterize the decoded TIFF page.')), 'image/png'));
-    return await loadImageFromBlob(png, file.name);
+    throwIfAborted(signal);
+    return await loadImageFromBlob(png, file.name, signal);
   } else if (fmt === 'jxl') {
     throw new Error(`JPEG XL (.jxl) images are not supported by this browser yet — convert ${file.name} to JPG or PNG first.`);
   } else if (fmt === 'unknown') {
     throw new Error(`Could not identify the image format of ${file.name} — it may be corrupt or an unsupported format. Try converting it to JPG or PNG first.`);
   }
   try {
-    return await loadImageFromBlob(decodable, file.name);
-  } catch {
+    return await loadImageFromBlob(decodable, file.name, signal);
+  } catch (err) {
+    if (signal?.aborted) throw err;
     // Second decoder: createImageBitmap sometimes succeeds where <img> fails.
+    let bmp: ImageBitmap | null = null;
     try {
-      const bmp = await createImageBitmap(decodable);
+      bmp = await createImageBitmapAbortable(decodable, signal);
+      throwIfAborted(signal);
       const c = document.createElement('canvas');
       c.width = bmp.width;
       c.height = bmp.height;
       c.getContext('2d')!.drawImage(bmp, 0, 0);
       bmp.close();
+      bmp = null;
       const png = await new Promise<Blob>((res) => c.toBlob((b) => res(b!), 'image/png'));
-      return await loadImageFromBlob(png, file.name);
-    } catch {
+      throwIfAborted(signal);
+      return await loadImageFromBlob(png, file.name, signal);
+    } catch (fallbackErr) {
+      if (bmp) {
+        try { bmp.close(); } catch { /* already closed */ }
+      }
+      if (signal?.aborted) throw fallbackErr;
       throw new Error(`Failed to decode ${file.name} (${fmt.toUpperCase()} file) — the image may be corrupt. Try converting it to JPG or PNG first.`);
     }
   }
@@ -191,9 +284,12 @@ export async function processImageCanvas(
     bg?: string;
     /** Watermark placement (default bottom). */
     watermarkPos?: 'top' | 'center' | 'bottom';
-  }
+  },
+  signal?: AbortSignal
 ): Promise<{ blob: Blob; width: number; height: number; dataUrl: string; removed?: number }> {
-  const img = await fileToImage(file);
+  throwIfAborted(signal);
+  const img = await fileToImage(file, signal);
+  throwIfAborted(signal);
   // Source rect: the crop, or the whole image.
   const sx = Math.max(0, Math.min(img.naturalWidth - 1, opts.crop?.x ?? 0));
   const sy = Math.max(0, Math.min(img.naturalHeight - 1, opts.crop?.y ?? 0));
@@ -299,6 +395,7 @@ export async function processImageCanvas(
       res(b);
     },
     fmt, q));
+  throwIfAborted(signal);
   const dataUrl = URL.createObjectURL(blob);
   return { blob, width: canvas.width, height: canvas.height, dataUrl, removed };
 }

@@ -450,6 +450,8 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
   const [passportExecPath, setPassportExecPath] = useState<'none' | 'worker' | 'main-thread'>('none');
   const [passportFaceDetector, setPassportFaceDetector] = useState<'none' | 'native' | 'ultraface'>('none');
   const passportAbortRef = useRef<AbortController | null>(null);
+  const passportRenderAbortRef = useRef<AbortController | null>(null);
+  const passportExportAbortRef = useRef<AbortController | null>(null);
   const passportCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const passportLastCanvasNodeRef = useRef<HTMLCanvasElement | null>(null);
   const setPassportCanvasNode = useCallback((node: HTMLCanvasElement | null) => {
@@ -474,6 +476,8 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
   useEffect(() => () => {
     clearPassportTimeout();
     passportAbortRef.current?.abort();
+    passportRenderAbortRef.current?.abort();
+    passportExportAbortRef.current?.abort();
     passportRunRevRef.current += 1;
     passportRunningRef.current = false;
     passportRenderRevRef.current += 1;
@@ -487,6 +491,10 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
     clearPassportTimeout();
     passportAbortRef.current?.abort();
     passportAbortRef.current = null;
+    passportRenderAbortRef.current?.abort();
+    passportRenderAbortRef.current = null;
+    passportExportAbortRef.current?.abort();
+    passportExportAbortRef.current = null;
     passportRunRevRef.current += 1;
     passportRunningRef.current = false;
     setPassportRunning(false);
@@ -538,12 +546,12 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
    *  photos (a hat makes the box huge, so the head blew up to fill the
    *  frame and the outfit landed on the mouth). Falls back to the 45%
    *  estimate when no neck is visible (tight headshot, no shoulders). */
-  const alphaBox = async (blob: Blob): Promise<{
+  const alphaBox = async (blob: Blob, signal?: AbortSignal): Promise<{
     box: { x0: number; y0: number; x1: number; y1: number };
     w: number; h: number;
     head: { top: number; bottom: number; cx: number; height: number };
   }> => {
-    const img = await fileToImage(new File([blob], 'cutout.png', { type: 'image/png' }));
+    const img = await fileToImage(new File([blob], 'cutout.png', { type: 'image/png' }), signal);
     const w = img.naturalWidth;
     const h = img.naturalHeight;
     // Yield between the native calls so each status paints before the
@@ -646,14 +654,16 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
     withGuides: boolean,
     renderToken?: number,
     requireConnectedPreview = false,
+    signal?: AbortSignal,
   ): Promise<boolean> => {
     const cut = passportCutoutRef.current;
-    if (!cut) return false;
+    if (!cut || signal?.aborted) return false;
     const isStillOwned = () =>
+      !signal?.aborted &&
       passportCutoutRef.current === cut &&
       (renderToken === undefined || passportRenderRevRef.current === renderToken) &&
       (!requireConnectedPreview || (passportCanvasRef.current === canvas && canvas.isConnected));
-    const img = await fileToImage(new File([cut.blob], 'cutout.png', { type: 'image/png' }));
+    const img = await fileToImage(new File([cut.blob], 'cutout.png', { type: 'image/png' }), signal);
     if (!isStillOwned()) return false;
     // Render onto a detached offscreen canvas so async drawOutfit never mutates the live canvas if ownership changes mid-draw.
     const scratch = document.createElement('canvas');
@@ -759,14 +769,18 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
     const cut = passportCutoutRef.current;
     const canvas = passportCanvasRef.current;
     if (!cut || !canvas || !canvas.isConnected) return;
+    passportRenderAbortRef.current?.abort();
+    const renderCtrl = new AbortController();
+    passportRenderAbortRef.current = renderCtrl;
     const renderToken = ++passportRenderRevRef.current;
     const runToken = passportRunRevRef.current;
     const { w: pw, h: ph } = PASSPORT_SIZES[passportPreset] || PASSPORT_SIZES.us;
     let painted = false;
     try {
-      painted = await renderPassportTo(canvas, pw, ph, true, renderToken, true);
+      painted = await renderPassportTo(canvas, pw, ph, true, renderToken, true, renderCtrl.signal);
     } catch (err) {
-      if (passportRenderRevRef.current !== renderToken || passportRunRevRef.current !== runToken) return;
+      if (passportRenderAbortRef.current === renderCtrl) passportRenderAbortRef.current = null;
+      if (renderCtrl.signal.aborted || passportRenderRevRef.current !== renderToken || passportRunRevRef.current !== runToken) return;
       clearPassportTimeout();
       passportRunningRef.current = false;
       setPassportRunning(false);
@@ -854,9 +868,13 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
   const downloadPassport = async (): Promise<void> => {
     const cut = passportCutoutRef.current;
     if (!cut) return;
+    passportExportAbortRef.current?.abort();
+    const exportCtrl = new AbortController();
+    passportExportAbortRef.current = exportCtrl;
     const runToken = passportRunRevRef.current;
     const exportToken = ++passportExportRevRef.current;
     const isExportCurrent = () =>
+      !exportCtrl.signal.aborted &&
       passportRunRevRef.current === runToken &&
       passportExportRevRef.current === exportToken &&
       passportCutoutRef.current === cut;
@@ -866,10 +884,10 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
     const capSnapshot: CaptionState = { ...caption };
     try {
       const sc = document.createElement('canvas');
-      const ok1 = await renderPassportTo(sc, pw, ph, false);
+      const ok1 = await renderPassportTo(sc, pw, ph, false, undefined, false, exportCtrl.signal);
       if (!ok1 || !isExportCurrent()) return;
       const clean = document.createElement('canvas');
-      const ok2 = await renderPassportTo(clean, pw, ph, false);
+      const ok2 = await renderPassportTo(clean, pw, ph, false, undefined, false, exportCtrl.signal);
       if (!ok2 || !isExportCurrent()) return;
       if (capSnapshot.enabled) {
         await preloadCaptionDrawing(capSnapshot);
@@ -919,6 +937,8 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
       setStatus(`Exported ${pw}×${ph}px ${presetKey.toUpperCase()} JPEG (300 DPI metadata) + 1800×1200 printable 4×6 sheet (${cols * rows} copies, ${cols}×${rows} grid).`);
     } catch (e) {
       if (isExportCurrent()) setError((e as Error)?.message || 'Could not export passport photo.');
+    } finally {
+      if (passportExportAbortRef.current === exportCtrl) passportExportAbortRef.current = null;
     }
   };
 
@@ -930,6 +950,10 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
     let passportCtrl: AbortController | null = null;
     if (s === 'passport-photo-maker') {
       passportAbortRef.current?.abort();
+      passportRenderAbortRef.current?.abort();
+      passportRenderAbortRef.current = null;
+      passportExportAbortRef.current?.abort();
+      passportExportAbortRef.current = null;
       passportCtrl = new AbortController();
       passportAbortRef.current = passportCtrl;
       passportToken = ++passportRunRevRef.current;
@@ -949,6 +973,10 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
         if (passportToken !== null && passportRunRevRef.current === passportToken) {
           passportCtrl?.abort();
           passportAbortRef.current = null;
+          passportRenderAbortRef.current?.abort();
+          passportRenderAbortRef.current = null;
+          passportExportAbortRef.current?.abort();
+          passportExportAbortRef.current = null;
           passportRunRevRef.current += 1;
           passportRenderRevRef.current += 1;
           passportExportRevRef.current += 1;
@@ -1063,15 +1091,19 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
           }
         }
         if (!cutout && passportBgMode === 'color') {
+          if (!isCurrent()) return;
           const clean = await processImageCanvas(srcFile, {
             format: 'image/png',
             removeBg: { tolerance: passportTol, targetRGB: [255, 255, 255] },
-          });
+          }, runCtrl.signal);
+          if (clean.dataUrl && clean.dataUrl.startsWith('blob:')) {
+            try { URL.revokeObjectURL(clean.dataUrl); } catch { /* ignore */ }
+          }
           if (!isCurrent()) return;
           cutout = clean.blob;
         }
         if (!cutout) {
-          const img = await fileToImage(srcFile);
+          const img = await fileToImage(srcFile, runCtrl.signal);
           if (!isCurrent()) return;
           const c = document.createElement('canvas');
           c.width = img.naturalWidth; c.height = img.naturalHeight;
@@ -1092,7 +1124,7 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
           } catch { /* manual framing ready */ }
         }
         passportOriginalRef.current = srcFile;
-        const measured = await alphaBox(cutout);
+        const measured = await alphaBox(cutout, runCtrl.signal);
         if (!isCurrent()) return;
         passportCutoutRef.current = { blob: cutout, ...measured, face: cutoutFace };
         setPassportCutoutKey((k) => k + 1);
@@ -1561,6 +1593,10 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
               clearPassportTimeout();
               passportAbortRef.current?.abort();
               passportAbortRef.current = null;
+              passportRenderAbortRef.current?.abort();
+              passportRenderAbortRef.current = null;
+              passportExportAbortRef.current?.abort();
+              passportExportAbortRef.current = null;
               passportRunRevRef.current += 1;
               passportRenderRevRef.current += 1;
               passportExportRevRef.current += 1;

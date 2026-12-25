@@ -148,6 +148,37 @@ function callWorker(
   });
 }
 
+async function decodeBitmapAbortable(
+  file: File,
+  signal?: AbortSignal,
+  timeoutMs = 15_000,
+): Promise<ImageBitmap> {
+  if (signal?.aborted) throw new Error('Cancelled');
+  let abandoned = false;
+  const rawDecode = createImageBitmap(file);
+  rawDecode.then(
+    (lateBmp) => {
+      if (abandoned) {
+        try { lateBmp.close(); } catch { /* already closed */ }
+      }
+    },
+    () => { /* ignored after abort/timeout */ },
+  );
+  try {
+    return await awaitWithBounds(rawDecode, { signal, timeoutMs, label: 'Image decode' });
+  } catch (err) {
+    abandoned = true;
+    throw err;
+  }
+}
+
+function disposeOutputMap(outMap: Record<string, any> | null): void {
+  if (!outMap || typeof outMap !== 'object') return;
+  for (const key of Object.keys(outMap)) {
+    try { outMap[key]?.dispose?.(); } catch { /* ignore */ }
+  }
+}
+
 async function runU2NetCutoutMainThread(
   file: File,
   onProgress?: (p: CutoutProgress) => void,
@@ -160,83 +191,88 @@ async function runU2NetCutoutMainThread(
   if (signal?.aborted) throw new Error('Cancelled');
   onProgress?.({ stage: 'segmenting', pct: 10 });
 
-  const bmp = await createImageBitmap(file);
-  const { w, h } = clampDimensionsForMobile(bmp.width, bmp.height);
-  const S = 320;
-  const plane = S * S;
-
-  const small = document.createElement('canvas');
-  small.width = S;
-  small.height = S;
-  const sctx = small.getContext('2d')!;
-  sctx.drawImage(bmp, 0, 0, S, S);
-  const input = buildU2NetInput(sctx.getImageData(0, 0, S, S).data, S);
-
-  const inputName = session.inputNames[0] || 'input.1';
-  const tensor = new ort.Tensor('float32', input, [1, 3, S, S]);
+  let bmp: ImageBitmap | null = null;
   let outMap: Record<string, any> | null = null;
-  try {
-    outMap = await session.run({ [inputName]: tensor });
-  } finally {
-    tensor.dispose?.();
-  }
-  if (signal?.aborted) { bmp.close(); throw new Error('Cancelled'); }
-
-  const outName = session.outputNames[0] || Object.keys(outMap!)[0];
-  const raw = outMap![outName].data as Float32Array;
-  const alphaSmall = normalizeU2NetAlpha(raw, plane);
-  outMap![outName]?.dispose?.();
-
-  const maskCanvas = document.createElement('canvas');
-  maskCanvas.width = S;
-  maskCanvas.height = S;
-  const mctx = maskCanvas.getContext('2d')!;
-  const mimg = mctx.createImageData(S, S);
-  for (let i = 0; i < plane; i++) {
-    mimg.data[i * 4] = 255;
-    mimg.data[i * 4 + 1] = 255;
-    mimg.data[i * 4 + 2] = 255;
-    mimg.data[i * 4 + 3] = alphaSmall[i];
-  }
-  mctx.putImageData(mimg, 0, 0);
-
-  const fullMask = document.createElement('canvas');
-  fullMask.width = w;
-  fullMask.height = h;
-  const fmctx = fullMask.getContext('2d')!;
-  fmctx.imageSmoothingEnabled = true;
-  fmctx.imageSmoothingQuality = 'high';
-  fmctx.drawImage(maskCanvas, 0, 0, w, h);
-  const alphaData = fmctx.getImageData(0, 0, w, h).data;
-
+  let w = 0;
+  let h = 0;
   const outCanvas = document.createElement('canvas');
-  outCanvas.width = w;
-  outCanvas.height = h;
-  const octx = outCanvas.getContext('2d')!;
-  octx.drawImage(bmp, 0, 0, w, h);
-  bmp.close();
+  try {
+    bmp = await decodeBitmapAbortable(file, signal);
+    ({ w, h } = clampDimensionsForMobile(bmp.width, bmp.height));
+    const S = 320;
+    const plane = S * S;
 
-  const outImg = octx.getImageData(0, 0, w, h);
-  const px = outImg.data;
-  let transparent = 0;
-  const totalPx = w * h;
-  for (let i = 0; i < totalPx; i++) {
-    const a = alphaData[i * 4 + 3];
-    px[i * 4 + 3] = a;
-    if (a < 20) transparent++;
+    const small = document.createElement('canvas');
+    small.width = S;
+    small.height = S;
+    const sctx = small.getContext('2d')!;
+    sctx.drawImage(bmp, 0, 0, S, S);
+    const input = buildU2NetInput(sctx.getImageData(0, 0, S, S).data, S);
+
+    const inputName = session.inputNames[0] || 'input.1';
+    const tensor = new ort.Tensor('float32', input, [1, 3, S, S]);
+    try {
+      outMap = await session.run({ [inputName]: tensor });
+    } finally {
+      tensor.dispose?.();
+    }
+    if (signal?.aborted) throw new Error('Cancelled');
+
+    const outName = session.outputNames[0] || Object.keys(outMap!)[0];
+    const raw = outMap![outName].data as Float32Array;
+    const alphaSmall = normalizeU2NetAlpha(raw, plane);
+
+    const maskCanvas = document.createElement('canvas');
+    maskCanvas.width = S;
+    maskCanvas.height = S;
+    const mctx = maskCanvas.getContext('2d')!;
+    const mimg = mctx.createImageData(S, S);
+    for (let i = 0; i < plane; i++) {
+      mimg.data[i * 4] = 255;
+      mimg.data[i * 4 + 1] = 255;
+      mimg.data[i * 4 + 2] = 255;
+      mimg.data[i * 4 + 3] = alphaSmall[i];
+    }
+    mctx.putImageData(mimg, 0, 0);
+
+    const fullMask = document.createElement('canvas');
+    fullMask.width = w;
+    fullMask.height = h;
+    const fmctx = fullMask.getContext('2d')!;
+    fmctx.imageSmoothingEnabled = true;
+    fmctx.imageSmoothingQuality = 'high';
+    fmctx.drawImage(maskCanvas, 0, 0, w, h);
+    const alphaData = fmctx.getImageData(0, 0, w, h).data;
+
+    outCanvas.width = w;
+    outCanvas.height = h;
+    const octx = outCanvas.getContext('2d')!;
+    octx.drawImage(bmp, 0, 0, w, h);
+    const outImg = octx.getImageData(0, 0, w, h);
+    const px = outImg.data;
+    let transparent = 0;
+    const totalPx = w * h;
+    for (let i = 0; i < totalPx; i++) {
+      const a = alphaData[i * 4 + 3];
+      px[i * 4 + 3] = a;
+      if (a < 20) transparent++;
+    }
+    octx.putImageData(outImg, 0, 0);
+    const outBlob = await new Promise<Blob>((res, rej) =>
+      outCanvas.toBlob((b) => (b ? res(b) : rej(new Error('Could not encode cutout PNG'))), 'image/png'),
+    );
+    onProgress?.({ stage: 'segmenting', pct: 100 });
+    return {
+      blob: outBlob,
+      width: w,
+      height: h,
+      removed: transparent / Math.max(1, totalPx),
+      executionPath: 'main-thread',
+    };
+  } finally {
+    disposeOutputMap(outMap);
+    try { bmp?.close(); } catch { /* already closed */ }
   }
-  octx.putImageData(outImg, 0, 0);
-  const outBlob = await new Promise<Blob>((res, rej) =>
-    outCanvas.toBlob((b) => (b ? res(b) : rej(new Error('Could not encode cutout PNG'))), 'image/png'),
-  );
-  onProgress?.({ stage: 'segmenting', pct: 100 });
-  return {
-    blob: outBlob,
-    width: w,
-    height: h,
-    removed: transparent / Math.max(1, totalPx),
-    executionPath: 'main-thread',
-  };
 }
 
 async function detectFaceUltraFaceMainThread(
@@ -246,33 +282,39 @@ async function detectFaceUltraFaceMainThread(
   const { ort, session } = await getVerifiedSession('ultraface', { signal });
   if (signal?.aborted) throw new Error('Cancelled');
 
-  const bmp = await createImageBitmap(file);
-  const origW = bmp.width;
-  const origH = bmp.height;
-  const W = 320;
-  const H = 240;
-  const canvas = document.createElement('canvas');
-  canvas.width = W;
-  canvas.height = H;
-  const ctx = canvas.getContext('2d')!;
-  ctx.drawImage(bmp, 0, 0, W, H);
-  bmp.close();
-
-  const input = buildUltraFaceInput(ctx.getImageData(0, 0, W, H).data, W, H);
-  const inputName = session.inputNames[0] || 'input';
-  const tensor = new ort.Tensor('float32', input, [1, 3, H, W]);
+  let bmp: ImageBitmap | null = null;
   let out: Record<string, any> | null = null;
   try {
-    out = await session.run({ [inputName]: tensor });
+    bmp = await decodeBitmapAbortable(file, signal);
+    const origW = bmp.width;
+    const origH = bmp.height;
+    const W = 320;
+    const H = 240;
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d')!;
+    ctx.drawImage(bmp, 0, 0, W, H);
+    bmp.close();
+    bmp = null;
+
+    const input = buildUltraFaceInput(ctx.getImageData(0, 0, W, H).data, W, H);
+    const inputName = session.inputNames[0] || 'input';
+    const tensor = new ort.Tensor('float32', input, [1, 3, H, W]);
+    try {
+      out = await session.run({ [inputName]: tensor });
+    } finally {
+      tensor.dispose?.();
+    }
+    if (signal?.aborted) throw new Error('Cancelled');
+    const scores = (out!.scores?.data || out![session.outputNames[0]]?.data) as Float32Array;
+    const boxes = (out!.boxes?.data || out![session.outputNames[1]]?.data) as Float32Array;
+    const face = scores && boxes ? decodeUltraFaceBestBox(scores, boxes, origW, origH, 0.65) : null;
+    return face ? { ...face, executionPath: 'main-thread' } : null;
   } finally {
-    tensor.dispose?.();
+    disposeOutputMap(out);
+    try { bmp?.close(); } catch { /* already closed */ }
   }
-  const scores = (out!.scores?.data || out![session.outputNames[0]]?.data) as Float32Array;
-  const boxes = (out!.boxes?.data || out![session.outputNames[1]]?.data) as Float32Array;
-  const face = scores && boxes ? decodeUltraFaceBestBox(scores, boxes, origW, origH, 0.65) : null;
-  out!.scores?.dispose?.();
-  out!.boxes?.dispose?.();
-  return face ? { ...face, executionPath: 'main-thread' } : null;
 }
 
 /** Preserves Stage18 warmup behavior for unrelated tools without spawning Passport worker. */
