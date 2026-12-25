@@ -4,16 +4,31 @@
 const ONES = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
 const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
 
+function expandDecimalDigits(n: number): string {
+  const raw = String(n);
+  const sci = raw.match(/^(\d+)(?:\.(\d+))?[eE]([+-]?\d+)$/);
+  if (!sci) return raw.split('.')[1] || '';
+  const exp = Number(sci[3]);
+  const mant = sci[1] + (sci[2] || '');
+  const pointPos = sci[1].length + exp;
+  if (pointPos <= 0) return '0'.repeat(-pointPos) + mant;
+  return pointPos >= mant.length ? '' : mant.slice(pointPos);
+}
+
 export function numberToWords(n: number): string {
   if (!Number.isFinite(n)) throw new Error('Not a finite number.');
+  if (Math.abs(n) >= 1e15) throw new Error('Number must be below 1 quadrillion (1e15).');
   if (n === 0) return 'zero';
   if (n < 0) return 'minus ' + numberToWords(-n);
   const intPart = Math.floor(n);
   const frac = n - intPart;
-  let out = wordsBelowTrillion(intPart);
+  let out = intPart === 0 ? 'zero' : wordsBelowTrillion(intPart);
   if (frac > 0) {
-    const digits = String(n).split('.')[1] || '';
-    out += ' point ' + digits.split('').map((d) => ONES[Number(d)] || 'zero').join(' ');
+    const digits = expandDecimalDigits(n).replace(/0+$/, '');
+    if (digits.length > 20) throw new Error('Fractional precision exceeds 20 decimal places.');
+    if (digits) {
+      out += ' point ' + digits.split('').map((d) => ONES[Number(d)] || 'zero').join(' ');
+    }
   }
   return out;
 }
@@ -47,14 +62,23 @@ function wordsBelowTrillion(n: number): string {
 }
 
 export function amountInWords(n: number, currency: 'USD' | 'INR' | 'EUR' | 'GBP'): string {
+  if (!Number.isFinite(n)) throw new Error('Not a finite amount.');
+  if (Math.abs(n) >= 1e13) throw new Error('Amount must be below 10 trillion (safe cent range).');
   const units: Record<string, [string, string, string, string]> = {
     USD: ['dollar', 'dollars', 'cent', 'cents'], INR: ['rupee', 'rupees', 'paisa', 'paise'], EUR: ['euro', 'euros', 'cent', 'cents'], GBP: ['pound', 'pounds', 'penny', 'pennies'],
   };
-  const [unitS, unitP, subS, subP] = units[currency];
-  const sign = n < 0 ? 'minus ' : '';
-  const abs = Math.abs(n);
-  const whole = Math.floor(abs);
-  const cents = Math.round((abs - whole) * 100);
+  const tuple = units[currency];
+  if (!tuple) throw new Error(`Unsupported currency "${currency}".`);
+  const [unitS, unitP, subS, subP] = tuple;
+  const absVal = Math.abs(n);
+  const decWhole = Math.floor(absVal);
+  const fracStr = expandDecimalDigits(absVal);
+  const c2 = Number((fracStr + '00').slice(0, 2));
+  const roundUp = fracStr.length > 2 && Number(fracStr[2]) >= 5 ? 1 : 0;
+  const totalCents = decWhole * 100 + c2 + roundUp;
+  const sign = n < 0 && totalCents > 0 ? 'minus ' : '';
+  const whole = Math.floor(totalCents / 100);
+  const cents = totalCents % 100;
   const unitWord = whole === 1 ? unitS : unitP;
   let out = `${sign}${numberToWords(whole)} ${unitWord}`;
   if (cents > 0) out += ` and ${numberToWords(cents)} ${cents === 1 ? subS : subP}`;

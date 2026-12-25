@@ -152,8 +152,8 @@ interface Asn1Node {
   children?: Asn1Node[];
 }
 
-function parseAsn1(buf: Uint8Array, offset = 0, limit = buf.length): Asn1Node | null {
-  if (offset >= limit) return null;
+function parseAsn1(buf: Uint8Array, offset = 0, limit = buf.length, depth = 0): Asn1Node | null {
+  if (depth > 64 || offset >= limit) return null;
   const tag = buf[offset];
   const constructed = (tag & 0x20) !== 0;
   let pos = offset + 1;
@@ -163,21 +163,22 @@ function parseAsn1(buf: Uint8Array, offset = 0, limit = buf.length): Asn1Node | 
     const count = len & 0x7f;
     if (count === 0 || count > 4 || pos + count > limit) return null;
     len = 0;
-    for (let i = 0; i < count; i++) len = (len << 8) | buf[pos++];
+    for (let i = 0; i < count; i++) len = len * 256 + buf[pos++];
   }
   const headerLen = pos - offset;
   const end = pos + len;
-  if (end > limit) return null;
+  if (len < 0 || end < pos || end > limit) return null;
   const node: Asn1Node = { tag, constructed, start: offset, headerLen, len, end };
   if (constructed) {
     const children: Asn1Node[] = [];
     let c = pos;
     while (c < end) {
-      const ch = parseAsn1(buf, c, end);
-      if (!ch) break;
+      const ch = parseAsn1(buf, c, end, depth + 1);
+      if (!ch || ch.end <= c) return null;
       children.push(ch);
       c = ch.end;
     }
+    if (c !== end) return null;
     node.children = children;
   }
   return node;
@@ -185,16 +186,24 @@ function parseAsn1(buf: Uint8Array, offset = 0, limit = buf.length): Asn1Node | 
 
 function decodeOid(bytes: Uint8Array): string {
   if (!bytes.length) return '';
-  const parts: number[] = [Math.floor(bytes[0] / 40), bytes[0] % 40];
+  const subids: number[] = [];
   let val = 0;
-  for (let i = 1; i < bytes.length; i++) {
-    val = (val << 7) | (bytes[i] & 0x7f);
-    if ((bytes[i] & 0x80) === 0) {
-      parts.push(val);
+  let inSub = false;
+  for (let i = 0; i < bytes.length; i++) {
+    const b = bytes[i];
+    if (!inSub && b === 0x80) return ''; // X.690 non-minimal leading 0x80
+    val = val * 128 + (b & 0x7f);
+    if (!Number.isSafeInteger(val)) return '';
+    inSub = true;
+    if ((b & 0x80) === 0) {
+      subids.push(val);
       val = 0;
+      inSub = false;
     }
   }
-  return parts.join('.');
+  if (inSub || !subids.length) return '';
+  const first = subids[0] >= 80 ? [2, subids[0] - 80] : [Math.floor(subids[0] / 40), subids[0] % 40];
+  return [...first, ...subids.slice(1)].join('.');
 }
 
 const OID_NAMES: Record<string, string> = {
@@ -270,18 +279,25 @@ export async function inspectPemCertificate(input: string | Uint8Array): Promise
     if (!trimmed) throw new Error('Paste a PEM certificate or upload a .pem / .crt / .der file.');
     const m = trimmed.match(/-----BEGIN [^-]+-----([\s\S]+?)-----END [^-]+-----/);
     const b64 = (m ? m[1] : trimmed).replace(/\s+/g, '');
-    const bin = atob(b64);
+    let bin: string;
+    try {
+      bin = atob(b64);
+    } catch {
+      throw new Error('Invalid Base64 in PEM certificate.');
+    }
     der = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) der[i] = bin.charCodeAt(i);
   } else {
     der = input;
   }
+  if (!der.length) throw new Error('Certificate input is empty.');
+  if (der.length > 1024 * 1024) throw new Error('Certificate exceeds 1 MB safe inspection limit.');
 
   const sha256 = (await shaHex('SHA-256', der)).toUpperCase().match(/.{1,2}/g)?.join(':') || '';
   const sha1 = (await shaHex('SHA-1', der)).toUpperCase().match(/.{1,2}/g)?.join(':') || '';
 
   const root = parseAsn1(der);
-  if (!root || root.tag !== 0x30 || !root.children || root.children.length < 3) {
+  if (!root || root.end !== der.length || root.tag !== 0x30 || !root.children || root.children.length < 3) {
     return [
       `DER Size: ${der.length} bytes`,
       `SHA-256 Fingerprint: ${sha256}`,
