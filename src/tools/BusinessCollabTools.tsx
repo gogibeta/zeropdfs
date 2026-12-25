@@ -52,6 +52,8 @@ export default function BusinessCollabTools({ tool }: { tool: ToolDef }) {
     off.width = 900;
     off.height = 460;
     const octx = off.getContext('2d')!;
+    octx.fillStyle = '#ffffff';
+    octx.fillRect(0, 0, 900, 460);
     octx.drawImage(c, 0, 0);
     drawCaptionOnCanvas(octx, caption, 900, 460);
     off.toBlob((b) => b && downloadBlob(b, 'whiteboard.png'), 'image/png');

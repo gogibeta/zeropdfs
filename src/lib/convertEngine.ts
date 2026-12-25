@@ -41,6 +41,10 @@ export async function imagesToPdf(
   pageSize: 'fit' | 'a4' | 'letter' = 'fit',
   margin = 16
 ): Promise<Uint8Array> {
+  if (!files || files.length === 0) throw new Error('Select at least one image file to convert to PDF.');
+  if (!Number.isFinite(margin) || margin < 0 || margin > 200) {
+    throw new Error('Page margin must be a finite number between 0 and 200 pt.');
+  }
   const doc = await PDFDocument.create();
   for (const f of files) {
     const buf = await f.arrayBuffer();
@@ -598,6 +602,9 @@ export function encodeTiff(canvas: HTMLCanvasElement): Uint8Array {
   if (!Number.isInteger(w) || !Number.isInteger(h) || w <= 0 || h <= 0) {
     throw new Error('Canvas dimensions must be positive integers for TIFF encoding.');
   }
+  if (w * h > 64_000_000 || w * h * 3 + 256 > 0xffffffff) {
+    throw new Error('Canvas exceeds safe browser TIFF size limit (64 megapixels).');
+  }
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Unable to acquire 2D canvas context for TIFF encoding.');
   const img = ctx.getImageData(0, 0, w, h);
@@ -643,54 +650,63 @@ export async function pdfToImagesZip(
   dpi = 200,
   onProgress?: (p: number) => void
 ): Promise<Blob> {
-  const pdf = await loadPdfJs(bytes);
-  const scale = Math.max(1, Math.min(4.5, dpi / 72));
-  const zip = new JSZip();
-  for (let i = 1; i <= pdf.numPages; i++) {
-    const canvas = await renderPageToCanvas(pdf, i, scale);
-    const ext = format === 'tiff' ? 'tif' : format;
-    if (format === 'tiff') {
-      zip.file(`${stripExt(baseName)}_page_${String(i).padStart(3, '0')}.${ext}`, encodeTiff(canvas));
-    } else {
-      const mime = format === 'png' ? 'image/png' : format === 'webp' ? 'image/webp' : 'image/jpeg';
-      const dataUrl = canvas.toDataURL(mime, 0.95);
-      const raw = Uint8Array.from(atob(dataUrl.split(',')[1]), (c) => c.charCodeAt(0));
-      zip.file(`${stripExt(baseName)}_page_${String(i).padStart(3, '0')}.${ext}`, raw);
-    }
-    onProgress?.(Math.round((i / pdf.numPages) * 100));
+  if (!Number.isFinite(dpi) || dpi < 72 || dpi > 324) {
+    throw new Error('DPI must be between 72 and 324 (1.0x–4.5x PDF render scale).');
   }
-  return zip.generateAsync({ type: 'blob' });
+  const pdf = await loadPdfJs(bytes);
+  try {
+    if (pdf.numPages === 0) throw new Error('Cannot convert a 0-page PDF to images.');
+    const scale = dpi / 72;
+    const zip = new JSZip();
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const canvas = await renderPageToCanvas(pdf, i, scale);
+      const ext = format === 'tiff' ? 'tif' : format;
+      if (format === 'tiff') {
+        zip.file(`${stripExt(baseName)}_page_${String(i).padStart(3, '0')}.${ext}`, encodeTiff(canvas));
+      } else {
+        const mime = format === 'png' ? 'image/png' : format === 'webp' ? 'image/webp' : 'image/jpeg';
+        const dataUrl = canvas.toDataURL(mime, 0.95);
+        const raw = Uint8Array.from(atob(dataUrl.split(',')[1]), (c) => c.charCodeAt(0));
+        zip.file(`${stripExt(baseName)}_page_${String(i).padStart(3, '0')}.${ext}`, raw);
+      }
+      onProgress?.(Math.round((i / pdf.numPages) * 100));
+    }
+    return zip.generateAsync({ type: 'blob' });
+  } finally {
+    try { await pdf.loadingTask.destroy(); } catch { /* ignore */ }
+  }
 }
 
 export async function pdfToDocx(bytes: Uint8Array): Promise<Blob> {
   const pdf = await loadPdfJs(bytes);
-  const pages = await extractAllPagesText(bytes);
-  const children: Paragraph[] = [];
-  for (let idx = 0; idx < pdf.numPages; idx++) {
-    const txt = pages[idx] || '';
-    children.push(new Paragraph({ children: [new TextRun({ text: `Page ${idx + 1}`, bold: true, size: 24 })] }));
-    txt.split('\n').forEach((line) => {
-      if (line.trim()) children.push(new Paragraph({ children: [new TextRun({ text: line, size: 22 })] }));
-    });
-    // Keep the page's visuals: render the page and embed it, so diagrams,
-    // images and image-only slides survive the conversion. The old version
-    // was text-only — an 11.5 KB .docx out of a 2.75 MB slide deck, with
-    // every image dropped and image-only pages coming out empty.
-    try {
-      const canvas = await renderPageToCanvas(pdf, idx + 1, 2.0);
-      const dataUrl = canvas.toDataURL('image/png');
-      const raw = Uint8Array.from(atob(dataUrl.split(',')[1]), (c) => c.charCodeAt(0));
-      const maxW = 600;
-      const scale = Math.min(1, maxW / canvas.width);
-      children.push(new Paragraph({
-        children: [new ImageRun({ type: 'png', data: raw, transformation: { width: Math.round(canvas.width * scale), height: Math.round(canvas.height * scale) } })],
-      }));
-    } catch {
-      // A page that cannot render still keeps its extracted text above.
+  try {
+    if (pdf.numPages === 0) throw new Error('Cannot convert a 0-page PDF to DOCX.');
+    const pages = await extractAllPagesText(bytes);
+    const children: Paragraph[] = [];
+    for (let idx = 0; idx < pdf.numPages; idx++) {
+      const txt = pages[idx] || '';
+      children.push(new Paragraph({ children: [new TextRun({ text: `Page ${idx + 1}`, bold: true, size: 24 })] }));
+      txt.split('\n').forEach((line) => {
+        if (line.trim()) children.push(new Paragraph({ children: [new TextRun({ text: line, size: 22 })] }));
+      });
+      try {
+        const canvas = await renderPageToCanvas(pdf, idx + 1, 2.0);
+        const dataUrl = canvas.toDataURL('image/png');
+        const raw = Uint8Array.from(atob(dataUrl.split(',')[1]), (c) => c.charCodeAt(0));
+        const maxW = 600;
+        const scale = Math.min(1, maxW / canvas.width);
+        children.push(new Paragraph({
+          children: [new ImageRun({ type: 'png', data: raw, transformation: { width: Math.round(canvas.width * scale), height: Math.round(canvas.height * scale) } })],
+        }));
+      } catch {
+        // A page that cannot render still keeps its extracted text above.
+      }
     }
+    const doc = new Document({ sections: [{ children }] });
+    return Packer.toBlob(doc);
+  } finally {
+    try { await pdf.loadingTask.destroy(); } catch { /* ignore */ }
   }
-  const doc = new Document({ sections: [{ children }] });
-  return Packer.toBlob(doc);
 }
 
 export async function pdfToExcelOrCsv(bytes: Uint8Array, format: 'xlsx' | 'csv'): Promise<Blob> {
@@ -717,15 +733,20 @@ export async function pdfToExcelOrCsv(bytes: Uint8Array, format: 'xlsx' | 'csv')
 
 export async function pdfToPptx(bytes: Uint8Array): Promise<Blob> {
   const pdf = await loadPdfJs(bytes);
-  const pptx = new PptxGenJS();
-  pptx.layout = 'LAYOUT_16x9';
-  for (let i = 1; i <= pdf.numPages; i++) {
-    const canvas = await renderPageToCanvas(pdf, i, 2.5);
-    const dataUrl = canvas.toDataURL('image/png');
-    const slide = pptx.addSlide();
-    slide.addImage({ data: dataUrl, x: 0.2, y: 0.2, w: 9.6, h: 5.2, sizing: { type: 'contain', w: 9.6, h: 5.2 } });
+  try {
+    if (pdf.numPages === 0) throw new Error('Cannot convert a 0-page PDF to PPTX.');
+    const pptx = new PptxGenJS();
+    pptx.layout = 'LAYOUT_16x9';
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const canvas = await renderPageToCanvas(pdf, i, 2.5);
+      const dataUrl = canvas.toDataURL('image/png');
+      const slide = pptx.addSlide();
+      slide.addImage({ data: dataUrl, x: 0.2, y: 0.2, w: 9.6, h: 5.2, sizing: { type: 'contain', w: 9.6, h: 5.2 } });
+    }
+    return (await pptx.write({ outputType: 'blob' })) as Blob;
+  } finally {
+    try { await pdf.loadingTask.destroy(); } catch { /* ignore */ }
   }
-  return (await pptx.write({ outputType: 'blob' })) as Blob;
 }
 
 export async function pdfToHtml(bytes: Uint8Array, title: string): Promise<string> {
