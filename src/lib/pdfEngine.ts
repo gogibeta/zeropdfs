@@ -113,10 +113,19 @@ export async function splitPdfToZip(bytes: Uint8Array, baseName: string, ranges?
   return zip.generateAsync({ type: 'blob' });
 }
 
-export async function splitPdfBySize(bytes: Uint8Array, maxBytes: number, baseName: string): Promise<{ zip: Blob; partCount: number }> {
+export async function splitPdfBySize(
+  bytes: Uint8Array,
+  maxBytes: number,
+  baseName: string,
+): Promise<{ zip: Blob; partCount: number; oversizedPages: number[]; maxPartBytes: number }> {
+  if (!Number.isFinite(maxBytes) || maxBytes <= 0) {
+    throw new Error('Maximum part size must be a positive number of bytes.');
+  }
   const src = await PDFDocument.load(bytes, { ignoreEncryption: true });
   const total = src.getPageCount();
   const zip = new JSZip();
+  const oversizedPages: number[] = [];
+  let maxPartBytes = 0;
   let start = 0;
   let part = 1;
   while (start < total) {
@@ -131,18 +140,22 @@ export async function splitPdfBySize(bytes: Uint8Array, maxBytes: number, baseNa
       if (saved.byteLength <= maxBytes || end === start) {
         lastValidBytes = saved;
         end++;
-        if (saved.byteLength > maxBytes) break;
+        if (saved.byteLength > maxBytes) {
+          oversizedPages.push(start + 1);
+          break;
+        }
       } else {
         break;
       }
     }
     if (lastValidBytes) {
+      if (lastValidBytes.byteLength > maxPartBytes) maxPartBytes = lastValidBytes.byteLength;
       zip.file(`${stripExt(baseName)}_part_${String(part).padStart(2, '0')}.pdf`, lastValidBytes);
       part++;
     }
     start = end;
   }
-  return { zip: await zip.generateAsync({ type: 'blob' }), partCount: part - 1 };
+  return { zip: await zip.generateAsync({ type: 'blob' }), partCount: part - 1, oversizedPages, maxPartBytes };
 }
 
 export async function splitPdfInHalf(bytes: Uint8Array, mode: 'document' | 'slice-vertical' | 'slice-horizontal'): Promise<Uint8Array | Blob> {

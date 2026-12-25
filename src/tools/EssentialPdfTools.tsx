@@ -82,7 +82,7 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
   const [targetKB, setTargetKB] = useState<number>(Number(tool.preset?.targetKB || 0));
   const [singleTargetText, setSingleTargetText] = useState('0');
   const [allowSingleRaster, setAllowSingleRaster] = useState(false);
-  const [sizeCapKB, setSizeCapKB] = useState(500);
+  const [sizeCapKB, setSizeCapKB] = useState('500');
   const [halfMode, setHalfMode] = useState<'document' | 'slice-vertical' | 'slice-horizontal'>('slice-vertical');
   const [phrase, setPhrase] = useState('Invoice');
   const [nup, setNup] = useState<2 | 4 | 6 | 9 | 16>(4);
@@ -470,9 +470,24 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
           setStatus(`Cropped/resized (${formatBytes(out.byteLength)}).`);
         }
       } else if (slug === 'split-pdf-by-size') {
-        const res = await splitPdfBySize(bytes0, Math.max(20, sizeCapKB) * 1024, base);
+        const trimmedCap = sizeCapKB.trim();
+        const capNum = Number(trimmedCap);
+        const MAX_CAP_KB = 500_000;
+        if (!trimmedCap || !Number.isFinite(capNum) || capNum < 20 || capNum > MAX_CAP_KB) {
+          throw new Error(`Enter a valid max size between 20 KB and ${MAX_CAP_KB.toLocaleString()} KB.`);
+        }
+        const maxPartBytes = Math.round(capNum * 1024);
+        if (!Number.isSafeInteger(maxPartBytes) || maxPartBytes < 20 * 1024) {
+          throw new Error('Max size per part is outside the safe byte range.');
+        }
+        const res = await splitPdfBySize(bytes0, maxPartBytes, base);
         saveBlob(res.zip, `${base}_parts.zip`);
-        setStatus(`Split into ${res.partCount} measured part(s) under ${sizeCapKB} KB.`);
+        const overs = (res as { oversizedPages?: number[] }).oversizedPages ?? [];
+        setStatus(
+          overs.length
+            ? `Split into ${res.partCount} part(s); page(s) ${overs.join(', ')} individually exceed ${capNum} KB and were kept as standalone part(s).`
+            : `Split into ${res.partCount} measured part(s) at or below ${capNum} KB.`
+        );
       } else if (slug === 'split-pdf-in-half') {
         const res = await splitPdfInHalf(bytes0, halfMode);
         if (res instanceof Blob) saveBlob(res, `${base}_halves.zip`);
@@ -800,7 +815,7 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
       {slug === 'split-pdf-by-size' && (
         <label className="block max-w-xs text-xs space-y-1">
           <span className="font-medium">Max Size per Part (KB)</span>
-          <input type="number" min={20} value={sizeCapKB} onChange={(e) => setSizeCapKB(Number(e.target.value))} className="input-field" />
+          <input type="number" min={20} max={500000} value={sizeCapKB} onChange={(e) => setSizeCapKB(e.target.value)} className="input-field" />
         </label>
       )}
 
