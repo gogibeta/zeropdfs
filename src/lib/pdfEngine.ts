@@ -385,30 +385,77 @@ export async function cropOrResizePdf(
   bytes: Uint8Array,
   opts: { marginTop: number; marginRight: number; marginBottom: number; marginLeft: number; preset?: 'keep' | 'a4' | 'letter' }
 ): Promise<Uint8Array> {
+  const { marginTop, marginRight, marginBottom, marginLeft } = opts;
+  for (const [name, val] of [
+    ['marginTop', marginTop],
+    ['marginRight', marginRight],
+    ['marginBottom', marginBottom],
+    ['marginLeft', marginLeft],
+  ] as const) {
+    if (!Number.isFinite(val) || val < 0) {
+      throw new Error(`Invalid ${name}: must be a finite non-negative number in points.`);
+    }
+  }
   const src = await PDFDocument.load(bytes, { ignoreEncryption: true });
+  const srcPages = src.getPages();
+  if (srcPages.length === 0) throw new Error('Cannot crop or resize a 0-page PDF.');
+  const MIN_DIM = 20;
   if (opts.preset && opts.preset !== 'keep') {
     const [tw, th] = opts.preset === 'a4' ? PageSizes.A4 : PageSizes.Letter;
+    const availW = tw - marginLeft - marginRight;
+    const availH = th - marginTop - marginBottom;
+    if (availW < MIN_DIM || availH < MIN_DIM) {
+      throw new Error(`Margins exceed target ${opts.preset.toUpperCase()} dimensions (minimum remaining ${MIN_DIM}x${MIN_DIM} pt).`);
+    }
     const out = await PDFDocument.create();
-    const embedded = await out.embedPdf(src, src.getPageIndices());
-    for (const ep of embedded) {
-      const page = out.addPage([tw, th]);
-      const scale = Math.min((tw - opts.marginLeft - opts.marginRight) / ep.width, (th - opts.marginTop - opts.marginBottom) / ep.height);
+    for (let i = 0; i < srcPages.length; i++) {
+      const sp = srcPages[i];
+      const crop = sp.getCropBox();
+      if (!Number.isFinite(crop.width) || !Number.isFinite(crop.height) || crop.width <= 0 || crop.height <= 0) {
+        throw new Error(`Page ${i + 1} has non-positive CropBox dimensions.`);
+      }
+      // Embed clipped strictly to the source page's visible CropBox (visual clipping, not destructive redaction)
+      const ep = await out.embedPage(sp, {
+        left: crop.x,
+        bottom: crop.y,
+        right: crop.x + crop.width,
+        top: crop.y + crop.height,
+      });
+      const rot = (((sp.getRotation().angle || 0) % 360) + 360) % 360;
+      const visW = rot === 90 || rot === 270 ? ep.height : ep.width;
+      const visH = rot === 90 || rot === 270 ? ep.width : ep.height;
+      const scale = Math.min(availW / visW, availH / visH);
       const dw = ep.width * scale;
       const dh = ep.height * scale;
-      page.drawPage(ep, { x: (tw - dw) / 2, y: (th - dh) / 2, width: dw, height: dh });
+      const bx = marginLeft + (availW - visW * scale) / 2;
+      const by = marginBottom + (availH - visH * scale) / 2;
+      let x = bx, y = by, ccw = 0;
+      if (rot === 90) { x = bx; y = by + dw; ccw = -90; }
+      else if (rot === 180) { x = bx + dw; y = by + dh; ccw = 180; }
+      else if (rot === 270) { x = bx + dh; y = by; ccw = 90; }
+      const page = out.addPage([tw, th]);
+      page.drawPage(ep, { x, y, width: dw, height: dh, rotate: degrees(ccw) });
     }
-    return out.save({ useObjectStreams: true });
+    return out.save({ useObjectStreams: true, addDefaultPage: false });
   }
-  src.getPages().forEach((p) => {
-    const { width, height } = p.getSize();
-    const x = Math.min(width - 20, Math.max(0, opts.marginLeft));
-    const y = Math.min(height - 20, Math.max(0, opts.marginBottom));
-    const w = Math.max(20, width - opts.marginLeft - opts.marginRight);
-    const h = Math.max(20, height - opts.marginTop - opts.marginBottom);
+  srcPages.forEach((p, idx) => {
+    const crop = p.getCropBox();
+    const rot = ((p.getRotation().angle % 360) + 360) % 360;
+    let pdfLeft = marginLeft, pdfRight = marginRight, pdfBottom = marginBottom, pdfTop = marginTop;
+    if (rot === 90) { pdfLeft = marginTop; pdfRight = marginBottom; pdfBottom = marginLeft; pdfTop = marginRight; }
+    else if (rot === 180) { pdfLeft = marginRight; pdfRight = marginLeft; pdfBottom = marginTop; pdfTop = marginBottom; }
+    else if (rot === 270) { pdfLeft = marginBottom; pdfRight = marginTop; pdfBottom = marginRight; pdfTop = marginLeft; }
+    const w = crop.width - pdfLeft - pdfRight;
+    const h = crop.height - pdfTop - pdfBottom;
+    if (w < MIN_DIM || h < MIN_DIM) {
+      throw new Error(`Margins exceed visible CropBox on page ${idx + 1} (minimum remaining ${MIN_DIM}x${MIN_DIM} pt).`);
+    }
+    const x = crop.x + pdfLeft;
+    const y = crop.y + pdfBottom;
     p.setCropBox(x, y, w, h);
     p.setMediaBox(x, y, w, h);
   });
-  return src.save({ useObjectStreams: true });
+  return src.save({ useObjectStreams: true, addDefaultPage: false });
 }
 
 export async function nUpPdf(bytes: Uint8Array, pagesPerSheet: 2 | 4 | 6 | 9 | 16, landscape = true): Promise<Uint8Array> {
