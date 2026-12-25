@@ -109,16 +109,27 @@ export function romanToInt(s: string): number {
 
 // ----------------------------------------------------------------- Fractions
 export function gcd2(a: number, b: number): number {
-  a = Math.abs(Math.round(a)); b = Math.abs(Math.round(b));
-  while (b) { const t = a % b; a = b; b = t; }
-  return a;
+  if (!Number.isFinite(a) || !Number.isFinite(b)) throw new Error('GCD inputs must be finite numbers.');
+  let x = Math.abs(Math.round(a)), y = Math.abs(Math.round(b));
+  if (!Number.isSafeInteger(x) || !Number.isSafeInteger(y)) throw new Error('GCD inputs exceed safe integer precision.');
+  while (y !== 0) { const t = x % y; x = y; y = t; }
+  return x;
 }
-export function gcdN(nums: number[]): number { return nums.reduce((g, n) => gcd2(g, n), 0); }
+export function gcdN(nums: number[]): number {
+  if (!nums.length) throw new Error('Enter at least one integer.');
+  return nums.reduce((g, n) => gcd2(g, n), 0);
+}
 export function lcm2(a: number, b: number): number {
   const g = gcd2(a, b);
-  return g === 0 ? 0 : Math.abs(Math.round(a) * Math.round(b)) / g;
+  if (g === 0) return 0;
+  const prod = (Math.abs(Math.round(a)) / g) * Math.abs(Math.round(b));
+  if (!Number.isSafeInteger(prod)) throw new Error('LCM result exceeds safe integer precision.');
+  return prod;
 }
-export function lcmN(nums: number[]): number { return nums.reduce((l, n) => lcm2(l, n), 1); }
+export function lcmN(nums: number[]): number {
+  if (!nums.length) throw new Error('Enter at least one integer.');
+  return nums.reduce((l, n) => lcm2(l, n), 1);
+}
 
 export interface Frac { num: number; den: number }
 export function parseFraction(s: string): Frac {
@@ -201,8 +212,12 @@ export function savingsMonths(target: number, monthly: number, annualRatePct: nu
   return { months, contributed, interest: Math.max(0, Math.round(fv - contributed)) };
 }
 export function annualizedRoi(start: number, end: number, years: number): number {
+  if (!Number.isFinite(start) || !Number.isFinite(end) || !Number.isFinite(years)) throw new Error('Investment values and years held must be finite numbers.');
   if (start <= 0 || years <= 0) throw new Error('Investment and years held must be above zero.');
-  return (Math.pow(end / start, 1 / years) - 1) * 100;
+  if (end < 0) throw new Error('Ending value cannot be negative for annualized ROI.');
+  const roi = (Math.pow(end / start, 1 / years) - 1) * 100;
+  if (!Number.isFinite(roi)) throw new Error('Annualized ROI exceeded finite floating-point range.');
+  return roi;
 }
 
 // ------------------------------------------------------------------- Dates

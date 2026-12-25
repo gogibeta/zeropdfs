@@ -451,6 +451,20 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
   if (s === 'age-calculator') {
     const dob = new Date(date1 + 'T00:00:00');
     const asOf = new Date(date2 + 'T00:00:00');
+    const invalidDates = Number.isNaN(dob.getTime()) || Number.isNaN(asOf.getTime()) || asOf < dob;
+    if (invalidDates) {
+      return (
+        <div className="space-y-4 text-xs">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label>Date of Birth <input type="date" value={date1} onChange={(e) => setDate1(e.target.value)} className="input-field mt-1" /></label>
+            <label>Calculate Age On <input type="date" value={date2} onChange={(e) => setDate2(e.target.value)} className="input-field mt-1" /></label>
+          </div>
+          <div role="alert" className="rounded-xl border border-red-300 bg-red-50 dark:bg-red-950/30 p-4 font-mono text-red-700 dark:text-red-300">
+            {Number.isNaN(dob.getTime()) || Number.isNaN(asOf.getTime()) ? 'Select valid dates for both fields.' : 'Target date must be on or after Date of Birth.'}
+          </div>
+        </div>
+      );
+    }
     let yrs = asOf.getFullYear() - dob.getFullYear();
     let mos = asOf.getMonth() - dob.getMonth();
     let days = asOf.getDate() - dob.getDate();
@@ -849,6 +863,17 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
   if (s.includes('date') || s.includes('timestamp') || s === 'add-days' || s === 'working-days' || s === 'week-number' || s === 'iso-8601-formatter') {
     const d1 = new Date(date1 + 'T00:00:00');
     const d2 = new Date(date2 + 'T00:00:00');
+    if (Number.isNaN(d1.getTime()) || Number.isNaN(d2.getTime())) {
+      return (
+        <div className="space-y-4 text-xs">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label>Start Date <input type="date" value={date1} onChange={(e) => setDate1(e.target.value)} className="input-field mt-1" /></label>
+            <label>End Date <input type="date" value={date2} onChange={(e) => setDate2(e.target.value)} className="input-field mt-1" /></label>
+          </div>
+          <div role="alert" className="rounded-xl border border-red-300 bg-red-50 dark:bg-red-950/30 p-4 font-mono text-red-700 dark:text-red-300">Select valid start and end dates.</div>
+        </div>
+      );
+    }
     const diffDays = Math.round((d2.getTime() - d1.getTime()) / 86400000);
     let workDays = 0;
     const step = diffDays >= 0 ? 1 : -1;
@@ -1164,18 +1189,23 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
       return `x₁ = ${((-b + Math.sqrt(disc)) / (2 * a)).toFixed(4)} • x₂ = ${((-b - Math.sqrt(disc)) / (2 * a)).toFixed(4)} (Δ = ${disc.toFixed(2)})`;
     }
     if (s === 'gcd-lcm') {
-      // The third number used to be ignored — it now joins the calculation
-      // (leave it 0 for a two-number result).
-      const nums = c !== 0 ? [Math.round(a), Math.round(b), Math.round(c)] : [Math.round(a), Math.round(b)];
-      return `GCD(${nums.join(', ')}) = ${gcdN(nums)} • LCM = ${lcmN(nums)}`;
+      try {
+        const nums = c !== 0 ? [Math.round(a), Math.round(b), Math.round(c)] : [Math.round(a), Math.round(b)];
+        return `GCD(${nums.join(', ')}) = ${gcdN(nums)} • LCM = ${lcmN(nums)}`;
+      } catch (e: any) {
+        return `Error: ${e?.message || 'Enter finite safe integers.'}`;
+      }
     }
     if (s === 'exponent-calculator') return `${a}^${b} = ${Math.pow(a, b).toPrecision(10)}`;
     if (s === 'logarithm-calculator') return `log₁₀(${a}) = ${Math.log10(Math.max(1e-12, a)).toFixed(6)} • ln(${a}) = ${Math.log(Math.max(1e-12, a)).toFixed(6)}`;
     if (s === 'modulo-calculator') return `${a} mod ${b} = ${b ? (((a % b) + b) % b) : 'undefined'}`;
     if (s === 'prime-checker') {
-      const n = Math.floor(Math.abs(a));
+      if (!Number.isFinite(a) || !Number.isInteger(a) || a < 0) return 'Enter a non-negative whole number.';
+      if (a > 1e12) return 'Enter a whole number up to 1,000,000,000,000 (1e12) for instant browser checking.';
+      const n = a;
       let prime = n > 1;
-      for (let i = 2; i * i <= n; i++) if (n % i === 0) { prime = false; break; }
+      if (n > 2 && n % 2 === 0) prime = false;
+      for (let i = 3; prime && i * i <= n; i += 2) if (n % i === 0) prime = false;
       return `${n} is ${prime ? 'a PRIME number' : 'NOT prime'}`;
     }
     if (s === 'number-base-converter') {
@@ -1191,9 +1221,12 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
     if (s === 'px-to-rem') return `${a}px = ${(a / Math.max(1, b || 16)).toFixed(4)}rem (base ${b || 16}px)`;
     if (s === 'golden-ratio') return `φ Ratio: Long = ${(a * 1.618034).toFixed(2)} • Short = ${(a / 1.618034).toFixed(2)}`;
     if (s === 'ratio-calculator' || s === 'proportion-calculator') {
-      // "Simplified Ratio" used to echo the input unsimplified (2:4, 6:9).
-      const [sa, sb] = simplifyRatio(a, b);
-      return `Simplified Ratio: ${sa}:${sb} • If first = ${c}, second = ${a ? ((b * c) / a).toFixed(3) : 0}`;
+      try {
+        const [sa, sb] = simplifyRatio(a, b);
+        return `Simplified Ratio: ${sa}:${sb} • If first = ${c}, second = ${a ? ((b * c) / a).toFixed(3) : 0}`;
+      } catch (e: any) {
+        return `Error: ${e?.message || 'Enter finite safe integers.'}`;
+      }
     }
     return `Result (${a}, ${b}): ${(a * (1 + b / 100)).toFixed(2)} • Difference: ${(a - b).toFixed(2)} • Ratio: ${b ? (a / b).toFixed(4) : '0'}`;
   };

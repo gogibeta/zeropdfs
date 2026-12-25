@@ -65,27 +65,21 @@ export function cryptoRandomInt(max: number): number {
 }
 
 export function generateSecurePassword(length: number, opts: { upper: boolean; lower: boolean; digits: boolean; symbols: boolean }): string {
-  let chars = '';
-  if (opts.upper) chars += 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-  if (opts.lower) chars += 'abcdefghijkmnopqrstuvwxyz';
-  if (opts.digits) chars += '23456789';
-  if (opts.symbols) chars += '!@#$%^&*()-_=+[]{}';
-  if (!chars) {
-    throw new Error('Select at least one character set (A–Z, a–z, 0–9, or symbols).');
+  const pools: string[] = [];
+  if (opts.upper) pools.push('ABCDEFGHJKLMNPQRSTUVWXYZ');
+  if (opts.lower) pools.push('abcdefghijkmnopqrstuvwxyz');
+  if (opts.digits) pools.push('23456789');
+  if (opts.symbols) pools.push('!@#$%^&*()-_=+[]{}');
+  if (!pools.length) throw new Error('Select at least one character set (A–Z, a–z, 0–9, or symbols).');
+  if (!Number.isInteger(length) || length < 4 || length > 128) throw new Error('Length must be a whole number between 4 and 128.');
+  const allChars = pools.join('');
+  const chars: string[] = pools.map((pool) => pool[cryptoRandomInt(pool.length)]);
+  while (chars.length < length) chars.push(allChars[cryptoRandomInt(allChars.length)]);
+  for (let i = chars.length - 1; i > 0; i--) {
+    const j = cryptoRandomInt(i + 1);
+    const tmp = chars[i]; chars[i] = chars[j]; chars[j] = tmp;
   }
-  if (!Number.isInteger(length) || length < 4 || length > 128) {
-    throw new Error('Length must be a whole number between 4 and 128.');
-  }
-  const limit = Math.floor(0x100000000 / chars.length) * chars.length;
-  const buf = new Uint32Array(Math.max(16, length * 2));
-  let out = '';
-  while (out.length < length) {
-    crypto.getRandomValues(buf);
-    for (let i = 0; i < buf.length && out.length < length; i++) {
-      if (buf[i] < limit) out += chars[buf[i] % chars.length];
-    }
-  }
-  return out;
+  return chars.join('');
 }
 
 export function generateNanoId(length = 21): string {
@@ -101,14 +95,15 @@ export function generateNanoId(length = 21): string {
 export function decodeJwt(token: string) {
   const trimmed = token.trim();
   const parts = trimmed.split('.');
-  if (parts.length < 2) throw new Error('Invalid JWT format (expected header.payload.signature)');
+  if (parts.length !== 3 || !parts[0] || !parts[1]) throw new Error('Invalid JWT format (expected 3 dot-separated segments: header.payload.signature).');
   const header = decodeProtectedHeader(trimmed);
   const payload = joseDecodeJwt(trimmed);
-  const expired = typeof payload.exp === 'number' ? payload.exp * 1000 < Date.now() : null;
-  return { header, payload, signature: parts[2] || '', expired };
+  const expired = typeof payload.exp === 'number' && Number.isFinite(payload.exp) ? payload.exp * 1000 < Date.now() : null;
+  return { header, payload, signature: parts[2], expired, verified: false as const };
 }
 
 export async function signJwtHs256(payload: Record<string, unknown>, secret: string): Promise<string> {
+  if (!secret || secret.length === 0) throw new Error('JWT signing secret must not be empty.');
   const key = new TextEncoder().encode(secret);
   const jwt = new SignJWT(payload as any).setProtectedHeader({ alg: 'HS256', typ: 'JWT' });
   if (payload.iat === undefined) jwt.setIssuedAt();
@@ -116,9 +111,12 @@ export async function signJwtHs256(payload: Record<string, unknown>, secret: str
 }
 
 export async function verifyJwtHs256(token: string, secret: string): Promise<{ valid: boolean; header?: Record<string, unknown>; payload?: Record<string, unknown>; error?: string }> {
+  if (!secret || secret.length === 0) return { valid: false, error: 'JWT verification secret must not be empty.' };
+  const trimmed = token.trim();
+  if (trimmed.split('.').length !== 3) return { valid: false, error: 'Invalid JWT format (expected 3 segments).' };
   try {
     const key = new TextEncoder().encode(secret);
-    const { payload, protectedHeader } = await jwtVerify(token.trim(), key, { algorithms: ['HS256', 'HS384', 'HS512'] });
+    const { payload, protectedHeader } = await jwtVerify(trimmed, key, { algorithms: ['HS256', 'HS384', 'HS512'] });
     return { valid: true, header: protectedHeader as Record<string, unknown>, payload: payload as Record<string, unknown> };
   } catch (e: any) {
     return { valid: false, error: e?.message || 'Signature verification failed' };
