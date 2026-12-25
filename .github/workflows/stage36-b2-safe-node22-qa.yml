@@ -1,0 +1,33 @@
+name: Stage36 B2 two safe helper changes isolated Node22 QA
+on:
+  push:
+    branches: ['zeropdf-review/stage36-b2-safe-node22-qa']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Verify exact product parent and QA-only delta
+        run: |
+          test "$(git rev-parse HEAD^)" = "7206a152385b6ad9bd5107f89fbf72fc5f00115d"
+          test "$(git rev-parse HEAD^^{tree})" = "1cf0000cdb3452318470a467f581cdc586c922c7"
+          test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/stage36-b2-safe-node22-qa.yml"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --version && npm --version && npm ci
+      - run: npm run test:sitemap
+      - run: npm run build
+        env:
+          ASTRO_TELEMETRY_DISABLED: '1'
+          NODE_OPTIONS: '--max-old-space-size=4096'
+      - run: node scripts/test-all-tools.mjs && node scripts/test-real-e2e.mjs
+      - name: Verify unchanged Passport runtime
+        run: |
+          test "$(sha256sum dist/vendor/ort-1.21.0/ort-wasm-simd-threaded.wasm | cut -d' ' -f1)" = "06b3f98e5aa2fffec1e3ac57a48bf1073828c6624e14d210750bc596c2e35d65"
