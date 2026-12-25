@@ -161,6 +161,7 @@ export async function splitPdfBySize(
 export async function splitPdfInHalf(bytes: Uint8Array, mode: 'document' | 'slice-vertical' | 'slice-horizontal'): Promise<Uint8Array | Blob> {
   const src = await PDFDocument.load(bytes, { ignoreEncryption: true });
   const total = src.getPageCount();
+  if (total === 0) throw new Error('Cannot split a 0-page PDF.');
   if (mode === 'document') {
     const mid = Math.ceil(total / 2);
     const zip = new JSZip();
@@ -169,29 +170,42 @@ export async function splitPdfInHalf(bytes: Uint8Array, mode: 'document' | 'slic
       const out = await PDFDocument.create();
       const copied = await out.copyPages(src, Array.from({ length: to - from }, (_, i) => from + i));
       copied.forEach((p) => out.addPage(p));
-      zip.file(`${label}.pdf`, await out.save({ useObjectStreams: true }));
+      zip.file(`${label}.pdf`, await out.save({ useObjectStreams: true, addDefaultPage: false }));
     }
     return zip.generateAsync({ type: 'blob' });
   }
   const out = await PDFDocument.create();
   for (let i = 0; i < total; i++) {
     const [p1, p2] = await out.copyPages(src, [i, i]);
-    const { width, height } = p1.getSize();
-    if (mode === 'slice-vertical') {
-      p1.setCropBox(0, 0, width / 2, height);
-      p1.setMediaBox(0, 0, width / 2, height);
-      p2.setCropBox(width / 2, 0, width / 2, height);
-      p2.setMediaBox(width / 2, 0, width / 2, height);
+    const crop = p1.getCropBox();
+    const rot = ((p1.getRotation().angle % 360) + 360) % 360;
+    const swapped = rot === 90 || rot === 270;
+    const cutPdfX = (mode === 'slice-vertical') !== swapped;
+    let box1: [number, number, number, number];
+    let box2: [number, number, number, number];
+    if (cutPdfX) {
+      const hw = crop.width / 2;
+      const lowX: [number, number, number, number] = [crop.x, crop.y, hw, crop.height];
+      const highX: [number, number, number, number] = [crop.x + hw, crop.y, hw, crop.height];
+      const reverseOrder = rot === 180 || rot === 270;
+      box1 = reverseOrder ? highX : lowX;
+      box2 = reverseOrder ? lowX : highX;
     } else {
-      p1.setCropBox(0, height / 2, width, height / 2);
-      p1.setMediaBox(0, height / 2, width, height / 2);
-      p2.setCropBox(0, 0, width, height / 2);
-      p2.setMediaBox(0, 0, width, height / 2);
+      const hh = crop.height / 2;
+      const lowY: [number, number, number, number] = [crop.x, crop.y, crop.width, hh];
+      const highY: [number, number, number, number] = [crop.x, crop.y + hh, crop.width, hh];
+      const highFirst = rot === 0 || rot === 270;
+      box1 = highFirst ? highY : lowY;
+      box2 = highFirst ? lowY : highY;
     }
+    p1.setCropBox(...box1);
+    p1.setMediaBox(...box1);
+    p2.setCropBox(...box2);
+    p2.setMediaBox(...box2);
     out.addPage(p1);
     out.addPage(p2);
   }
-  return out.save({ useObjectStreams: true });
+  return out.save({ useObjectStreams: true, addDefaultPage: false });
 }
 
 export async function splitByTextOrBookmarks(
@@ -458,9 +472,11 @@ export async function flipPdf(bytes: Uint8Array, direction: 'horizontal' | 'vert
 }
 
 export async function alternateMixPdfs(files: File[], reverseSecond = false): Promise<Uint8Array> {
+  if (!files || files.length === 0) throw new Error('Select at least one PDF file to mix.');
   const docs = await Promise.all(files.map(async (f) => PDFDocument.load(await ensureDecrypted(new Uint8Array(await f.arrayBuffer())), { ignoreEncryption: true })));
+  const maxPages = docs.reduce((m, d) => Math.max(m, d.getPageCount()), 0);
+  if (maxPages === 0) throw new Error('Input PDFs contain no pages to mix.');
   const out = await PDFDocument.create();
-  const maxPages = Math.max(...docs.map((d) => d.getPageCount()));
   for (let p = 0; p < maxPages; p++) {
     for (let d = 0; d < docs.length; d++) {
       const count = docs[d].getPageCount();
@@ -471,7 +487,7 @@ export async function alternateMixPdfs(files: File[], reverseSecond = false): Pr
       }
     }
   }
-  return out.save({ useObjectStreams: true });
+  return out.save({ useObjectStreams: true, addDefaultPage: false });
 }
 
 export async function addWatermark(
@@ -590,19 +606,61 @@ export async function addBatesNumbers(
   bytes: Uint8Array,
   opts: { prefix: string; suffix: string; startNumber: number; digits: number; position: 'bottom-right' | 'bottom-left' | 'top-right' }
 ): Promise<Uint8Array> {
+  if (!Number.isSafeInteger(opts.startNumber) || opts.startNumber < 0) {
+    throw new Error('Bates start number must be a non-negative safe integer.');
+  }
+  if (!Number.isSafeInteger(opts.digits) || opts.digits < 1 || opts.digits > 20) {
+    throw new Error('Bates digit width must be an integer between 1 and 20.');
+  }
+  const WINANSI_EXTRA = new Set([0x20AC,0x201A,0x0192,0x201E,0x2026,0x2020,0x2021,0x02C6,0x2030,0x0160,0x2039,0x0152,0x017D,0x2018,0x2019,0x201C,0x201D,0x2022,0x2013,0x2014,0x02DC,0x2122,0x0161,0x203A,0x0153,0x017E,0x0178]);
+  for (const [field, val] of [['prefix', opts.prefix || ''], ['suffix', opts.suffix || '']] as const) {
+    for (const ch of val) {
+      const cp = ch.codePointAt(0)!;
+      const ok = (cp >= 0x20 && cp <= 0x7e) || (cp >= 0xa0 && cp <= 0xff) || WINANSI_EXTRA.has(cp);
+      if (!ok) {
+        throw new Error(`Bates ${field} contains unsupported character "${ch}" (U+${cp.toString(16).toUpperCase().padStart(4, '0')}); only WinAnsi characters are supported without altering identifiers.`);
+      }
+    }
+  }
   const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+  const pages = doc.getPages();
+  if (pages.length === 0) throw new Error('Cannot add Bates numbers to a 0-page PDF.');
+  const lastNumber = opts.startNumber + (pages.length - 1);
+  if (!Number.isSafeInteger(lastNumber)) {
+    throw new Error('Bates numbering range exceeds JavaScript safe integer limit.');
+  }
   const font = await doc.embedFont(StandardFonts.CourierBold);
-  doc.getPages().forEach((page, idx) => {
-    const label = `${opts.prefix}${String(opts.startNumber + idx).padStart(opts.digits, '0')}${opts.suffix}`;
-    // Same CropBox rule as watermark / header-footer: keep the label
-    // inside the visible crop, not the full MediaBox.
+  pages.forEach((page, idx) => {
+    const label = `${opts.prefix || ''}${String(opts.startNumber + idx).padStart(opts.digits, '0')}${opts.suffix || ''}`;
     const crop = page.getCropBox();
-    const w = font.widthOfTextAtSize(label, 10);
-    const x = opts.position === 'bottom-left' ? crop.x + 24 : crop.x + crop.width - w - 24;
-    const y = opts.position === 'top-right' ? crop.y + crop.height - 22 : crop.y + 16;
-    page.drawText(label, { x, y, size: 10, font, color: rgb(0.1, 0.1, 0.1) });
+    const rot = ((page.getRotation().angle % 360) + 360) % 360;
+    const visW = rot === 90 || rot === 270 ? crop.height : crop.width;
+    const visH = rot === 90 || rot === 270 ? crop.width : crop.height;
+    const padX = Math.min(24, Math.max(4, visW * 0.04));
+    const padY = Math.min(16, Math.max(4, visH * 0.04));
+    const availW = visW - padX * 2;
+    const availH = visH - padY * 2;
+    if (availW < 8 || availH < 6) {
+      throw new Error(`Page ${idx + 1} visible CropBox (${visW.toFixed(1)}x${visH.toFixed(1)} pt) is too small for a Bates stamp.`);
+    }
+    const baseW = font.widthOfTextAtSize(label, 10);
+    const baseH = font.heightAtSize(10, { descender: true });
+    const size = Math.min(10, (availW / Math.max(1, baseW)) * 10, (availH / Math.max(1, baseH)) * 10);
+    if (!Number.isFinite(size) || size < 4) {
+      throw new Error(`Bates label "${label}" cannot fit cleanly inside page ${idx + 1} visible CropBox without clipping.`);
+    }
+    const w = font.widthOfTextAtSize(label, size);
+    const h = font.heightAtSize(size, { descender: true });
+    const vx = opts.position === 'bottom-left' ? padX : visW - w - padX;
+    const vy = opts.position === 'top-right' ? visH - h - padY : padY;
+    let x = crop.x + vx;
+    let y = crop.y + vy;
+    if (rot === 90) { x = crop.x + crop.width - vy; y = crop.y + vx; }
+    else if (rot === 180) { x = crop.x + crop.width - vx; y = crop.y + crop.height - vy; }
+    else if (rot === 270) { x = crop.x + vy; y = crop.y + crop.height - vx; }
+    page.drawText(label, { x, y, size, font, color: rgb(0.1, 0.1, 0.1), rotate: degrees(rot) });
   });
-  return doc.save({ useObjectStreams: true });
+  return doc.save({ useObjectStreams: true, addDefaultPage: false });
 }
 
 export async function flattenPdf(bytes: Uint8Array, rasterizeAll = false): Promise<Uint8Array> {
@@ -1108,6 +1166,7 @@ export async function extractEmbeddedImages(bytes: Uint8Array, onProgress?: (p: 
 export async function splitOddEvenPdf(bytes: Uint8Array, baseName: string): Promise<{ zip: Blob; odd: number; even: number }> {
   const src = await PDFDocument.load(bytes, { ignoreEncryption: true });
   const total = src.getPageCount();
+  if (total === 0) throw new Error('Cannot split odd/even pages of a 0-page PDF.');
   const zip = new JSZip();
   let odd = 0, even = 0;
   for (const [label, wantOdd] of [['odd', true], ['even', false]] as const) {

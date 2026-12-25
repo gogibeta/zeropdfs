@@ -3170,7 +3170,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "split-pdf-by-size",
     "name": "Split PDF by Size",
-    "desc": "Split a large PDF into measured parts under your MB/KB cap.",
+    "desc": "Split a large PDF into measured parts at or below your exact KB byte cap (pages individually larger than the cap are kept as standalone parts).",
     "category": "Essential PDF",
     "module": "essential"
   },
