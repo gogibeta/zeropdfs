@@ -1313,7 +1313,14 @@ Online: ${navigator.onLine}`}
     const send = async () => {
       setError('');
       setHttpResult('');
-      if (!httpUrl.trim()) { setError('Enter a URL.'); return; }
+      const trimmedUrl = httpUrl.trim();
+      if (!trimmedUrl) { setError('Enter a URL.'); return; }
+      let parsedUrl: URL;
+      try { parsedUrl = new URL(trimmedUrl); } catch { setError('Enter a valid http:// or https:// URL.'); return; }
+      if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
+        setError(`Unsupported URL scheme "${parsedUrl.protocol}" — only http:// and https:// are allowed.`);
+        return;
+      }
       setHttpBusy(true);
       try {
         const headers: Record<string, string> = {};
@@ -1763,7 +1770,9 @@ Online: ${navigator.onLine}`}
           const bars = pts.map((p, i) => {
             const h = Math.max(2, (p.value / max) * (H - 60));
             const x = 30 + i * (bw + 6);
-            return `<rect x="${x}" y="${H - 30 - h}" width="${bw}" height="${h}" fill="#4f46e5"><title>${p.label}: ${p.value}</title></rect><text x="${x + bw / 2}" y="${H - 12}" font-size="10" text-anchor="middle" fill="#666">${p.label.slice(0, 10)}</text><text x="${x + bw / 2}" y="${H - 36 - h}" font-size="10" text-anchor="middle" fill="#111">${p.value}</text>`;
+            const safeFull = escapeHtml(p.label);
+            const safeShort = escapeHtml(p.label.slice(0, 10));
+            return `<rect x="${x}" y="${H - 30 - h}" width="${bw}" height="${h}" fill="#4f46e5"><title>${safeFull}: ${p.value}</title></rect><text x="${x + bw / 2}" y="${H - 12}" font-size="10" text-anchor="middle" fill="#666">${safeShort}</text><text x="${x + bw / 2}" y="${H - 36 - h}" font-size="10" text-anchor="middle" fill="#111">${p.value}</text>`;
           }).join('');
           setChartSvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" style="width:100%;background:#fff"><line x1="30" y1="${H - 30}" x2="${W - 10}" y2="${H - 30}" stroke="#999"/>${bars}</svg>`);
           setOutput(`Bar chart: ${headers[yIdx]} by ${headers[xIdx]} (${pts.length} bars, max ${max}). Chart rendered below — right-click / save the image to download it.`);

@@ -384,7 +384,10 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
         const total = doc.getPageCount();
         let groups: number[][] | undefined;
         if (splitMode === 'every-n') {
-          const n = Math.max(1, splitEveryN);
+          if (!Number.isInteger(splitEveryN) || splitEveryN < 1 || splitEveryN > total) {
+            throw new Error(`Enter a whole number of pages per part between 1 and ${total}.`);
+          }
+          const n = splitEveryN;
           groups = [];
           for (let p = 1; p <= total; p += n) groups.push(Array.from({ length: Math.min(n, total - p + 1) }, (_, k) => p + k));
         } else if (splitMode === 'ranges') {
@@ -501,6 +504,9 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
           ? `Wrote ${clean.length} bookmark(s) into the PDF (${formatBytes(out.byteLength)}) — pages unchanged, outline opens in the reader sidebar.`
           : `Removed all bookmarks (${formatBytes(out.byteLength)}).`);
       } else if (slug === 'split-pdf-by-bookmarks' || slug === 'split-pdf-by-text') {
+        if (slug === 'split-pdf-by-text' && !phrase.trim()) {
+          throw new Error('Enter a non-empty text phrase to split on.');
+        }
         const res = await splitByTextOrBookmarks(bytes0, base, slug === 'split-pdf-by-bookmarks' ? 'bookmarks' : 'text', phrase);
         saveBlob(res.zip, `${base}_split_parts.zip`);
         setStatus(`Created ${res.partCount} split part(s) in ZIP.`);
@@ -525,18 +531,23 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
         setStatus(`Interleaved ${files.length} PDFs (${formatBytes(out.byteLength)}).`);
       } else if (slug === 'pdf-reverse') {
         const doc = await PDFDocument.load(bytes0, { ignoreEncryption: true });
+        if (doc.getPageCount() === 0) throw new Error('Cannot reverse a 0-page PDF.');
         const rev = Array.from({ length: doc.getPageCount() }, (_, i) => ({ index: doc.getPageCount() - 1 - i, rotation: 0 }));
         const out = await organizePdf(bytes0, rev);
         saveBytes(out, `${base}_reversed.pdf`);
         setStatus(`Reversed ${doc.getPageCount()} pages (${formatBytes(out.byteLength)}).`);
       } else if (slug === 'pdf-duplicate') {
         const doc = await PDFDocument.load(bytes0, { ignoreEncryption: true });
+        if (doc.getPageCount() === 0) throw new Error('Cannot duplicate pages of a 0-page PDF.');
         const dup: Array<{ index: number; rotation: number }> = [];
         for (let i = 0; i < doc.getPageCount(); i++) { dup.push({ index: i, rotation: 0 }, { index: i, rotation: 0 }); }
         const out = await organizePdf(bytes0, dup);
         saveBytes(out, `${base}_duplicated.pdf`);
         setStatus(`Duplicated pages (${dup.length} total pages, ${formatBytes(out.byteLength)}).`);
       } else if (slug === 'workflow') {
+        if (!wfCompress && !wfWatermark.trim() && !wfPageNums && !wfFlatten) {
+          throw new Error('Enable at least one workflow step (compress, watermark, page numbers, or flatten).');
+        }
         let cur: Uint8Array = bytes0;
         if (wfCompress) cur = await compressPdf(cur, { quality: 0.85, scale: 1.6 });
         if (wfWatermark.trim()) cur = await addWatermark(cur, { text: wfWatermark.trim(), opacity: 0.25, fontSize: 44, angle: 45, colorHex: '#444444' });
