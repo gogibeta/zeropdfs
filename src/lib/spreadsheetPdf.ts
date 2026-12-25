@@ -68,9 +68,11 @@ const DEFAULT_STYLE: CellStyle = {
 const THEME_COLORS = ['#ffffff', '#000000', '#e7e6e6', '#44546a', '#4472c4', '#ed7d31', '#a5a5a5', '#ffc000', '#5b9bd5', '#70ad47', '#0563c1', '#954f72'];
 
 function applyTint(hex: string, tint: number): string {
+  const safeTint = Number.isFinite(tint) ? Math.max(-1, Math.min(1, tint)) : 0;
   const n = parseInt(hex.slice(1), 16);
+  if (!Number.isFinite(n)) return '#000000';
   const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => {
-    const v = tint < 0 ? c * (1 + tint) : c + (255 - c) * tint;
+    const v = safeTint < 0 ? c * (1 + safeTint) : c + (255 - c) * safeTint;
     return Math.max(0, Math.min(255, Math.round(v)));
   });
   return '#' + ch.map((c) => c.toString(16).padStart(2, '0')).join('');
@@ -134,10 +136,20 @@ function colIndex(ref: string): number {
   }
   return n - 1;
 }
-function parseRef(ref: string): { col: number; row: number } {
-  const m = ref.replace(/\$/g, '').match(/^([A-Z]+)(\d+)$/);
-  if (!m) return { col: 0, row: 0 };
-  return { col: colIndex(m[1]), row: parseInt(m[2], 10) - 1 };
+const MAX_EXCEL_COL = 16_383; // XFD
+const MAX_EXCEL_ROW = 1_048_575; // 1,048,576 (0-based)
+const MAX_RENDER_ROWS = 50_000;
+const MAX_RENDER_COLS = 500;
+const MAX_FORMULA_RANGE_CELLS = 100_000;
+const MAX_MERGE_CELLS = 10_000;
+
+export function parseRef(ref: string): { col: number; row: number } | null {
+  const m = (ref || '').trim().toUpperCase().match(/^\$?([A-Z]{1,3})\$?([1-9]\d{0,6})$/);
+  if (!m) return null;
+  const col = colIndex(m[1]);
+  const row = parseInt(m[2], 10) - 1;
+  if (col < 0 || col > MAX_EXCEL_COL || row < 0 || row > MAX_EXCEL_ROW) return null;
+  return { col, row };
 }
 
 // ---- number formats -------------------------------------------------------
@@ -478,33 +490,235 @@ async function parseSheetImages(zip: JSZip, sheetPath: string, sheetDoc: Documen
   return images;
 }
 
-function evaluateFormula(formula: string, cells: Map<string, SheetCell>): number | null {
-  let expr = formula.replace(/^=/, '').toUpperCase();
-  const cellValue = (ref: string): number => {
-    const { col, row } = parseRef(ref);
-    return cells.get(`${row},${col}`)?.value ?? 0;
+export type FormulaErrorCode = '#DIV/0!' | '#NUM!' | '#VALUE!' | '#REF!' | '#UNSUPPORTED';
+export type FormulaEvalResult =
+  | { ok: true; value: number }
+  | { ok: false; pending?: boolean; error: FormulaErrorCode };
+
+function isFormulaErrorText(text: string | undefined): text is FormulaErrorCode {
+  return !!text && /^#(?:DIV\/0!|NUM!|VALUE!|REF!|NAME\?|N\/A|UNSUPPORTED)$/.test(text);
+}
+
+type ArithToken =
+  | { type: 'num'; value: number }
+  | { type: 'op'; value: '+' | '-' | '*' | '/' | '^' }
+  | { type: 'lparen' }
+  | { type: 'rparen' };
+
+function tokenizeArithmeticExpr(expr: string): ArithToken[] | null {
+  const tokens: ArithToken[] = [];
+  let i = 0;
+  const n = expr.length;
+  while (i < n) {
+    const ch = expr[i];
+    if (ch === ' ' || ch === '\t' || ch === '\n' || ch === '\r') { i++; continue; }
+    if (ch === '(') { tokens.push({ type: 'lparen' }); i++; continue; }
+    if (ch === ')') { tokens.push({ type: 'rparen' }); i++; continue; }
+    if (ch === '+' || ch === '-' || ch === '*' || ch === '/' || ch === '^') {
+      tokens.push({ type: 'op', value: ch });
+      i++;
+      continue;
+    }
+    if ((ch >= '0' && ch <= '9') || ch === '.') {
+      const slice = expr.slice(i);
+      const m = slice.match(/^(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?/);
+      if (!m) return null;
+      const num = Number(m[0]);
+      if (Number.isNaN(num)) return null;
+      tokens.push({ type: 'num', value: num });
+      i += m[0].length;
+      continue;
+    }
+    return null;
+  }
+  return tokens;
+}
+
+function evaluateArithmeticExpr(expr: string): FormulaEvalResult {
+  const tokens = tokenizeArithmeticExpr(expr);
+  if (!tokens || tokens.length === 0) return { ok: false, error: '#VALUE!' };
+  let pos = 0;
+  const MAX_DEPTH = 128;
+
+  const parseAddSub = (depth: number): FormulaEvalResult => {
+    if (depth > MAX_DEPTH) return { ok: false, error: '#VALUE!' };
+    let left = parseMulDiv(depth + 1);
+    if (!left.ok) return left;
+    while (pos < tokens.length) {
+      const tok = tokens[pos];
+      if (tok.type !== 'op' || (tok.value !== '+' && tok.value !== '-')) break;
+      pos++;
+      const right = parseMulDiv(depth + 1);
+      if (!right.ok) return right;
+      const val = tok.value === '+' ? left.value + right.value : left.value - right.value;
+      if (!Number.isFinite(val)) return { ok: false, error: '#NUM!' };
+      left = { ok: true, value: val };
+    }
+    return left;
   };
-  // Ranges inside aggregate functions first.
+
+  const parseMulDiv = (depth: number): FormulaEvalResult => {
+    if (depth > MAX_DEPTH) return { ok: false, error: '#VALUE!' };
+    let left = parsePower(depth + 1);
+    if (!left.ok) return left;
+    while (pos < tokens.length) {
+      const tok = tokens[pos];
+      if (tok.type !== 'op' || (tok.value !== '*' && tok.value !== '/')) break;
+      pos++;
+      const right = parsePower(depth + 1);
+      if (!right.ok) return right;
+      if (tok.value === '/') {
+        if (right.value === 0) return { ok: false, error: '#DIV/0!' };
+        const val = left.value / right.value;
+        if (!Number.isFinite(val)) return { ok: false, error: '#NUM!' };
+        left = { ok: true, value: val };
+      } else {
+        const val = left.value * right.value;
+        if (!Number.isFinite(val)) return { ok: false, error: '#NUM!' };
+        left = { ok: true, value: val };
+      }
+    }
+    return left;
+  };
+
+  // Excel operator precedence: unary +/- binds tighter than ^, and ^ is left-associative
+  // (e.g. =-2^2 => (-2)^2 = 4, =0-2^2 => -4, =2^3^2 => (2^3)^2 = 64, =0^0 => #NUM!).
+  const parsePower = (depth: number): FormulaEvalResult => {
+    if (depth > MAX_DEPTH) return { ok: false, error: '#VALUE!' };
+    let left = parseUnary(depth + 1);
+    if (!left.ok) return left;
+    while (pos < tokens.length) {
+      const tok = tokens[pos];
+      if (tok.type !== 'op' || tok.value !== '^') break;
+      pos++;
+      const exp = parseUnary(depth + 1);
+      if (!exp.ok) return exp;
+      if (left.value === 0) {
+        if (exp.value === 0) return { ok: false, error: '#NUM!' };
+        if (exp.value < 0) return { ok: false, error: '#DIV/0!' };
+      }
+      const val = Math.pow(left.value, exp.value);
+      if (!Number.isFinite(val)) return { ok: false, error: '#NUM!' };
+      left = { ok: true, value: val };
+    }
+    return left;
+  };
+
+  const parseUnary = (depth: number): FormulaEvalResult => {
+    if (depth > MAX_DEPTH) return { ok: false, error: '#VALUE!' };
+    const tok = tokens[pos];
+    if (tok && tok.type === 'op' && (tok.value === '+' || tok.value === '-')) {
+      pos++;
+      const inner = parseUnary(depth + 1);
+      if (!inner.ok) return inner;
+      const val = tok.value === '-' ? -inner.value : inner.value;
+      if (!Number.isFinite(val)) return { ok: false, error: '#NUM!' };
+      return { ok: true, value: val };
+    }
+    return parsePrimary(depth + 1);
+  };
+
+  const parsePrimary = (depth: number): FormulaEvalResult => {
+    if (depth > MAX_DEPTH) return { ok: false, error: '#VALUE!' };
+    const tok = tokens[pos];
+    if (!tok) return { ok: false, error: '#VALUE!' };
+    if (tok.type === 'num') {
+      pos++;
+      if (!Number.isFinite(tok.value)) return { ok: false, error: '#NUM!' };
+      return { ok: true, value: tok.value };
+    }
+    if (tok.type === 'lparen') {
+      pos++;
+      const inner = parseAddSub(depth + 1);
+      if (!inner.ok) return inner;
+      if (tokens[pos]?.type !== 'rparen') return { ok: false, error: '#VALUE!' };
+      pos++;
+      return inner;
+    }
+    return { ok: false, error: '#VALUE!' };
+  };
+
+  const res = parseAddSub(0);
+  if (!res.ok) return res;
+  if (pos !== tokens.length) return { ok: false, error: '#VALUE!' };
+  return res;
+}
+
+
+export function evaluateFormulaDetailed(
+  formula: string,
+  cells: Map<string, SheetCell>,
+  unresolvedKeys?: ReadonlySet<string>,
+): FormulaEvalResult {
+  let expr = formula.replace(/^=/, '').trim().toUpperCase();
+  if (!expr) return { ok: false, error: '#VALUE!' };
+  let errCode: FormulaErrorCode | null = null;
+  let hasPending = false;
+  const setErr = (code: FormulaErrorCode) => { if (!errCode) errCode = code; };
+
+  const inspectCell = (r: number, c: number): SheetCell | undefined => {
+    const key = `${r},${c}`;
+    if (unresolvedKeys?.has(key)) { hasPending = true; return undefined; }
+    const cell = cells.get(key);
+    if (cell && isFormulaErrorText(cell.text)) {
+      setErr(cell.text as FormulaErrorCode);
+      return undefined;
+    }
+    return cell;
+  };
+
+  // Ranges inside supported aggregate functions first (bounded and strictly validated).
   expr = expr.replace(/(SUM|AVERAGE|MIN|MAX|COUNT)\(\$?([A-Z]+)\$?(\d+):\$?([A-Z]+)\$?(\d+)\)/g,
     (_m, fn: string, c1: string, r1: string, c2: string, r2: string) => {
+      const start = parseRef(`${c1}${r1}`);
+      const end = parseRef(`${c2}${r2}`);
+      if (!start || !end || end.row < start.row || end.col < start.col) { setErr('#REF!'); return '0'; }
+      const span = (end.row - start.row + 1) * (end.col - start.col + 1);
+      if (span > MAX_FORMULA_RANGE_CELLS) { setErr('#VALUE!'); return '0'; }
       const vals: number[] = [];
-      for (let r = parseInt(r1, 10) - 1; r <= parseInt(r2, 10) - 1; r++)
-        for (let c = colIndex(c1); c <= colIndex(c2); c++) {
-          const v = cells.get(`${r},${c}`)?.value;
-          if (v !== undefined) vals.push(v);
+      for (let r = start.row; r <= end.row; r++) {
+        for (let c = start.col; c <= end.col; c++) {
+          const cell = inspectCell(r, c);
+          if (cell?.value !== undefined) vals.push(cell.value);
         }
-      if (!vals.length) return '0';
+      }
+      if (hasPending || errCode) return '0';
+      if (!vals.length) {
+        if (fn === 'AVERAGE') { setErr('#DIV/0!'); return '0'; }
+        return '0';
+      }
       const sum = vals.reduce((a, b) => a + b, 0);
-      return String(fn === 'SUM' ? sum : fn === 'AVERAGE' ? sum / vals.length
-        : fn === 'MIN' ? Math.min(...vals) : fn === 'MAX' ? Math.max(...vals) : vals.length);
+      const agg = fn === 'SUM' ? sum : fn === 'AVERAGE' ? sum / vals.length
+        : fn === 'MIN' ? Math.min(...vals) : fn === 'MAX' ? Math.max(...vals) : vals.length;
+      if (!Number.isFinite(agg)) { setErr('#NUM!'); return '0'; }
+      return agg < 0 ? `(${agg})` : String(agg);
     });
-  expr = expr.replace(/\$?([A-Z]{1,3})\$?(\d+)/g, (_m, c: string, r: string) => String(cellValue(`${c}${r}`)));
-  expr = expr.replace(/\^/g, '**');
-  if (!/^[0-9.+\-*/()\s]+$/.test(expr)) return null;
-  try {
-    const v = Function(`"use strict"; return (${expr});`)() as number;
-    return typeof v === 'number' && Number.isFinite(v) ? v : null;
-  } catch { return null; }
+  if (hasPending) return { ok: false, pending: true, error: '#REF!' };
+  if (errCode) return { ok: false, error: errCode };
+
+  // Reject unsupported function calls explicitly (e.g. VLOOKUP, IF, INDEX) instead of treating them as 0.
+  if (/[A-Z_][A-Z0-9_.]*\s*\(/.test(expr)) {
+    return { ok: false, error: '#UNSUPPORTED' };
+  }
+
+  expr = expr.replace(/(?<![0-9A-Z_.])\$?([A-Z]{1,3})\$?(\d+)(?![0-9A-Z_])/g, (_m, c: string, r: string) => {
+    const parsed = parseRef(`${c}${r}`);
+    if (!parsed) { setErr('#REF!'); return '0'; }
+    const cell = inspectCell(parsed.row, parsed.col);
+    if (hasPending || errCode) return '0';
+    if (cell && cell.text !== '' && cell.value === undefined) { setErr('#VALUE!'); return '0'; }
+    const v = cell?.value ?? 0;
+    return v < 0 ? `(${v})` : String(v);
+  });
+  if (hasPending) return { ok: false, pending: true, error: '#REF!' };
+  if (errCode) return { ok: false, error: errCode };
+
+  return evaluateArithmeticExpr(expr);
+}
+
+export function evaluateFormula(formula: string, cells: Map<string, SheetCell>): number | null {
+  const res = evaluateFormulaDetailed(formula, cells);
+  return res.ok ? res.value : null;
 }
 
 async function parseXlsx(buf: ArrayBuffer): Promise<ParsedWorkbook> {
@@ -562,7 +776,9 @@ async function parseXlsx(buf: ArrayBuffer): Promise<ParsedWorkbook> {
       const max = parseInt(col.getAttribute('max') || '1', 10) - 1;
       const hidden = col.getAttribute('hidden') === '1' || col.getAttribute('hidden') === 'true';
       const w = parseFloat(col.getAttribute('width') || String(defaultColWidth));
-      for (let c = min; c <= Math.min(max, 1023); c++) colWidthsPt[c] = hidden ? 0 : widthToPt(w);
+      const safeMin = Math.max(0, Number.isFinite(min) ? min : 0);
+      const safeMax = Math.min(Number.isFinite(max) ? max : safeMin, MAX_RENDER_COLS - 1);
+      for (let c = safeMin; c <= safeMax; c++) colWidthsPt[c] = hidden ? 0 : widthToPt(w);
     }
 
     const cells = new Map<string, SheetCell>();
@@ -575,13 +791,23 @@ async function parseXlsx(buf: ArrayBuffer): Promise<ParsedWorkbook> {
     const sheetData = firstEl(doc, 'sheetData');
     if (sheetData) for (const rowEl of childEls(sheetData, 'row')) {
       const r = parseInt(rowEl.getAttribute('r') || '1', 10) - 1;
+      if (!Number.isFinite(r) || r < 0 || r >= MAX_RENDER_ROWS) {
+        throw new Error(`Row index ${r + 1} exceeds safe worksheet rendering bounds (${MAX_RENDER_ROWS} rows).`);
+      }
       if (rowEl.getAttribute('hidden') === '1' || rowEl.getAttribute('hidden') === 'true') hiddenRows.add(r);
       const ht = rowEl.getAttribute('ht');
       if (ht) rowHeightsPt.set(r, parseFloat(ht));
       else if (defaultRowHeight !== 15) rowHeightsPt.set(r, defaultRowHeight);
+      let nextCol = 0;
       for (const cEl of childEls(rowEl, 'c')) {
         const ref = cEl.getAttribute('r') || '';
-        const { col, row } = ref ? parseRef(ref) : { col: 0, row: r };
+        const parsedRef = ref ? parseRef(ref) : { col: nextCol, row: r };
+        if (!parsedRef) throw new Error(`Invalid spreadsheet cell reference "${ref}".`);
+        if (parsedRef.row >= MAX_RENDER_ROWS || parsedRef.col >= MAX_RENDER_COLS) {
+          throw new Error(`Cell "${ref}" exceeds safe worksheet rendering bounds (${MAX_RENDER_ROWS} rows × ${MAX_RENDER_COLS} columns).`);
+        }
+        const { col, row } = parsedRef;
+        nextCol = col + 1;
         const type = cEl.getAttribute('t') || 'n';
         const xfIndex = parseInt(cEl.getAttribute('s') || '0', 10);
         const { style, numFmt } = styleFor(tables, xfIndex);
@@ -615,22 +841,44 @@ async function parseXlsx(buf: ArrayBuffer): Promise<ParsedWorkbook> {
 
     // Formulas without a cached value (files written by libraries, not
     // Excel): evaluate simple arithmetic + SUM/AVERAGE/MIN/MAX/COUNT.
-    for (let pass = 0; pass < 5; pass++) {
+    const unresolvedFormulaKeys = new Set(
+      pendingFormulas
+        .filter((pf) => {
+          const ex = cells.get(`${pf.row},${pf.col}`);
+          return !ex || ex.text === '';
+        })
+        .map((pf) => `${pf.row},${pf.col}`),
+    );
+    const maxFormulaPasses = Math.min(2048, pendingFormulas.length + 1);
+    for (let pass = 0; pass < maxFormulaPasses && unresolvedFormulaKeys.size > 0; pass++) {
       let progressed = false;
       for (const pf of pendingFormulas) {
-        const existing = cells.get(`${pf.row},${pf.col}`);
-        if (existing && existing.text !== '') continue;
-        const value = evaluateFormula(pf.formula, cells);
-        if (value === null) continue;
-        cells.set(`${pf.row},${pf.col}`, {
-          text: formatNumber(value, pf.numFmt, date1904), numeric: true, value,
+        const key = `${pf.row},${pf.col}`;
+        if (!unresolvedFormulaKeys.has(key)) continue;
+        const res = evaluateFormulaDetailed(pf.formula, cells, unresolvedFormulaKeys);
+        if (!res.ok && res.pending) continue;
+        const cellText = res.ok ? formatNumber(res.value, pf.numFmt, date1904) : res.error;
+        cells.set(key, {
+          text: cellText, numeric: res.ok, value: res.ok ? res.value : undefined,
           style: pf.style, colSpan: 1, rowSpan: 1, covered: false,
         });
+        unresolvedFormulaKeys.delete(key);
         if (pf.row > maxRow) maxRow = pf.row;
         if (pf.col > maxCol) maxCol = pf.col;
         progressed = true;
       }
       if (!progressed) break;
+    }
+    // Any remaining unresolved formulas are circular or depend on circular/unresolved cells: mark explicitly as #REF!.
+    for (const pf of pendingFormulas) {
+      const key = `${pf.row},${pf.col}`;
+      if (!unresolvedFormulaKeys.has(key)) continue;
+      cells.set(key, {
+        text: '#REF!', numeric: false, value: undefined,
+        style: pf.style, colSpan: 1, rowSpan: 1, covered: false,
+      });
+      if (pf.row > maxRow) maxRow = pf.row;
+      if (pf.col > maxCol) maxCol = pf.col;
     }
 
     // Merged cells.
@@ -641,6 +889,13 @@ async function parseXlsx(buf: ArrayBuffer): Promise<ParsedWorkbook> {
       if (!a || !b) continue;
       const start = parseRef(a);
       const end = parseRef(b);
+      if (!start || !end || end.col < start.col || end.row < start.row) continue;
+      if (end.row >= MAX_RENDER_ROWS || end.col >= MAX_RENDER_COLS) {
+        throw new Error(`Merged range "${ref}" exceeds safe worksheet rendering bounds (${MAX_RENDER_ROWS} rows × ${MAX_RENDER_COLS} columns).`);
+      }
+      if ((end.row - start.row + 1) * (end.col - start.col + 1) > MAX_MERGE_CELLS) {
+        throw new Error(`Merged range "${ref}" exceeds safe cell limit (${MAX_MERGE_CELLS} cells).`);
+      }
       const topLeft = cells.get(`${start.row},${start.col}`);
       if (topLeft) {
         topLeft.colSpan = end.col - start.col + 1;
@@ -658,7 +913,7 @@ async function parseXlsx(buf: ArrayBuffer): Promise<ParsedWorkbook> {
       }
     }
 
-    for (let c = 0; c <= maxCol; c++) if (colWidthsPt[c] === undefined) colWidthsPt[c] = widthToPt(defaultColWidth);
+    for (let c = 0; c <= Math.min(maxCol, MAX_RENDER_COLS - 1); c++) if (colWidthsPt[c] === undefined) colWidthsPt[c] = widthToPt(defaultColWidth);
 
     const pageSetup = firstEl(doc, 'pageSetup');
     const sheetPr = firstEl(doc, 'sheetPr');
