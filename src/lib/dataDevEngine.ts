@@ -82,7 +82,21 @@ export function analyzeText(text: string) {
 /** Encode AudioBuffer to 16-bit PCM WAV Blob entirely in browser */
 export function audioBufferToWav(buffer: AudioBuffer): Blob {
   const numCh = buffer.numberOfChannels;
-  const length = buffer.length * numCh * 2 + 44;
+  if (!Number.isInteger(numCh) || numCh < 1 || numCh > 32) {
+    throw new Error('Audio buffer must have between 1 and 32 channels.');
+  }
+  const sampleRate = Math.round(buffer.sampleRate);
+  if (!Number.isFinite(buffer.sampleRate) || sampleRate <= 0 || sampleRate * numCh * 2 > 0xffffffff) {
+    throw new Error('Audio buffer sampleRate is out of valid WAV uint32 range.');
+  }
+  if (!Number.isInteger(buffer.length) || buffer.length < 0) {
+    throw new Error('Audio buffer length must be a non-negative integer.');
+  }
+  const dataBytes = buffer.length * numCh * 2;
+  if (!Number.isSafeInteger(dataBytes) || dataBytes + 36 > 0xffffffff) {
+    throw new Error('Audio buffer exceeds 4 GB RIFF WAV size limit.');
+  }
+  const length = dataBytes + 44;
   const out = new ArrayBuffer(length);
   const view = new DataView(out);
   const writeStr = (off: number, str: string) => {
@@ -95,8 +109,8 @@ export function audioBufferToWav(buffer: AudioBuffer): Blob {
   view.setUint32(16, 16, true);
   view.setUint16(20, 1, true);
   view.setUint16(22, numCh, true);
-  view.setUint32(24, buffer.sampleRate, true);
-  view.setUint32(28, buffer.sampleRate * numCh * 2, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * numCh * 2, true);
   view.setUint16(32, numCh * 2, true);
   view.setUint16(34, 16, true);
   writeStr(36, 'data');
@@ -106,7 +120,8 @@ export function audioBufferToWav(buffer: AudioBuffer): Blob {
   const channels = Array.from({ length: numCh }, (_, c) => buffer.getChannelData(c));
   for (let i = 0; i < buffer.length; i++) {
     for (let c = 0; c < numCh; c++) {
-      const sample = Math.max(-1, Math.min(1, channels[c][i]));
+      const raw = channels[c][i];
+      const sample = Number.isFinite(raw) ? Math.max(-1, Math.min(1, raw)) : 0;
       view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
       offset += 2;
     }

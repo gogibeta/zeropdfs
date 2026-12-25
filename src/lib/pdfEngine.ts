@@ -332,20 +332,26 @@ export async function rotatePdf(bytes: Uint8Array, angle: 90 | 180 | 270, pages1
 
 export async function organizePdf(bytes: Uint8Array, order: Array<{ index: number; rotation: number }>): Promise<Uint8Array> {
   const src = await PDFDocument.load(bytes, { ignoreEncryption: true });
+  const total = src.getPageCount();
   const out = await PDFDocument.create();
   for (const item of order) {
+    if (!Number.isInteger(item.index) || item.index >= total) {
+      throw new Error(`Invalid page index ${item.index} (document has ${total} pages).`);
+    }
+    if (!Number.isFinite(item.rotation)) throw new Error('Page rotation must be a finite number.');
     if (item.index < 0) {
-      const sz = src.getPageCount() ? src.getPage(0).getSize() : { width: 595.28, height: 841.89 };
+      const sz = total ? src.getPage(0).getSize() : { width: 595.28, height: 841.89 };
       out.addPage([sz.width, sz.height]);
       continue;
     }
     const [copied] = await out.copyPages(src, [item.index]);
     if (item.rotation) {
-      copied.setRotation(degrees((copied.getRotation().angle + item.rotation) % 360));
+      const normAngle = (((copied.getRotation().angle + item.rotation) % 360) + 360) % 360;
+      copied.setRotation(degrees(normAngle));
     }
     out.addPage(copied);
   }
-  return out.save({ useObjectStreams: true });
+  return out.save({ useObjectStreams: true, addDefaultPage: false });
 }
 
 export async function cropOrResizePdf(
@@ -383,7 +389,9 @@ export async function nUpPdf(bytes: Uint8Array, pagesPerSheet: 2 | 4 | 6 | 9 | 1
   const out = await PDFDocument.create();
   const embedded = await out.embedPdf(src, src.getPageIndices());
   const gridMap: Record<number, [number, number]> = { 2: [2, 1], 4: [2, 2], 6: [3, 2], 9: [3, 3], 16: [4, 4] };
-  const [cols, rows] = gridMap[pagesPerSheet];
+  const grid = gridMap[pagesPerSheet];
+  if (!grid) throw new Error('pagesPerSheet must be one of 2, 4, 6, 9, or 16.');
+  const [cols, rows] = grid;
   const [pw, ph] = landscape ? [PageSizes.A4[1], PageSizes.A4[0]] : PageSizes.A4;
   const margin = 18;
   const cellW = (pw - margin * 2) / cols;
@@ -403,7 +411,7 @@ export async function nUpPdf(bytes: Uint8Array, pagesPerSheet: 2 | 4 | 6 | 9 | 1
       sheet.drawRectangle({ x: margin + c * cellW + 2, y: ph - margin - (r + 1) * cellH + 2, width: cellW - 4, height: cellH - 4, borderColor: rgb(0.85, 0.85, 0.85), borderWidth: 0.5 });
     }
   }
-  return out.save({ useObjectStreams: true });
+  return out.save({ useObjectStreams: true, addDefaultPage: false });
 }
 
 export async function flipPdf(bytes: Uint8Array, direction: 'horizontal' | 'vertical' | 'both'): Promise<Uint8Array> {
