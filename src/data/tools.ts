@@ -7549,7 +7549,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "passport-photo-maker",
     "name": "Passport & Visa Photo Maker",
-    "desc": "Resize photos for US (2x2 in), India/EU/UK (35x45mm) & Canada passports locally.",
+    "desc": "Create non-official 300 DPI print-sized portrait templates (2x2 in, 35x45mm, 50x70mm) locally in your browser. Verify official digital and print rules with your issuing agency.",
     "category": "Image & Design",
     "module": "zp-viral",
     "badge": "Popular"

@@ -1119,8 +1119,8 @@ function pdfAudioGuide(tool: ToolDef): ToolSeoGuide {
 
 function passportPhotoGuide(): ToolSeoGuide {
   return {
-    title: 'Passport & Visa Photo Maker (On-Device Browser Tool) | ZeroPDF',
-    description: 'Prepare 300 DPI passport/visa JPEGs and 4x6 printable sheets on-device in your browser with zero photo uploads. First-time model download needs network.',
+    title: 'Passport & Visa Photo Maker — Non-Official 300 DPI Print Templates | ZeroPDF',
+    description: 'Create non-official 300 DPI print-sized portrait templates and 4x6 printable sheets on-device in your browser with zero photo uploads. Verify official digital and print rules with your issuing agency.',
     schemaCategory: 'MultimediaApplication',
     specs: {
       engine: 'On-device image processing and AI models',
@@ -1128,34 +1128,35 @@ function passportPhotoGuide(): ToolSeoGuide {
       offline: 'First-time model download needs network; repeat runs can work offline only when all required page assets and cached models remain available in browser storage',
     },
     featureList: [
-      '11 country and visa presets at 300 DPI print metadata (US 2x2 in, India, EU/Schengen, UK, Canada, China, Japan, Australia, and more)',
-      'On-device browser inference with zero photo uploads — portrait pixels stay on your device',
-      'AI background removal, Colour Clean for plain backgrounds, or Keep Original background',
+      '11 physical print-size templates at 300 DPI (US 2x2 in 600x600, India/UK/EU 35x45 mm 413x531, Canada 50x70 mm 590x826, and more — non-official)',
+      'On-device browser processing with zero photo uploads — portrait pixels stay on your device',
+      'Optional creative AI background removal, Colour Clean for plain backgrounds, or Keep Original background (cropping and re-encoding still modify the original file)',
       'Interactive drag, zoom, brightness, background colour picker, and manual erase/restore touch-up',
-      'Exports a 300 DPI single JPEG plus an 1800x1200 (4x6 inch) multi-copy printable sheet with cut marks',
+      'Exports a 300 DPI print-sized single JPEG plus an 1800x1200 (4x6 inch) multi-copy printable sheet with cut marks',
     ],
     intro: [
-      'Passport & Visa Photo Maker prepares sized digital passport/visa JPEGs (300 DPI metadata) and 4x6 inch printable sheets directly on your device without uploading your portrait to a server.',
+      'Passport & Visa Photo Maker creates non-official 300 DPI physical print-size portrait templates and 4x6 inch printable sheets directly on your device without uploading your portrait to a server.',
+      'Official online digital passport rules differ from physical print templates and vary by country: US passports require an unaltered original with no software background edits; UK online digital applications require an uncropped, unaltered photo of at least 600x750 pixels (separate from the 35x45 mm print template); India online passport uploads require a 630x810 unaltered white-background photo (separate from 35x45 mm print templates and OCI/visa rules); Canada requires a commercial photographer and professional print (home-printed or self-edited photos are not accepted).',
       'Background segmentation and face-framing detection run locally in your browser using versioned, verified local models. On first visit or first run, the browser may download verified local model files over the network in any mode (AI Remove, Colour Clean, or Keep Original) for background warmup and/or face detection, then cache them locally.',
     ],
     sections: [
       {
-        h2: 'How to prepare a passport or visa photo on-device',
+        h2: 'How to prepare a 300 DPI print-sized portrait template on-device',
         paragraphs: [
-          'Choose your target country preset, select a clear front-facing portrait, and pick AI Remove, Colour Clean, or Keep Original background before pressing Run.',
+          'Choose a physical print-size template, select a clear front-facing portrait, and pick AI Remove, Colour Clean, or Keep Original background before pressing Run. Always verify official digital or studio-print requirements with your issuing authority.',
         ],
         steps: [
-          'Select one of the 11 country/visa size presets and choose AI Remove, Colour Clean, or Keep Original background.',
+          'Select one of the 11 physical print-size templates and choose AI Remove, Colour Clean, or Keep Original background.',
           'Drop or pick a well-lit, front-facing portrait photo and click Run Passport & Visa Photo Maker.',
           'Drag, zoom, adjust brightness, or use Touch Up Manually (erase/restore) to align your head inside the visual framing guide.',
-          'Export the single 300 DPI JPEG and optional 1800x1200 (4x6 inch) printable sheet, then inspect the final photo against your issuing authority rules.',
+          'Export the single 300 DPI print-sized JPEG and optional 1800x1200 (4x6 inch) printable sheet, then inspect the final photo against your issuing authority rules.',
         ],
       },
       {
         h2: 'Photo privacy, model downloads, and compliance notice',
         paragraphs: [
           'Your portrait pixels stay in local browser memory and are never uploaded to a server. Opening this page or running any mode may fetch verified local model files into browser cache on first use, alongside normal site page assets and standard site analytics. Repeat runs can work offline only when all required page assets and cached models remain available in browser storage.',
-          'Framing guides, head-height estimates, and optional outfit/caption overlays are visual helpers only and do not constitute official government approval. Many passport and visa agencies reject digitally added clothing, captions, or altered facial features—leave optional overlays off for official submissions and verify current agency requirements.',
+          'Framing guides, head-height estimates, 300 DPI print templates, and optional background/outfit/caption edits are non-official visual helpers and do not constitute official government approval. Cropping and re-encoding alter the original image even in Keep Original background mode—follow your issuing agency rules for official digital uploads or commercial studio prints.',
         ],
       },
     ],
@@ -1169,8 +1170,12 @@ function passportPhotoGuide(): ToolSeoGuide {
         a: 'Yes on first use: loading the page and warming or running local segmentation and face-detection models (which may occur in AI Remove, Colour Clean, and Keep Original modes) downloads verified model files into your browser cache. Repeat runs can work offline only if all required page assets and cached models remain available in browser storage.',
       },
       {
-        q: 'Does the framing check guarantee passport or visa acceptance?',
-        a: 'No. The head-height and centering indicators are visual helpers only. Always check lighting, expression, glasses/headwear rules, background colour, and print quality against your issuing authority guidelines.',
+        q: 'Does the framing check or 300 DPI print template guarantee passport or visa acceptance?',
+        a: 'No. The head-height and centering indicators and 300 DPI print templates are non-official visual helpers only. Official digital rules differ: US prohibits software background edits, UK online digital requires at least 600x750 uncropped/unaltered (separate from 35x45 mm print), India passport upload requires 630x810 unaltered white background (separate from OCI/visa), and Canada requires a commercial photographer rather than home prints or self-edits.',
+      },
+      {
+        q: 'Does Keep Original background leave my photo completely unaltered?',
+        a: 'No. Keeping the original background avoids background replacement, but cropping, resizing, and JPEG re-encoding still modify the original file. Use an unedited camera original when your issuing authority forbids cropping or software edits.',
       },
     ],
     workflowLinks: [

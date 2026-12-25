@@ -16,17 +16,17 @@ import StudentPdfBatchTools, { STUDENT_PDF_BATCH_SLUGS } from './StudentPdfBatch
 
 // Official passport sizes @300 DPI (research 2026-12-06: idphotokit specs).
 const PASSPORT_SIZES: Record<string, { label: string; w: number; h: number }> = {
-  us: { label: 'USA Passport / Visa / Green Card (2×2 in • 600×600)', w: 600, h: 600 },
-  india: { label: 'India Passport / OCI / Visa (35×45 mm • 413×531)', w: 413, h: 531 },
-  pan: { label: 'India PAN / Exam Form Photo (25×35 mm • 295×413)', w: 295, h: 413 },
-  uk: { label: 'UK Passport & Visa (35×45 mm • 413×531)', w: 413, h: 531 },
-  eu: { label: 'EU Schengen Visa (35×45 mm • 413×531)', w: 413, h: 531 },
-  ca: { label: 'Canada Passport & Visa (50×70 mm • 590×826)', w: 590, h: 826 },
-  au: { label: 'Australia Passport (35×45 mm • 413×531)', w: 413, h: 531 },
-  cn: { label: 'China Passport / Visa (33×48 mm • 390×567)', w: 390, h: 567 },
-  jp: { label: 'Japan Passport (35×45 mm • 413×531)', w: 413, h: 531 },
-  br: { label: 'Brazil Passport (50×70 mm • 590×826)', w: 590, h: 826 },
-  ru: { label: 'Russia Passport (35×45 mm • 413×531)', w: 413, h: 531 },
+  us: { label: 'USA Print Template (2×2 in • 600×600 @ 300 DPI)', w: 600, h: 600 },
+  india: { label: 'India Print Template (35×45 mm • 413×531 @ 300 DPI)', w: 413, h: 531 },
+  pan: { label: 'India PAN / Exam Print Template (25×35 mm • 295×413)', w: 295, h: 413 },
+  uk: { label: 'UK Print Template (35×45 mm • 413×531 @ 300 DPI)', w: 413, h: 531 },
+  eu: { label: 'EU Schengen Print Template (35×45 mm • 413×531)', w: 413, h: 531 },
+  ca: { label: 'Canada Print Template (50×70 mm • 590×826 @ 300 DPI)', w: 590, h: 826 },
+  au: { label: 'Australia Print Template (35×45 mm • 413×531)', w: 413, h: 531 },
+  cn: { label: 'China Print Template (33×48 mm • 390×567)', w: 390, h: 567 },
+  jp: { label: 'Japan Print Template (35×45 mm • 413×531)', w: 413, h: 531 },
+  br: { label: 'Brazil Print Template (50×70 mm • 590×826)', w: 590, h: 826 },
+  ru: { label: 'Russia Print Template (35×45 mm • 413×531)', w: 413, h: 531 },
 };
 
 /** Normalize face bounding box whether detector returns {x,y,width,height} or {x0,y0,x1,y1}. */
@@ -1508,7 +1508,17 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
             <label className="flex min-h-[44px] items-center gap-2"><input type="checkbox" checked={passportGuides} onChange={(e) => setPassportGuides(e.currentTarget.checked)} /> Show framing guides (head zone + eye line)</label>
             <button type="button" onClick={() => { setPassportOffset({ x: 0, y: 0 }); setPassportZoom(1); }} className="btn-secondary min-h-[44px] self-start">Reset framing</button>
           </div>
-          <p className="text-[11px] text-neutral-500">On-device photo handling in your browser — your photo is never uploaded. First-time page load and any background mode may download verified local AI model files (for background segmentation and/or face-framing detection) over the network into browser cache. Framing guides are visual helpers only (not official government approval); always verify final crop, lighting, and background against your issuing agency&apos;s current rules.</p>
+          <div className="space-y-1 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50/70 dark:bg-neutral-900/40 p-2.5 text-[11px] text-neutral-600 dark:text-neutral-300">
+            <p><strong>Print template &amp; creative portrait helper (non-official):</strong> On-device photo handling in your browser — your photo is never uploaded (first-time page load may download verified local AI model files into browser cache). All presets are physical print sizing templates at 300 DPI, not guaranteed for official applications. Cropping and re-encoding alter the original image even in Keep original background mode; background edits, colours, outfits, and captions are optional creative tools.</p>
+            <p>
+              Official issuer rules:{' '}
+              <a href="https://travel.state.gov/en/passports/apply/help/photos.html" target="_blank" rel="noopener noreferrer" className="underline text-indigo-600 dark:text-indigo-400">US (unaltered original, no software background edits)</a> ·{' '}
+              <a href="https://www.gov.uk/photos-for-passports" target="_blank" rel="noopener noreferrer" className="underline text-indigo-600 dark:text-indigo-400">UK Digital (min 600×750, uncropped/unaltered)</a> /{' '}
+              <a href="https://www.gov.uk/photos-for-passports/photo-requirements" target="_blank" rel="noopener noreferrer" className="underline text-indigo-600 dark:text-indigo-400">UK Print (35×45 mm)</a> ·{' '}
+              <a href="https://mportal.passportindia.gov.in/pdf/Guidelines_for_ICAO_Compliant_Photographs_for_Passport_Applications.pdf" target="_blank" rel="noopener noreferrer" className="underline text-indigo-600 dark:text-indigo-400">India Passport ICAO (630×810 white, unaltered; separate from OCI/visa)</a> ·{' '}
+              <a href="https://www.canada.ca/en/immigration-refugees-citizenship/services/canadian-passports/photos.html" target="_blank" rel="noopener noreferrer" className="underline text-indigo-600 dark:text-indigo-400">Canada (commercial photographer &amp; pro print required — home-printed or self-edited photos are not accepted)</a>.
+            </p>
+          </div>
           <div key="passport-notices" className="space-y-2">
             {passportBgRecovery && (
               <div className="rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/30 p-3 space-y-2 text-amber-900 dark:text-amber-200">
@@ -1556,11 +1566,12 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
           </div>
           {passportReady && passportPreviewPainted && (
             <div key="passport-actions" className="flex flex-wrap items-center gap-2">
-              <button type="button" onClick={() => { void downloadPassport(); }} className="btn-primary min-h-[44px]">Download passport photo (JPG, 300 DPI)</button>
+              <button type="button" onClick={() => { void downloadPassport(); }} className="btn-primary min-h-[44px]">Download print-sized photo (JPG, 300 DPI template)</button>
               <button type="button" onClick={() => setPassportErasing((v) => !v)} className="btn-secondary min-h-[44px]">Touch up manually (erase / restore)</button>
               {passportSheetUrl && (
                 <a href={passportSheetUrl} download="passport_4x6_printable_sheet.jpg" className="btn-secondary min-h-[44px] inline-flex items-center">Download 4×6 Printable Sheet (1800×1200, 300 DPI)</a>
               )}
+              <span className="w-full text-[11px] text-neutral-500">Non-official 300 DPI print template — verify official digital/print rules with your issuing agency before submitting.</span>
             </div>
           )}
           {passportReady && <CaptionControls caption={caption} onChange={setCaption} />}
