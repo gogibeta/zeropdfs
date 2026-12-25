@@ -1,0 +1,33 @@
+name: Stage47 safe calculator corrections isolated Node22 QA
+on:
+  push:
+    branches: ['zeropdf-review/stage47-safe-node22-qa']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Verify exact product parent and QA-only delta
+        run: |
+          test "$(git rev-parse HEAD^)" = "170f234b9c998348210c930f81221b9bde3342e1"
+          test "$(git rev-parse HEAD^^{tree})" = "5e2e22c8030be38dfd7097be863e6c6fc1a0c627"
+          test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/stage47-safe-node22-qa.yml"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --version && npm --version && npm ci
+      - run: npm run test:sitemap
+      - run: npm run build
+        env:
+          ASTRO_TELEMETRY_DISABLED: '1'
+          NODE_OPTIONS: '--max-old-space-size=4096'
+      - run: node scripts/test-all-tools.mjs && node scripts/test-real-e2e.mjs
+      - name: Verify unchanged Passport runtime
+        run: |
+          test "$(sha256sum dist/vendor/ort-1.21.0/ort-wasm-simd-threaded.wasm | cut -d' ' -f1)" = "06b3f98e5aa2fffec1e3ac57a48bf1073828c6624e14d210750bc596c2e35d65"
