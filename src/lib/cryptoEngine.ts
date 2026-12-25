@@ -2,6 +2,9 @@ import { decodeJwt as joseDecodeJwt, decodeProtectedHeader, SignJWT, jwtVerify }
 /** 100% browser-side crypto, hashing, JWT, encoding & magic-bytes file inspector */
 
 export async function shaHex(algorithm: 'SHA-1' | 'SHA-256' | 'SHA-384' | 'SHA-512', bytes: Uint8Array): Promise<string> {
+  if (!['SHA-1', 'SHA-256', 'SHA-384', 'SHA-512'].includes(algorithm)) {
+    throw new Error(`Unsupported SHA algorithm "${algorithm}".`);
+  }
   const exact = bytes.byteOffset === 0 && bytes.byteLength === bytes.buffer.byteLength
     ? (bytes.buffer as ArrayBuffer)
     : bytes.slice().buffer;
@@ -175,8 +178,10 @@ function parseAsn1(buf: Uint8Array, offset = 0, limit = buf.length, depth = 0): 
   if (len & 0x80) {
     const count = len & 0x7f;
     if (count === 0 || count > 4 || pos + count > limit) return null;
+    if (buf[pos] === 0x00) return null; // DER requires minimal length octets (no leading 0x00)
     len = 0;
     for (let i = 0; i < count; i++) len = len * 256 + buf[pos++];
+    if (len < 128) return null; // DER requires short form for lengths < 128
   }
   const headerLen = pos - offset;
   const end = pos + len;

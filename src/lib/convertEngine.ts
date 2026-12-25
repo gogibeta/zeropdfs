@@ -243,9 +243,13 @@ export interface OcrPage {
  * OCR words drawn on top as an invisible text layer — the PDF looks
  * identical to the scan and is fully searchable/selectable. */
 export async function buildSearchablePdf(pages: OcrPage[]): Promise<Uint8Array> {
+  if (!pages || pages.length === 0) throw new Error('At least one OCR page is required to build a searchable PDF.');
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);
   for (const pg of pages) {
+    if (!Number.isFinite(pg.widthPt) || !Number.isFinite(pg.heightPt) || pg.widthPt <= 0 || pg.heightPt <= 0 || !pg.canvas || pg.canvas.width <= 0 || pg.canvas.height <= 0) {
+      throw new Error('OCR page has invalid canvas or point dimensions.');
+    }
     const dataUrl = pg.canvas.toDataURL('image/png');
     const raw = Uint8Array.from(atob(dataUrl.split(',')[1]), (c) => c.charCodeAt(0));
     const img = await doc.embedPng(raw);
@@ -271,7 +275,7 @@ export async function buildSearchablePdf(pages: OcrPage[]): Promise<Uint8Array> 
       }
     }
   }
-  return doc.save({ useObjectStreams: true });
+  return doc.save({ useObjectStreams: true, addDefaultPage: false });
 }
 
 /** Decode an image data URL / blob into a canvas (white background, JPEG-safe). */
