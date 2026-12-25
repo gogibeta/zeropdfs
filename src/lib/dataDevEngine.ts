@@ -9,23 +9,47 @@ export function formatSql(sql: string): string {
   return out.trim();
 }
 
+function setOwnProp(obj: Record<string, unknown>, key: string, value: unknown): void {
+  Object.defineProperty(obj, key, { value, enumerable: true, writable: true, configurable: true });
+}
+
+function escapeFlatKey(seg: string, isRootKey = false): string {
+  if (seg === '') return '""';
+  const escaped = seg.replace(/([\\.\[\]"])/g, '\\$1');
+  if (isRootKey && escaped === '$') return '\\$';
+  return escaped;
+}
+
+function setUniqueFlat(res: Record<string, unknown>, key: string, value: unknown): void {
+  if (Object.prototype.hasOwnProperty.call(res, key)) {
+    throw new Error(`Flattened JSON key collision at "${key}".`);
+  }
+  setOwnProp(res, key, value);
+}
+
 export function flattenJson(obj: unknown, prefix = '', res: Record<string, unknown> = {}): Record<string, unknown> {
+  const isRoot = prefix === '';
   if (Array.isArray(obj)) {
-    // Arrays flatten with [i] indices (was: arrays passed through untouched).
     obj.forEach((v, i) => {
       const key = `${prefix}[${i}]`;
       if (v && typeof v === 'object') flattenJson(v, key, res);
-      else res[key] = v;
+      else setUniqueFlat(res, key, v);
     });
-    if (!obj.length) res[prefix || 'value'] = obj;
+    if (!obj.length) setUniqueFlat(res, isRoot ? '$' : prefix, []);
   } else if (obj && typeof obj === 'object') {
-    for (const [k, v] of Object.entries(obj as Record<string, unknown>)) {
-      const key = prefix ? `${prefix}.${k}` : k;
-      if (v && typeof v === 'object') flattenJson(v, key, res);
-      else res[key] = v;
+    const entries = Object.entries(obj as Record<string, unknown>);
+    if (!entries.length) {
+      setUniqueFlat(res, isRoot ? '$' : prefix, {});
+    } else {
+      for (const [k, v] of entries) {
+        const seg = escapeFlatKey(k, isRoot);
+        const key = isRoot ? seg : `${prefix}.${seg}`;
+        if (v && typeof v === 'object') flattenJson(v, key, res);
+        else setUniqueFlat(res, key, v);
+      }
     }
   } else {
-    res[prefix || 'value'] = obj;
+    setUniqueFlat(res, isRoot ? '$' : prefix, obj);
   }
   return res;
 }

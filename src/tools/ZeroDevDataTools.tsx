@@ -789,6 +789,15 @@ export default function ZeroDevDataTools({ tool }: { tool: ToolDef }) {
   );
   const [input2, setInput2] = useState('');
   const [output, setOutput] = useState('');
+  const jsonFlatOutputRef = useRef('');
+  const jsonFlatResultIdRef = useRef(0);
+  const [jsonFlatResultId, setJsonFlatResultId] = useState(0);
+  const jsonFlatRevokeDownloadRef = useRef<(() => void) | null>(null);
+  useEffect(() => () => {
+    const rev = jsonFlatRevokeDownloadRef.current;
+    jsonFlatRevokeDownloadRef.current = null;
+    rev?.();
+  }, []);
   const [secret, setSecret] = useState('my-local-passphrase');
   // Always-current passphrase for file handlers: the DropZone onFiles closure
   // can outlive the render that created it (paste path), so file crypto must
@@ -1598,9 +1607,27 @@ Online: ${navigator.onLine}`}
 
   // Unified fast transformer for JSON, CSV, SQL, JWT, URL, Base64/Hex/HTML, IP/CIDR, Chmod, Git, Mock
   // Every slug below computes real output — nothing echoes input back.
+  const isJsonFlattenPair = s === 'json-flatten' || s === 'json-unflatten';
+  const retireJsonFlattenOutput = () => {
+    const rev = jsonFlatRevokeDownloadRef.current;
+    jsonFlatRevokeDownloadRef.current = null;
+    rev?.();
+    jsonFlatResultIdRef.current += 1;
+    jsonFlatOutputRef.current = '';
+    setJsonFlatResultId(0);
+    setOutput('');
+  };
+  const commitJsonFlattenOutput = (nextOut: string) => {
+    const nextId = ++jsonFlatResultIdRef.current;
+    jsonFlatOutputRef.current = nextOut;
+    setJsonFlatResultId(nextId);
+    setOutput(nextOut);
+  };
+
   const runAction = async () => {
     setError('');
     setChartSvg('');
+    if (isJsonFlattenPair) retireJsonFlattenOutput();
     try {
       if (s === 'jwt-decoder' || s === 'jwt-inspect') {
         const dec = decodeJwt(input);
@@ -1632,8 +1659,11 @@ Online: ${navigator.onLine}`}
         const parsed = s === 'json-escape' ? undefined : JSON.parse(input);
         if (s === 'json-minifier') setOutput(JSON.stringify(parsed));
         else if (s === 'json-sort-keys') setOutput(JSON.stringify(sortJsonKeys(parsed), null, 2));
-        else if (s === 'json-flatten') setOutput(JSON.stringify(flattenJson(parsed), null, 2));
-        else if (s === 'json-unflatten') setOutput(JSON.stringify(unflattenJson(parsed as Record<string, unknown>), null, 2));
+        else if (s === 'json-flatten') {
+          commitJsonFlattenOutput(JSON.stringify(flattenJson(parsed), null, 2));
+        } else if (s === 'json-unflatten') {
+          commitJsonFlattenOutput(JSON.stringify(unflattenJson(parsed as Record<string, unknown>), null, 2));
+        }
         else if (s === 'json-escape') setOutput(JSON.stringify(input));
         else if (s === 'json-unescape') {
           try {
@@ -1876,13 +1906,15 @@ Online: ${navigator.onLine}`}
         setOutput(input.trim());
       }
     } catch (e) {
+      if (isJsonFlattenPair) retireJsonFlattenOutput();
       setError((e as Error).message || 'Invalid input format — please check that your text matches the expected encoding/syntax.');
     }
   };
 
   return (
     <div className="space-y-3 text-xs">
-      <textarea rows={6} value={input} onChange={(e) => setInput(e.target.value)} onPaste={(e) => {
+      <textarea rows={6} value={input} onChange={(e) => { if (isJsonFlattenPair) { retireJsonFlattenOutput(); setError(''); } setInput(e.target.value); }} onPaste={(e) => {
+        if (isJsonFlattenPair) { retireJsonFlattenOutput(); setError(''); }
         // Paste verbatim: the default paste path in some browsers/automation
         // collapses newlines, which turned a pasted multi-line CSV into one
         // line ("a,b1,2" -> output "[]"). Insert the clipboard text as-is.
@@ -1947,8 +1979,30 @@ Online: ${navigator.onLine}`}
       )}
       <div className="flex flex-wrap gap-2">
         <button type="button" className="btn-primary" onClick={runAction}>Run {tool.name}</button>
-        {output && <button type="button" className="btn-secondary" onClick={() => navigator.clipboard.writeText(output)}>Copy Result</button>}
-        {output && <button type="button" className="btn-secondary" onClick={() => downloadBlob(new Blob([output], { type: 'text/plain' }), `${s}-output.txt`)}>Download Result</button>}
+        {output && (() => {
+          const boundId = jsonFlatResultId;
+          const boundOut = output;
+          const isBoundCurrent = () =>
+            !isJsonFlattenPair ||
+            (boundId > 0 && boundId === jsonFlatResultIdRef.current && boundOut === jsonFlatOutputRef.current);
+          return (
+            <>
+              <button type="button" className="btn-secondary" onClick={() => { if (!isBoundCurrent()) return; void navigator.clipboard.writeText(boundOut); }}>Copy Result</button>
+              <button type="button" className="btn-secondary" onClick={() => {
+                if (!isBoundCurrent()) return;
+                const blob = new Blob([boundOut], { type: 'text/plain' });
+                if (isJsonFlattenPair) {
+                  const prevRev = jsonFlatRevokeDownloadRef.current;
+                  jsonFlatRevokeDownloadRef.current = null;
+                  prevRev?.();
+                  jsonFlatRevokeDownloadRef.current = downloadBlobWithRevocation(blob, `${s}-output.txt`);
+                } else {
+                  downloadBlob(blob, `${s}-output.txt`);
+                }
+              }}>Download Result</button>
+            </>
+          );
+        })()}
       </div>
       {error && <div className="text-red-600">{error}</div>}
       {chartSvg && <div className="rounded-xl border p-3 bg-white" dangerouslySetInnerHTML={{ __html: chartSvg }} />}
