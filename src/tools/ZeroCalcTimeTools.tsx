@@ -607,6 +607,9 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
       const aSec = parseDuration(durA);
       const bSec = parseDuration(durB);
       const v = durOp === 'add' ? aSec + bSec : durOp === 'subtract' ? aSec - bSec : Math.abs(aSec - bSec);
+      if (!Number.isFinite(v) || Math.abs(v) > Number.MAX_SAFE_INTEGER) {
+        throw new Error('Resulting duration exceeds safe finite range.');
+      }
       out = `${formatDuration(v)} (${v.toLocaleString()} seconds)`;
     } catch (e: any) { err = e.message; }
     return (
@@ -824,7 +827,9 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
   // Time calculator — add/subtract durations (multi-row) or add a duration
   // to a clock time. (Was: the date-difference tool — the wrong tool entirely.)
   if (s === 'time-calculator') {
+    const isSafeSec = (v: number) => Number.isFinite(v) && Math.abs(v) <= Number.MAX_SAFE_INTEGER;
     const totalSec = timeRows.reduce((acc, r) => acc + r.sign * (Math.round(r.h) * 3600 + Math.round(r.m) * 60 + Math.round(r.s)), 0);
+    const durOverflow = !isSafeSec(totalSec) || timeRows.some((r) => !Number.isFinite(r.h) || !Number.isFinite(r.m) || !Number.isFinite(r.s));
     const fmtHMS = (sec: number) => {
       const sign = sec < 0 ? '-' : '';
       const a = Math.abs(Math.round(sec));
@@ -834,10 +839,14 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
     const startSec = (Number.isFinite(sh) ? sh : 0) * 3600 + (Number.isFinite(sm) ? sm : 0) * 60;
     const addSec = Math.round(clockH) * 3600 + Math.round(clockM) * 60;
     const endSec = startSec + addSec;
-    const days = Math.floor(endSec / 86400);
+    const clockOverflow = !Number.isFinite(clockH) || !Number.isFinite(clockM) || !isSafeSec(addSec) || !isSafeSec(endSec);
+    const days = clockOverflow ? 0 : Math.floor(endSec / 86400);
     const fmtClock = (sec: number) => {
       const daySec = ((sec % 86400) + 86400) % 86400;
       return `${String(Math.floor(daySec / 3600)).padStart(2, '0')}:${String(Math.floor((daySec % 3600) / 60)).padStart(2, '0')}`;
+    };
+    const safeFmtDuration = (sec: number) => {
+      try { return formatDuration(sec); } catch { return 'Overflow'; }
     };
     const setRow = (i: number, patch: Partial<{ h: number; m: number; s: number; sign: 1 | -1 }>) =>
       setTimeRows((rows) => rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
@@ -864,10 +873,16 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
               ))}
             </div>
             <button type="button" className="btn-secondary" onClick={() => setTimeRows((rows) => [...rows, { h: 0, m: 0, s: 0, sign: 1 }])}>+ Add duration</button>
-            <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#171717] p-5 font-mono text-sm font-semibold space-y-1">
-              <div>Total: <strong>{fmtHMS(totalSec)}</strong> ({formatDuration(totalSec)})</div>
-              <div>{(totalSec / 3600).toFixed(4)} decimal hours · {(totalSec / 60).toFixed(2)} minutes · {totalSec.toLocaleString()} seconds</div>
-            </div>
+            {durOverflow ? (
+              <div role="alert" className="rounded-xl border border-red-300 bg-red-50 dark:bg-red-950/30 p-4 font-mono text-red-700 dark:text-red-300">
+                Total duration exceeds safe finite numeric range. Enter smaller finite hours, minutes, or seconds.
+              </div>
+            ) : (
+              <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#171717] p-5 font-mono text-sm font-semibold space-y-1">
+                <div>Total: <strong>{fmtHMS(totalSec)}</strong> ({safeFmtDuration(totalSec)})</div>
+                <div>{(totalSec / 3600).toFixed(4)} decimal hours · {(totalSec / 60).toFixed(2)} minutes · {totalSec.toLocaleString()} seconds</div>
+              </div>
+            )}
           </>
         ) : (
           <>
@@ -876,9 +891,15 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
               <NumField label="Add hours" value={clockH} onChange={setClockH} />
               <NumField label="Add minutes" value={clockM} onChange={setClockM} />
             </div>
-            <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#171717] p-5 font-mono text-sm font-semibold">
-              {fmtClock(startSec)} + {formatDuration(addSec)} = <strong>{fmtClock(endSec)}</strong>{days > 0 ? ` (next day${days > 1 ? ` +${days} days` : ''})` : days < 0 ? ` (previous day${days < -1 ? ` ${days} days` : ''})` : ''}
-            </div>
+            {clockOverflow ? (
+              <div role="alert" className="rounded-xl border border-red-300 bg-red-50 dark:bg-red-950/30 p-4 font-mono text-red-700 dark:text-red-300">
+                Time offset exceeds safe finite numeric range. Enter smaller finite hours or minutes.
+              </div>
+            ) : (
+              <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#171717] p-5 font-mono text-sm font-semibold">
+                {fmtClock(startSec)} + {safeFmtDuration(addSec)} = <strong>{fmtClock(endSec)}</strong>{days > 0 ? ` (next day${days > 1 ? ` +${days} days` : ''})` : days < 0 ? ` (previous day${days < -1 ? ` ${days} days` : ''})` : ''}
+              </div>
+            )}
           </>
         )}
       </div>
@@ -1203,7 +1224,20 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
     if (s === 'electricity-cost-calculator') { const kwh = (a * b) / 1000; return `Daily: ${kwh.toFixed(2)} kWh (${(kwh * c).toFixed(2)}) • Monthly (30d): ${(kwh * 30 * c).toFixed(2)}`; }
     if (s === 'fuel-cost-calculator') { const l = b > 0 ? a / b : 0; return `Fuel Needed: ${l.toFixed(2)} L • Total Trip Cost: ${(l * c).toFixed(2)}`; }
     if (s === 'calorie-calculator') { const bmr = 10 * a + 6.25 * b - 5 * c + 5; return `BMR: ${Math.round(bmr)} kcal/day • Maintenance (Moderate): ${Math.round(bmr * 1.55)} kcal/day • Fat Loss: ${Math.round(bmr * 1.55 - 500)} kcal/day`; }
-    if (s === 'pace-calculator') { const mins = b + c / 60; const pace = a > 0 ? mins / a : 0; return `Pace: ${Math.floor(pace)}:${String(Math.round((pace % 1) * 60)).padStart(2, '0')} min/km • Speed: ${mins > 0 ? ((a / mins) * 60).toFixed(2) : 0} km/h`; }
+    if (s === 'pace-calculator') {
+      if (!Number.isFinite(a) || !Number.isFinite(b) || !Number.isFinite(c) || a <= 0 || b < 0 || c < 0) {
+        return 'Enter a positive distance and non-negative minutes/seconds.';
+      }
+      const mins = b + c / 60;
+      if (!Number.isFinite(mins) || mins <= 0) return 'Total time must be above zero.';
+      const pace = mins / a;
+      const speed = (a / mins) * 60;
+      if (!Number.isFinite(pace) || !Number.isFinite(speed) || pace > 1e12) return 'Pace calculation exceeded finite range.';
+      const totalPaceSec = Math.round(pace * 60);
+      const pMin = Math.floor(totalPaceSec / 60);
+      const pSec = totalPaceSec % 60;
+      return `Pace: ${pMin}:${String(pSec).padStart(2, '0')} min/km • Speed: ${speed.toFixed(2)} km/h`;
+    }
     if (s === 'percentage-calculator') return `${b}% of ${a} = ${((a * b) / 100).toFixed(4)} • ${b} is ${c ? ((b / c) * 100).toFixed(2) : 0}% of ${c}`;
     if (s === 'percentage-change') return `Change from ${a} to ${b} = ${a ? (((b - a) / a) * 100).toFixed(2) : 0}% (Delta: ${(b - a).toFixed(2)})`;
     if (s === 'rule-of-72') return `Doubling time at ${b}% = ${(72 / Math.max(0.01, b)).toFixed(2)} years`;
@@ -1216,10 +1250,20 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
     if (s === 'bytes-converter') return `${a} MB = ${(a / 1024).toFixed(4)} GB = ${(a * 1024).toFixed(0)} KB`;
     if (s === 'unit-price') return `Price per unit: ${b ? (a / b).toFixed(4) : 0}`;
     if (s === 'quadratic-solver') {
-      const disc = b * b - 4 * a * c;
+      if (!Number.isFinite(a) || !Number.isFinite(b) || !Number.isFinite(c)) return 'Coefficients a, b, and c must be finite numbers.';
       if (a === 0) return 'a must be non-zero for a quadratic equation.';
-      if (disc < 0) return `Complex roots: ${(-b / (2 * a)).toFixed(3)} ± ${(Math.sqrt(-disc) / (2 * a)).toFixed(3)}i`;
-      return `x₁ = ${((-b + Math.sqrt(disc)) / (2 * a)).toFixed(4)} • x₂ = ${((-b - Math.sqrt(disc)) / (2 * a)).toFixed(4)} (Δ = ${disc.toFixed(2)})`;
+      const disc = b * b - 4 * a * c;
+      if (!Number.isFinite(disc)) return 'Discriminant exceeded finite floating-point range.';
+      if (disc < 0) {
+        const re = -b / (2 * a);
+        const im = Math.sqrt(-disc) / Math.abs(2 * a);
+        if (!Number.isFinite(re) || !Number.isFinite(im)) return 'Roots exceeded finite floating-point range.';
+        return `Complex roots: ${re.toFixed(3)} ± ${im.toFixed(3)}i (Δ = ${disc.toFixed(2)})`;
+      }
+      const root1 = (-b + Math.sqrt(disc)) / (2 * a);
+      const root2 = (-b - Math.sqrt(disc)) / (2 * a);
+      if (!Number.isFinite(root1) || !Number.isFinite(root2)) return 'Roots exceeded finite floating-point range.';
+      return `x₁ = ${root1.toFixed(4)} • x₂ = ${root2.toFixed(4)} (Δ = ${disc.toFixed(2)})`;
     }
     if (s === 'gcd-lcm') {
       try {
@@ -1235,8 +1279,18 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
       if (!Number.isFinite(res)) return `${a}^${b} is not a real finite number (overflow or complex root).`;
       return `${a}^${b} = ${res.toPrecision(10)}`;
     }
-    if (s === 'logarithm-calculator') return `log₁₀(${a}) = ${Math.log10(Math.max(1e-12, a)).toFixed(6)} • ln(${a}) = ${Math.log(Math.max(1e-12, a)).toFixed(6)}`;
-    if (s === 'modulo-calculator') return `${a} mod ${b} = ${b ? (((a % b) + b) % b) : 'undefined'}`;
+    if (s === 'logarithm-calculator') {
+      if (!Number.isFinite(a) || a <= 0) return 'Enter a positive finite number for logarithm.';
+      return `log₁₀(${a}) = ${Math.log10(a).toFixed(6)} • ln(${a}) = ${Math.log(a).toFixed(6)}`;
+    }
+    if (s === 'modulo-calculator') {
+      if (!Number.isFinite(a) || !Number.isFinite(b)) return 'Dividend and divisor must be finite numbers.';
+      if (b === 0) return `${a} mod 0 = undefined (division by zero)`;
+      const r = a % b;
+      if (!Number.isFinite(r)) return 'Modulo exceeded finite numeric range.';
+      const mod = r < 0 ? r + Math.abs(b) : r;
+      return `${a} mod ${b} = ${Object.is(mod, -0) ? 0 : mod}`;
+    }
     if (s === 'prime-checker') {
       if (!Number.isFinite(a) || !Number.isInteger(a) || a < 0) return 'Enter a non-negative whole number.';
       if (a > 1e12) return 'Enter a whole number up to 1,000,000,000,000 (1e12) for instant browser checking.';
@@ -1247,8 +1301,8 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
       return `${n} is ${prime ? 'a PRIME number' : 'NOT prime'}`;
     }
     if (s === 'number-base-converter') {
-      const n = Math.floor(Math.abs(a));
-      return `Dec: ${n} | Bin: ${n.toString(2)} | Oct: ${n.toString(8)} | Hex: 0x${n.toString(16).toUpperCase()}`;
+      if (!Number.isSafeInteger(a) || a < 0) return 'Enter a non-negative whole number (safe integer) without decimals.';
+      return `Dec: ${a} | Bin: ${a.toString(2)} | Oct: ${a.toString(8)} | Hex: 0x${a.toString(16).toUpperCase()}`;
     }
     if (s === 'dpi-calculator') return `PPI / DPI: ${c > 0 ? (Math.hypot(a, b) / c).toFixed(2) : 0} PPI (${a}×${b} on ${c}")`;
     if (s === 'aspect-ratio' || s === 'resolution-calculator') {
