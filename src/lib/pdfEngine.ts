@@ -494,6 +494,7 @@ export async function flipPdf(bytes: Uint8Array, direction: 'horizontal' | 'vert
   // version re-rendered every page to JPEG). Annotations are dropped
   // because their rectangles would no longer sit over the flipped content.
   const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+  if (doc.getPageCount() === 0) throw new Error('Cannot flip a 0-page PDF.');
   const ctx = doc.context;
   for (const page of doc.getPages()) {
     const box = page.getCropBox();
@@ -515,7 +516,7 @@ export async function flipPdf(bytes: Uint8Array, direction: 'horizontal' | 'vert
     page.node.set(PDFName.of('Contents'), ctx.obj(parts as never[]));
     page.node.delete(PDFName.of('Annots'));
   }
-  return doc.save({ useObjectStreams: true });
+  return doc.save({ useObjectStreams: true, addDefaultPage: false });
 }
 
 export async function alternateMixPdfs(files: File[], reverseSecond = false): Promise<Uint8Array> {
@@ -1329,7 +1330,9 @@ export function localPdfAnswer(pagesText: string[], question: string): string {
  *  and set CropBox/MediaBox to it (plus padding). Lossless — only the
  *  page boxes change, content is untouched. Blank pages keep full size. */
 export async function autoTrimPdf(bytes: Uint8Array, padPt = 12, onProgress?: (p: number) => void): Promise<{ bytes: Uint8Array; trimmed: number }> {
+  if (!Number.isFinite(padPt) || padPt < 0 || padPt > 200) throw new Error('Auto-trim padding must be between 0 and 200 pt.');
   const src = await PDFDocument.load(bytes, { ignoreEncryption: true });
+  if (src.getPageCount() === 0) throw new Error('Cannot auto-trim a 0-page PDF.');
   const pdf = await loadPdfJs(bytes);
   let trimmed = 0;
   for (let i = 0; i < src.getPageCount(); i++) {
