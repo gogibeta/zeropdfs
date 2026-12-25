@@ -125,7 +125,8 @@ export async function textToPdf(
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
   const [pw, ph] = PageSizes.A4;
   const margin = 48;
-  const fontSize = opts.fontSize || 11;
+  const fontSize = opts.fontSize ?? 11;
+  if (!Number.isFinite(fontSize) || fontSize < 4 || fontSize > 72) throw new Error('Font size must be between 4 and 72 pt.');
   const lineH = fontSize * 1.48;
   const maxW = pw - margin * 2 - (opts.lineNumbers ? 32 : 0);
 
@@ -779,6 +780,9 @@ export async function textToHandwritingPdf(
   text: string,
   opts: { inkColor: string; ruled: boolean; marginLine: boolean; fontSize: number }
 ): Promise<Uint8Array> {
+  if (!Number.isFinite(opts.fontSize) || opts.fontSize < 8 || opts.fontSize > 72) throw new Error('Handwriting font size must be between 8 and 72 px.');
+  const safeInk = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test((opts.inkColor || '').trim()) ? opts.inkColor.trim() : '#1a237e';
+  opts = { ...opts, inkColor: safeInk };
   const doc = await PDFDocument.create();
   const [pw, ph] = PageSizes.A4;
   const W = 1240;

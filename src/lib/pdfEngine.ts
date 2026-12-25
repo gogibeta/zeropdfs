@@ -279,6 +279,7 @@ export async function compressPdf(
   }
   // First try lossless structural optimization
   const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+  if (doc.getPageCount() === 0) throw new Error('Cannot compress a 0-page PDF.');
   doc.setTitle('');
   doc.setAuthor('');
   doc.setSubject('');
