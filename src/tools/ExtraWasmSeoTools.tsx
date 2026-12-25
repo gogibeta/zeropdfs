@@ -281,6 +281,38 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
   const [bulkMode, setBulkMode] = useState<'max-limit' | 'equal'>('max-limit');
   const [bulkQrs, setBulkQrs] = useState<Array<{ idx: number; amount: number; note: string; uri: string; dataUrl: string; paid: boolean }>>([]);
   const [output, setOutput] = useState('');
+  const isYamlRoute = s === 'json-to-yaml' || s === 'yaml-to-json';
+  const yamlOutputRef = useRef('');
+  const yamlResultIdRef = useRef(0);
+  const yamlMountedRef = useRef(true);
+  const [yamlResultId, setYamlResultId] = useState(0);
+  const yamlRevokeDownloadRef = useRef<(() => void) | null>(null);
+  const retireYamlOutput = () => {
+    const rev = yamlRevokeDownloadRef.current;
+    yamlRevokeDownloadRef.current = null;
+    rev?.();
+    yamlResultIdRef.current += 1;
+    yamlOutputRef.current = '';
+    setYamlResultId(0);
+    setOutput('');
+  };
+  const commitYamlOutput = (nextOut: string) => {
+    const nextId = ++yamlResultIdRef.current;
+    yamlOutputRef.current = nextOut;
+    setYamlResultId(nextId);
+    setOutput(nextOut);
+  };
+  useLayoutEffect(() => {
+    yamlMountedRef.current = true;
+    return () => {
+      yamlMountedRef.current = false;
+      yamlResultIdRef.current += 1;
+      yamlOutputRef.current = '';
+      const rev = yamlRevokeDownloadRef.current;
+      yamlRevokeDownloadRef.current = null;
+      rev?.();
+    };
+  }, []);
   // Batch 33: a binary DER (.der/.cer) upload for pem-cert-inspector —
   // PEM text goes through `input`, raw DER bytes through this state.
   const [pemDer, setPemDer] = useState<Uint8Array | null>(null);
@@ -1041,6 +1073,7 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
   const run = async () => {
     if (s === 'aes-256-gcm-vault') return runVault();
     setError('');
+    if (isYamlRoute) retireYamlOutput();
     try {
       if (s === 'robots-txt-generator') {
         setOutput(`User-agent: *\nAllow: /\n\nUser-agent: GPTBot\nUser-agent: OAI-SearchBot\nUser-agent: ClaudeBot\nUser-agent: PerplexityBot\nAllow: /\n\nSitemap: ${urlVal.replace(/\/$/, '')}/sitemap.xml`);
@@ -1180,11 +1213,11 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
         }
         setOutput(rowsToCsv([headers, ...data]) + `\n\n(${data.length} of ${rows.length - 1} rows match${where ? ` — WHERE ${where.trim()}` : ''}. To filter, append a line: WHERE category = 'pdf' AND size_kb > 100)`);
       } else if (s === 'json-to-yaml') {
-        setOutput(toYaml(JSON.parse(input)));
+        commitYamlOutput(toYaml(JSON.parse(input)));
       } else if (s === 'yaml-to-json' || s === 'toml-to-json') {
         // Real YAML parsing (was a flat one-line regex that kept values as
         // strings and dropped nesting/lists). TOML keeps the flat path.
-        if (s === 'yaml-to-json') setOutput(JSON.stringify(parseYamlSubset(input), null, 2));
+        if (s === 'yaml-to-json') commitYamlOutput(JSON.stringify(parseYamlSubset(input), null, 2));
         else {
           const out: Record<string, string> = {};
           input.split(/\r?\n/).forEach((l) => {
@@ -1196,7 +1229,7 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
       } else {
         setOutput(input);
       }
-    } catch (e) { setError((e as Error).message); }
+    } catch (e) { if (isYamlRoute) retireYamlOutput(); setError((e as Error).message); }
   };
 
   return (
@@ -1258,12 +1291,39 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
       {s === 'aes-256-gcm-vault' ? (
         <textarea rows={6} value={input} onInput={(e) => updateVaultInput(e.currentTarget.value)} className="input-field font-mono" />
       ) : (
-        <textarea rows={6} value={input} onChange={(e) => setInput(e.currentTarget.value)} className="input-field font-mono" />
+        <textarea rows={6} value={input} onChange={(e) => { if (isYamlRoute) { retireYamlOutput(); setError(''); } setInput(e.currentTarget.value); }} onPaste={() => { if (isYamlRoute) { retireYamlOutput(); setError(''); } }} className="input-field font-mono" />
       )}
       <div className="flex gap-2">
         <button type="button" className="btn-primary" onClick={run}>Run {tool.name}</button>
-        {visibleOutput && <button type="button" className="btn-secondary" onClick={() => useVisibleOutput((value) => { void navigator.clipboard.writeText(value); })}>Copy</button>}
-        {visibleOutput && <button type="button" className="btn-secondary" onClick={downloadVisibleOutput}>Download Result</button>}
+        {visibleOutput && (() => {
+          const boundId = yamlResultId;
+          const boundOut = visibleOutput;
+          const isBoundYamlCurrent = () =>
+            yamlMountedRef.current && boundId > 0 && boundId === yamlResultIdRef.current && boundOut === yamlOutputRef.current;
+          return (
+            <>
+              <button type="button" className="btn-secondary" onClick={() => {
+                if (isYamlRoute) {
+                  if (!isBoundYamlCurrent()) return;
+                  void navigator.clipboard.writeText(boundOut);
+                  return;
+                }
+                useVisibleOutput((value) => { void navigator.clipboard.writeText(value); });
+              }}>Copy</button>
+              <button type="button" className="btn-secondary" onClick={() => {
+                if (isYamlRoute) {
+                  if (!isBoundYamlCurrent()) return;
+                  const prevRev = yamlRevokeDownloadRef.current;
+                  yamlRevokeDownloadRef.current = null;
+                  prevRev?.();
+                  yamlRevokeDownloadRef.current = downloadBlobWithRevocation(new Blob([boundOut], { type: 'text/plain' }), `${s}-output.txt`);
+                  return;
+                }
+                downloadVisibleOutput();
+              }}>Download Result</button>
+            </>
+          );
+        })()}
       </div>
       {error && <div className="text-red-600">{error}</div>}
       {visibleOutput && <pre className="max-h-80 overflow-auto rounded-xl border p-4 font-mono whitespace-pre-wrap break-all">{visibleOutput}</pre>}

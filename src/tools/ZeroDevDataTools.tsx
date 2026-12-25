@@ -791,12 +791,19 @@ export default function ZeroDevDataTools({ tool }: { tool: ToolDef }) {
   const [output, setOutput] = useState('');
   const jsonFlatOutputRef = useRef('');
   const jsonFlatResultIdRef = useRef(0);
+  const jsonFlatMountedRef = useRef(true);
   const [jsonFlatResultId, setJsonFlatResultId] = useState(0);
   const jsonFlatRevokeDownloadRef = useRef<(() => void) | null>(null);
-  useEffect(() => () => {
-    const rev = jsonFlatRevokeDownloadRef.current;
-    jsonFlatRevokeDownloadRef.current = null;
-    rev?.();
+  useEffect(() => {
+    jsonFlatMountedRef.current = true;
+    return () => {
+      jsonFlatMountedRef.current = false;
+      jsonFlatResultIdRef.current += 1;
+      jsonFlatOutputRef.current = '';
+      const rev = jsonFlatRevokeDownloadRef.current;
+      jsonFlatRevokeDownloadRef.current = null;
+      rev?.();
+    };
   }, []);
   const [secret, setSecret] = useState('my-local-passphrase');
   // Always-current passphrase for file handlers: the DropZone onFiles closure
@@ -1607,7 +1614,7 @@ Online: ${navigator.onLine}`}
 
   // Unified fast transformer for JSON, CSV, SQL, JWT, URL, Base64/Hex/HTML, IP/CIDR, Chmod, Git, Mock
   // Every slug below computes real output — nothing echoes input back.
-  const isJsonFlattenPair = s === 'json-flatten' || s === 'json-unflatten';
+  const isJsonFlattenPair = s === 'json-flatten' || s === 'json-unflatten' || s === 'yaml-json' || s === 'yaml-to-json' || s === 'yaml-formatter' || s === 'yaml-viewer';
   const retireJsonFlattenOutput = () => {
     const rev = jsonFlatRevokeDownloadRef.current;
     jsonFlatRevokeDownloadRef.current = null;
@@ -1763,8 +1770,8 @@ Online: ${navigator.onLine}`}
         } else setOutput(`Rows: ${data.length}\nColumns: ${headers.length}\n\n${rows.map((r) => r.join(', ')).join('\n')}`);
       } else if (s === 'yaml-json' || s === 'yaml-to-json' || s === 'yaml-formatter' || s === 'yaml-viewer') {
         // yaml-formatter now emits reformatted YAML (was: JSON).
-        if (s === 'yaml-formatter') setOutput(toYaml(parseYamlSubset(input)));
-        else setOutput(JSON.stringify(parseYamlSubset(input), null, 2));
+        if (s === 'yaml-formatter') commitJsonFlattenOutput(toYaml(parseYamlSubset(input)));
+        else commitJsonFlattenOutput(JSON.stringify(parseYamlSubset(input), null, 2));
       } else if (s.startsWith('sql')) {
         if (s === 'sql-minifier') setOutput(input.replace(/\s+/g, ' ').trim());
         else if (s === 'sql-in-clause') setOutput(`IN (${input.split(/[\r\n,]+/).map((x) => `'${x.trim()}'`).filter((x) => x !== "''").join(', ')})`);
@@ -1984,7 +1991,7 @@ Online: ${navigator.onLine}`}
           const boundOut = output;
           const isBoundCurrent = () =>
             !isJsonFlattenPair ||
-            (boundId > 0 && boundId === jsonFlatResultIdRef.current && boundOut === jsonFlatOutputRef.current);
+            (jsonFlatMountedRef.current && boundId > 0 && boundId === jsonFlatResultIdRef.current && boundOut === jsonFlatOutputRef.current);
           return (
             <>
               <button type="button" className="btn-secondary" onClick={() => { if (!isBoundCurrent()) return; void navigator.clipboard.writeText(boundOut); }}>Copy Result</button>

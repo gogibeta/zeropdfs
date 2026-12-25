@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
-import { downloadBlob, escapeHtml, formatBytes } from '../lib/sanitize';
+import { downloadBlob, downloadBlobWithRevocation, escapeHtml, formatBytes } from '../lib/sanitize';
 import {
   parseCsv, rowsToCsv, cronExplain, cronNextRuns, evaluateMath,
   parseToml, toToml, yamlTreeLines, parsePhone, rotTransform, ulidDecode,
@@ -208,6 +208,42 @@ export default function HandoffDataDevTools({ tool }: { tool: ToolDef }) {
   const [secret, setSecret] = useState('my-secret-key');
   const [user, setUser] = useState('admin');
   const [output, setOutput] = useState('');
+  const isYamlRoute = s === 'toml-to-yaml' || s === 'yaml-to-toml' || s === 'yaml-viewer';
+  const yamlOutputRef = useRef('');
+  const yamlResultIdRef = useRef(0);
+  const yamlRunTokenRef = useRef(0);
+  const yamlMountedRef = useRef(true);
+  const [yamlResultId, setYamlResultId] = useState(0);
+  const yamlRevokeDownloadRef = useRef<(() => void) | null>(null);
+  const retireYamlOutput = () => {
+    yamlRunTokenRef.current += 1;
+    const rev = yamlRevokeDownloadRef.current;
+    yamlRevokeDownloadRef.current = null;
+    rev?.();
+    yamlResultIdRef.current += 1;
+    yamlOutputRef.current = '';
+    setYamlResultId(0);
+    setCopied('');
+    setOutput('');
+  };
+  const commitYamlOutput = (nextOut: string) => {
+    const nextId = ++yamlResultIdRef.current;
+    yamlOutputRef.current = nextOut;
+    setYamlResultId(nextId);
+    setOutput(nextOut);
+  };
+  useEffect(() => {
+    yamlMountedRef.current = true;
+    return () => {
+      yamlMountedRef.current = false;
+      yamlRunTokenRef.current += 1;
+      yamlResultIdRef.current += 1;
+      yamlOutputRef.current = '';
+      const rev = yamlRevokeDownloadRef.current;
+      yamlRevokeDownloadRef.current = null;
+      rev?.();
+    };
+  }, []);
   const [files, setFiles] = useState<File[]>([]);
   const [sqlQuery, setSqlQuery] = useState('SELECT name FROM sqlite_master WHERE type="table";');
   const [duckRowCount, setDuckRowCount] = useState<number | null>(null);
@@ -464,6 +500,8 @@ export default function HandoffDataDevTools({ tool }: { tool: ToolDef }) {
   // Unified runner for all remaining §2 & §4 tools
   const run = async () => {
     setError('');
+    if (isYamlRoute) retireYamlOutput();
+    const yamlRunToken = isYamlRoute ? ++yamlRunTokenRef.current : 0;
     try {
       if (s.startsWith('json-to-') && s !== 'json-to-jsonl') {
         setOutput(generateCodeFromJson(input, s));
@@ -582,11 +620,12 @@ export default function HandoffDataDevTools({ tool }: { tool: ToolDef }) {
         setOutput(`${cronExplain(input)}\n\nNext 5 runs (local time):\n${next.map((d) => d.toLocaleString()).join('\n')}`);
       } else if (s === 'toml-to-yaml') {
         const { toYaml } = await import('../lib/yamlMini');
-        setOutput(toYaml(parseToml(input)));
+        if (!yamlMountedRef.current || yamlRunTokenRef.current !== yamlRunToken) return;
+        commitYamlOutput(toYaml(parseToml(input)));
       } else if (s === 'yaml-to-toml') {
-        setOutput(toToml(parseYamlSubset(input)));
+        commitYamlOutput(toToml(parseYamlSubset(input)));
       } else if (s === 'yaml-viewer') {
-        setOutput(yamlTreeLines(parseYamlSubset(input)).join('\n'));
+        commitYamlOutput(yamlTreeLines(parseYamlSubset(input)).join('\n'));
       } else if (s === 'ascii-text-drawer') {
         const font = await loadFigletFont();
         setOutput(renderFiglet(input.slice(0, 40), font));
@@ -650,7 +689,13 @@ export default function HandoffDataDevTools({ tool }: { tool: ToolDef }) {
       } else {
         setOutput(input.trim());
       }
-    } catch (e) { setError((e as Error).message); }
+    } catch (e) {
+      if (isYamlRoute) {
+        if (!yamlMountedRef.current || yamlRunTokenRef.current !== yamlRunToken) return;
+        retireYamlOutput();
+      }
+      setError((e as Error).message);
+    }
   };
 
   return (
@@ -686,7 +731,8 @@ export default function HandoffDataDevTools({ tool }: { tool: ToolDef }) {
           <option value={24}>24 words (256-bit)</option>
         </select>
       )}
-      <textarea rows={6} value={input} onChange={(e) => setInput(e.target.value)} onPaste={(e) => {
+      <textarea rows={6} value={input} onChange={(e) => { if (isYamlRoute) { retireYamlOutput(); setError(''); } setInput(e.target.value); }} onPaste={(e) => {
+        if (isYamlRoute) { retireYamlOutput(); setError(''); }
         // Paste verbatim (see ZeroDevDataTools): the default paste path
         // in some browsers/automation collapses newlines, breaking pasted
         // multi-line CSV/JSONL. Insert the clipboard text as-is.
@@ -702,8 +748,30 @@ export default function HandoffDataDevTools({ tool }: { tool: ToolDef }) {
       }} className="input-field font-mono" />
       <div className="flex flex-wrap gap-2 items-center">
         <button type="button" className="btn-primary" onClick={run}>Run {tool.name}</button>
-        {output && <button type="button" className="btn-secondary" onClick={() => copy(output)}>{copied || 'Copy Output'}</button>}
-        {output && <button type="button" className="btn-secondary" onClick={() => downloadBlob(new Blob([output], { type: 'text/plain' }), `${s}-output.txt`)}>Download Result</button>}
+        {output && (() => {
+          const boundId = yamlResultId;
+          const boundOut = output;
+          const isBoundCurrent = () =>
+            !isYamlRoute ||
+            (yamlMountedRef.current && boundId > 0 && boundId === yamlResultIdRef.current && boundOut === yamlOutputRef.current);
+          return (
+            <>
+              <button type="button" className="btn-secondary" onClick={() => { if (!isBoundCurrent()) return; copy(boundOut); }}>{copied || 'Copy Output'}</button>
+              <button type="button" className="btn-secondary" onClick={() => {
+                if (!isBoundCurrent()) return;
+                const blob = new Blob([boundOut], { type: 'text/plain' });
+                if (isYamlRoute) {
+                  const prevRev = yamlRevokeDownloadRef.current;
+                  yamlRevokeDownloadRef.current = null;
+                  prevRev?.();
+                  yamlRevokeDownloadRef.current = downloadBlobWithRevocation(blob, `${s}-output.txt`);
+                } else {
+                  downloadBlob(blob, `${s}-output.txt`);
+                }
+              }}>Download Result</button>
+            </>
+          );
+        })()}
         {error && <span className="text-red-600">{error}</span>}
       </div>
       {geoSvg && <div className="rounded-xl border p-3 bg-white" dangerouslySetInnerHTML={{ __html: geoSvg }} />}
