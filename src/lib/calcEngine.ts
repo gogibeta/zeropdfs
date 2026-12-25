@@ -95,7 +95,9 @@ export function intToRoman(n: number): string {
 }
 export function romanToInt(s: string): number {
   const t = s.trim().toUpperCase();
-  if (!/^[MDCLXVI]+$/.test(t)) throw new Error('Not a Roman numeral (letters M D C L X V I only).');
+  if (!t || t.length > 32 || !/^[MDCLXVI]+$/.test(t)) {
+    throw new Error('Not a valid Roman numeral (use 1–32 letters from M, D, C, L, X, V, I).');
+  }
   const val: Record<string, number> = { M: 1000, D: 500, C: 100, L: 50, X: 10, V: 5, I: 1 };
   let total = 0;
   for (let i = 0; i < t.length; i++) {
@@ -103,7 +105,11 @@ export function romanToInt(s: string): number {
     const next = i + 1 < t.length ? val[t[i + 1]] : 0;
     total += cur < next ? -cur : cur;
   }
-  if (intToRoman(total) !== t) throw new Error(`"${t}" is not a standard Roman numeral (did you mean ${intToRoman(total)}?).`);
+  if (total < 1 || total > 3999) {
+    throw new Error(`"${t}" is outside standard Roman numeral range (1–3999).`);
+  }
+  const canonical = intToRoman(total);
+  if (canonical !== t) throw new Error(`"${t}" is not a standard Roman numeral (did you mean ${canonical}?).`);
   return total;
 }
 
@@ -132,32 +138,79 @@ export function lcmN(nums: number[]): number {
 }
 
 export interface Frac { num: number; den: number }
+function parseStrictSafeInt(raw: string): number {
+  const bi = BigInt(raw);
+  if (bi < BigInt(-Number.MAX_SAFE_INTEGER) || bi > BigInt(Number.MAX_SAFE_INTEGER)) {
+    throw new Error('Fraction integer exceeds JavaScript safe integer range.');
+  }
+  return Number(bi);
+}
 export function parseFraction(s: string): Frac {
   const t = s.trim();
-  const mixed = t.match(/^(-?\d+)\s+(\d+)\s*\/\s*(\d+)$/);
+  if (!t) throw new Error('Enter a fraction like 3/4, a mixed number like 1 1/2, or a decimal.');
+  const mixed = t.match(/^([+-]?\d+)\s+(\d+)\s*\/\s*(\d+)$/);
   if (mixed) {
-    const whole = Number(mixed[1]);
-    const num = Number(mixed[2]);
-    const den = Number(mixed[3]);
-    if (den === 0) throw new Error('Denominator cannot be zero.');
-    return simplifyFrac({ num: whole * den + (whole < 0 ? -num : num), den });
+    const neg = mixed[1].startsWith('-');
+    const wholeAbs = BigInt(mixed[1].replace(/^[+-]/, ''));
+    const num = BigInt(mixed[2]);
+    const den = BigInt(mixed[3]);
+    if (den === 0n) throw new Error('Denominator cannot be zero.');
+    const combined = wholeAbs * den + num;
+    const signed = neg ? -combined : combined;
+    if (signed < BigInt(-Number.MAX_SAFE_INTEGER) || signed > BigInt(Number.MAX_SAFE_INTEGER) || den > BigInt(Number.MAX_SAFE_INTEGER)) {
+      throw new Error('Fraction integer exceeds JavaScript safe integer range.');
+    }
+    return simplifyFrac({ num: Number(signed), den: Number(den) });
   }
-  const m = t.match(/^(-?\d+)\s*\/\s*(-?\d+)$/);
+  const m = t.match(/^([+-]?\d+)\s*\/\s*([+-]?\d+)$/);
   if (m) {
-    const den = Number(m[2]);
+    const num = parseStrictSafeInt(m[1]);
+    const den = parseStrictSafeInt(m[2]);
     if (den === 0) throw new Error('Denominator cannot be zero.');
-    return simplifyFrac({ num: Number(m[1]), den });
+    return simplifyFrac({ num, den });
   }
-  const n = Number(t);
-  if (!Number.isFinite(n)) throw new Error('Enter a fraction like 3/4, a mixed number like 1 1/2, or a whole number.');
-  return simplifyFrac({ num: n, den: 1 });
+  // Decimal or scientific notation: 1.25, .5, 1., -0.25, 1e-3, 2.5e2
+  const dec = t.match(/^([+-]?)(?:(\d+)(?:\.(\d*))?|\.(\d+))(?:[eE]([+-]?\d+))?$/);
+  if (dec) {
+    const neg = dec[1] === '-';
+    const intDigits = dec[2] || '';
+    const fracDigits = dec[3] ?? dec[4] ?? '';
+    const exp = dec[5] ? parseInt(dec[5], 10) : 0;
+    if (!Number.isSafeInteger(exp) || Math.abs(exp) > 15) {
+      throw new Error('Scientific exponent is outside safe exact fraction range.');
+    }
+    const mantissa = (intDigits + fracDigits).replace(/^0+/, '') || '0';
+    if (mantissa === '0') return { num: 0, den: 1 };
+    const netShift = exp - fracDigits.length;
+    let numBi = BigInt(mantissa);
+    let denBi = 1n;
+    if (netShift >= 0) {
+      numBi *= 10n ** BigInt(netShift);
+    } else {
+      denBi = 10n ** BigInt(-netShift);
+    }
+    // Reduce by BigInt GCD before checking safe integer bounds
+    let a = numBi, b = denBi;
+    while (b !== 0n) { const r = a % b; a = b; b = r; }
+    numBi /= a;
+    denBi /= a;
+    if (numBi > BigInt(Number.MAX_SAFE_INTEGER) || denBi > BigInt(Number.MAX_SAFE_INTEGER)) {
+      throw new Error('Decimal fraction exceeds JavaScript safe integer range.');
+    }
+    return { num: neg ? -Number(numBi) : Number(numBi), den: Number(denBi) };
+  }
+  throw new Error('Enter a fraction like 3/4, a mixed number like 1 1/2, or a decimal.');
 }
 export function simplifyFrac(f: Frac): Frac {
+  if (!Number.isSafeInteger(f.num) || !Number.isSafeInteger(f.den)) {
+    throw new Error('Fraction numerator and denominator must be safe integers.');
+  }
+  if (f.den === 0) throw new Error('Denominator cannot be zero.');
   const g = gcd2(f.num, f.den) || 1;
   let num = f.num / g;
   let den = f.den / g;
   if (den < 0) { num = -num; den = -den; }
-  return { num, den };
+  return { num: num === 0 ? 0 : num, den };
 }
 export function fracOp(a: Frac, b: Frac, op: '+' | '-' | '*' | '/'): Frac {
   if (op === '+') return simplifyFrac({ num: a.num * b.den + b.num * a.den, den: a.den * b.den });

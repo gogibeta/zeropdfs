@@ -120,19 +120,38 @@ export async function verifyJwtHs256(token: string, secret: string): Promise<{ v
 }
 
 export function detectMagicBytes(bytes: Uint8Array): { type: string; mime: string; hexHeader: string } {
+  if (!bytes || bytes.length === 0) return { type: 'Empty File (0 bytes)', mime: 'application/octet-stream', hexHeader: '' };
   const hex = Array.from(bytes.slice(0, 16)).map((b) => b.toString(16).padStart(2, '0').toUpperCase()).join(' ');
   const starts = (sig: string) => hex.startsWith(sig);
   if (starts('25 50 44 46')) return { type: 'PDF Document', mime: 'application/pdf', hexHeader: hex };
   if (starts('89 50 4E 47 0D 0A 1A 0A')) return { type: 'PNG Image', mime: 'image/png', hexHeader: hex };
   if (starts('FF D8 FF')) return { type: 'JPEG Image', mime: 'image/jpeg', hexHeader: hex };
-  if (starts('47 49 46 38')) return { type: 'GIF Image', mime: 'image/gif', hexHeader: hex };
+  if (starts('47 49 46 38 37 61') || starts('47 49 46 38 39 61')) return { type: 'GIF Image', mime: 'image/gif', hexHeader: hex };
   if (bytes.length >= 12 && starts('52 49 46 46') && bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50) return { type: 'WebP Image', mime: 'image/webp', hexHeader: hex };
-  if (starts('50 4B 03 04')) return { type: 'ZIP / Office (DOCX/XLSX/PPTX/EPUB)', mime: 'application/zip', hexHeader: hex };
+  if (starts('50 4B 03 04') || starts('50 4B 05 06') || starts('50 4B 07 08')) return { type: 'ZIP / Office (DOCX/XLSX/PPTX/EPUB)', mime: 'application/zip', hexHeader: hex };
+  if (starts('1F 8B 08')) return { type: 'GZIP Archive (.gz)', mime: 'application/gzip', hexHeader: hex };
+  if (starts('53 51 4C 69 74 65 20 66 6F 72 6D 61 74 20 33 00')) return { type: 'SQLite 3 Database', mime: 'application/vnd.sqlite3', hexHeader: hex };
   if (starts('49 49 2A 00') || starts('4D 4D 00 2A')) return { type: 'TIFF Image', mime: 'image/tiff', hexHeader: hex };
   if (starts('42 4D')) return { type: 'BMP Image', mime: 'image/bmp', hexHeader: hex };
-  if (starts('49 44 33') || starts('FF FB')) return { type: 'MP3 Audio', mime: 'audio/mpeg', hexHeader: hex };
+  if (starts('49 44 33') || starts('FF FB') || starts('FF F3') || starts('FF F2')) return { type: 'MP3 Audio', mime: 'audio/mpeg', hexHeader: hex };
   if (bytes.length >= 12 && starts('52 49 46 46') && bytes[8] === 0x57 && bytes[9] === 0x41 && bytes[10] === 0x56 && bytes[11] === 0x45) return { type: 'WAV Audio', mime: 'audio/wav', hexHeader: hex };
   if (starts('00 61 73 6D')) return { type: 'WebAssembly Binary (.wasm)', mime: 'application/wasm', hexHeader: hex };
+  // ISO Base Media File Format (ftyp box at offset 4): inspect major & compatible brands
+  if (bytes.length >= 12 && bytes[4] === 0x66 && bytes[5] === 0x74 && bytes[6] === 0x79 && bytes[7] === 0x70) {
+    const read4 = (off: number) => String.fromCharCode(bytes[off], bytes[off + 1], bytes[off + 2], bytes[off + 3]);
+    const boxSize = ((bytes[0] << 24) | (bytes[1] << 16) | (bytes[2] << 8) | bytes[3]) >>> 0;
+    const end = Math.min(bytes.length, boxSize >= 12 ? boxSize : 12);
+    const brands: string[] = [read4(8)];
+    for (let off = 16; off + 4 <= end; off += 4) brands.push(read4(off));
+    const has = (list: string[]) => brands.some((b) => list.includes(b));
+    if (has(['avif', 'avis'])) return { type: 'AVIF Image', mime: 'image/avif', hexHeader: hex };
+    if (has(['heic', 'heix', 'hevc', 'hevx'])) return { type: 'HEIC Image', mime: 'image/heic', hexHeader: hex };
+    if (has(['mif1', 'msf1'])) return { type: 'HEIF Image', mime: 'image/heif', hexHeader: hex };
+    if (has(['M4A ', 'M4B '])) return { type: 'M4A Audio', mime: 'audio/mp4', hexHeader: hex };
+    if (has(['qt  '])) return { type: 'QuickTime Video', mime: 'video/quicktime', hexHeader: hex };
+    if (has(['isom', 'iso2', 'mp41', 'mp42', 'avc1', 'M4V '])) return { type: 'MP4 Video', mime: 'video/mp4', hexHeader: hex };
+    return { type: 'ISO Base Media Container', mime: 'application/octet-stream', hexHeader: hex };
+  }
   return { type: 'Unknown / Plain Text Binary', mime: 'application/octet-stream', hexHeader: hex };
 }
 
