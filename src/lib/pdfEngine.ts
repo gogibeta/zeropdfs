@@ -1383,38 +1383,52 @@ export async function autoTrimPdf(bytes: Uint8Array, padPt = 12, onProgress?: (p
   if (src.getPageCount() === 0) throw new Error('Cannot auto-trim a 0-page PDF.');
   const pdf = await loadPdfJs(bytes);
   let trimmed = 0;
-  for (let i = 0; i < src.getPageCount(); i++) {
-    const page = src.getPage(i);
-    const { width, height } = page.getSize();
-    const canvas = await renderPageToCanvas(pdf, i + 1, 1.0);
-    const ctx = canvas.getContext('2d')!;
-    const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    const d = img.data;
-    let minX = canvas.width, minY = canvas.height, maxX = -1, maxY = -1;
-    for (let y = 0; y < canvas.height; y++) {
-      for (let x = 0; x < canvas.width; x++) {
-        const o = (y * canvas.width + x) * 4;
-        if (d[o] < 245 || d[o + 1] < 245 || d[o + 2] < 245) {
-          if (x < minX) minX = x;
-          if (x > maxX) maxX = x;
-          if (y < minY) minY = y;
-          if (y > maxY) maxY = y;
+  try {
+    for (let i = 0; i < src.getPageCount(); i++) {
+      const page = src.getPage(i);
+      const crop = page.getCropBox();
+      const pdfPage = await pdf.getPage(i + 1);
+      const vp = pdfPage.getViewport({ scale: 1.0 });
+      const canvas = await renderPageToCanvas(pdf, i + 1, 1.0);
+      const ctx = canvas.getContext('2d')!;
+      const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const d = img.data;
+      let minX = canvas.width, minY = canvas.height, maxX = -1, maxY = -1;
+      for (let y = 0; y < canvas.height; y++) {
+        for (let x = 0; x < canvas.width; x++) {
+          const o = (y * canvas.width + x) * 4;
+          if (d[o] < 245 || d[o + 1] < 245 || d[o + 2] < 245) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
         }
       }
+      if (maxX >= 0) {
+        // Project rendered viewport ink corners back to PDF user space (handles 0/90/180/270° and CropBox offsets).
+        const sx = vp.width / canvas.width;
+        const sy = vp.height / canvas.height;
+        const c1 = vp.convertToPdfPoint(minX * sx, minY * sy);
+        const c2 = vp.convertToPdfPoint((maxX + 1) * sx, (maxY + 1) * sy);
+        const rawX0 = Math.min(c1[0], c2[0]) - padPt;
+        const rawX1 = Math.max(c1[0], c2[0]) + padPt;
+        const rawY0 = Math.min(c1[1], c2[1]) - padPt;
+        const rawY1 = Math.max(c1[1], c2[1]) + padPt;
+        const x0 = Math.max(crop.x, rawX0);
+        const y0 = Math.max(crop.y, rawY0);
+        const x1 = Math.min(crop.x + crop.width, rawX1);
+        const y1 = Math.min(crop.y + crop.height, rawY1);
+        const w = Math.max(20, x1 - x0);
+        const h = Math.max(20, y1 - y0);
+        if (w < crop.width - 2 || h < crop.height - 2) trimmed++;
+        page.setCropBox(x0, y0, Math.min(w, crop.x + crop.width - x0), Math.min(h, crop.y + crop.height - y0));
+        page.setMediaBox(x0, y0, Math.min(w, crop.x + crop.width - x0), Math.min(h, crop.y + crop.height - y0));
+      }
+      onProgress?.(Math.round(((i + 1) / src.getPageCount()) * 100));
     }
-    if (maxX >= 0) {
-      const sx = width / canvas.width;
-      const sy = height / canvas.height;
-      const x = Math.max(0, minX * sx - padPt);
-      const w = Math.min(width - x, (maxX - minX + 1) * sx + padPt * 2);
-      const top = Math.max(0, minY * sy - padPt);
-      const h = Math.min(height - top, (maxY - minY + 1) * sy + padPt * 2);
-      const y = height - top - h;
-      if (w < width - 2 || h < height - 2) trimmed++;
-      page.setCropBox(x, y, w, h);
-      page.setMediaBox(x, y, w, h);
-    }
-    onProgress?.(Math.round(((i + 1) / src.getPageCount()) * 100));
+    return { bytes: await src.save({ useObjectStreams: true, addDefaultPage: false }), trimmed };
+  } finally {
+    try { await pdf.loadingTask.destroy(); } catch { /* ignore */ }
   }
-  return { bytes: await src.save({ useObjectStreams: true }), trimmed };
 }

@@ -378,6 +378,7 @@ export async function pptxToPdf(file: File): Promise<Uint8Array> {
   const slideFiles = Object.keys(zip.files)
     .filter((k) => /^ppt\/slides\/slide\d+\.xml$/.test(k))
     .sort((a, b) => parseInt(a.match(/\d+/)![0], 10) - parseInt(b.match(/\d+/)![0], 10));
+  if (slideFiles.length === 0) throw new Error('PPTX presentation contains no slides to convert.');
 
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);
@@ -694,6 +695,7 @@ export async function pdfToDocx(bytes: Uint8Array): Promise<Blob> {
 
 export async function pdfToExcelOrCsv(bytes: Uint8Array, format: 'xlsx' | 'csv'): Promise<Blob> {
   const pages = await extractAllPagesText(bytes);
+  if (pages.length === 0) throw new Error('Cannot extract tabular data from a 0-page PDF.');
   const rows: string[][] = [];
   pages.forEach((p, idx) => {
     p.split('\n').forEach((line) => {
@@ -728,6 +730,7 @@ export async function pdfToPptx(bytes: Uint8Array): Promise<Blob> {
 
 export async function pdfToHtml(bytes: Uint8Array, title: string): Promise<string> {
   const pages = await extractAllPagesText(bytes);
+  if (pages.length === 0) throw new Error('Cannot convert a 0-page PDF to HTML.');
   const sections = pages
     .map((p, i) => `<section class="page"><h2>Page ${i + 1}</h2><pre>${escapeHtml(p)}</pre></section>`)
     .join('\n');
@@ -736,6 +739,7 @@ export async function pdfToHtml(bytes: Uint8Array, title: string): Promise<strin
 
 export async function pdfToEpub(bytes: Uint8Array, title: string): Promise<Blob> {
   const pages = await extractAllPagesText(bytes);
+  if (pages.length === 0) throw new Error('Cannot convert a 0-page PDF to EPUB.');
   const zip = new JSZip();
   zip.file('mimetype', 'application/epub+zip', { compression: 'STORE' });
   zip.file('META-INF/container.xml', `<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>`);
