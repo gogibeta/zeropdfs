@@ -343,7 +343,23 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
 
   // Dice Roller
   if (s === 'dice-roller') {
-    const roll = () => setDiceRolls(Array.from({ length: Math.min(20, Math.max(1, diceCount)) }, () => Math.floor(Math.random() * diceSides) + 1));
+    const rollOne = (sides: number): number => {
+      if (typeof globalThis.crypto?.getRandomValues === 'function') {
+        const limit = Math.floor(0x100000000 / sides) * sides;
+        const buf = new Uint32Array(4);
+        while (true) {
+          globalThis.crypto.getRandomValues(buf);
+          for (let i = 0; i < buf.length; i++) if (buf[i] < limit) return (buf[i] % sides) + 1;
+        }
+      }
+      return Math.floor(Math.random() * sides) + 1;
+    };
+    const roll = () => {
+      const safeCount = Number.isFinite(diceCount) ? Math.min(20, Math.max(1, Math.round(diceCount))) : 1;
+      const safeSides = Number.isFinite(diceSides) && diceSides >= 2 ? Math.round(diceSides) : 6;
+      setDiceCount(safeCount);
+      setDiceRolls(Array.from({ length: safeCount }, () => rollOne(safeSides)));
+    };
     return (
       <div className="space-y-4 text-xs">
         <div className="flex flex-wrap gap-2 items-center">
@@ -780,20 +796,27 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
     );
   }
 
-  // Logarithm calculator — log-base input (was: log₁₀ + ln only).
+  // Logarithm calculator — log-base input with strict domain validation.
   if (s === 'logarithm-calculator') {
-    const v = Math.max(1e-12, a);
-    const lb = Math.log(v) / Math.log(Math.max(1.0001, logBase));
+    const validVal = Number.isFinite(a) && a > 0;
+    const validBase = Number.isFinite(logBase) && logBase > 0 && logBase !== 1;
+    const lb = validVal && validBase ? Math.log(a) / Math.log(logBase) : Number.NaN;
     return (
       <div className="space-y-4 text-xs">
         <div className="grid gap-3 sm:grid-cols-2">
-          <NumField label="Value" value={a} onChange={setA} />
-          <NumField label="Log base" value={logBase} onChange={setLogBase} />
+          <NumField label="Value (> 0)" value={a} onChange={setA} />
+          <NumField label="Log base (> 0, ≠ 1)" value={logBase} onChange={setLogBase} />
         </div>
-        <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#171717] p-5 font-mono text-sm font-semibold space-y-1">
-          <div>log{logBase}({a}) = <strong>{lb.toFixed(6)}</strong></div>
-          <div>log₁₀({a}) = <strong>{Math.log10(v).toFixed(6)}</strong> • ln({a}) = <strong>{Math.log(v).toFixed(6)}</strong> • log₂({a}) = <strong>{(Math.log(v) / Math.log(2)).toFixed(6)}</strong></div>
-        </div>
+        {!validVal || !validBase ? (
+          <div role="alert" className="rounded-xl border border-red-300 bg-red-50 dark:bg-red-950/30 p-4 font-mono text-red-700 dark:text-red-300">
+            {!validVal ? 'Value must be a finite number greater than 0.' : 'Logarithm base must be a finite positive number not equal to 1.'}
+          </div>
+        ) : (
+          <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#171717] p-5 font-mono text-sm font-semibold space-y-1">
+            <div>log{logBase}({a}) = <strong>{lb.toFixed(6)}</strong></div>
+            <div>log₁₀({a}) = <strong>{Math.log10(a).toFixed(6)}</strong> • ln({a}) = <strong>{Math.log(a).toFixed(6)}</strong> • log₂({a}) = <strong>{Math.log2(a).toFixed(6)}</strong></div>
+          </div>
+        )}
       </div>
     );
   }
@@ -812,7 +835,10 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
     const addSec = Math.round(clockH) * 3600 + Math.round(clockM) * 60;
     const endSec = startSec + addSec;
     const days = Math.floor(endSec / 86400);
-    const fmtClock = (sec: number) => `${String(Math.floor((sec % 86400) / 3600)).padStart(2, '0')}:${String(Math.floor((sec % 3600) / 60)).padStart(2, '0')}`;
+    const fmtClock = (sec: number) => {
+      const daySec = ((sec % 86400) + 86400) % 86400;
+      return `${String(Math.floor(daySec / 3600)).padStart(2, '0')}:${String(Math.floor((daySec % 3600) / 60)).padStart(2, '0')}`;
+    };
     const setRow = (i: number, patch: Partial<{ h: number; m: number; s: number; sign: 1 | -1 }>) =>
       setTimeRows((rows) => rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
     return (
@@ -851,7 +877,7 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
               <NumField label="Add minutes" value={clockM} onChange={setClockM} />
             </div>
             <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#171717] p-5 font-mono text-sm font-semibold">
-              {fmtClock(startSec)} + {formatDuration(addSec)} = <strong>{fmtClock(endSec)}</strong>{days > 0 ? ` (next day${days > 1 ? ` +${days} days` : ''})` : ''}
+              {fmtClock(startSec)} + {formatDuration(addSec)} = <strong>{fmtClock(endSec)}</strong>{days > 0 ? ` (next day${days > 1 ? ` +${days} days` : ''})` : days < 0 ? ` (previous day${days < -1 ? ` ${days} days` : ''})` : ''}
             </div>
           </>
         )}
@@ -1141,7 +1167,14 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
       return `Net Gain: ${(b - a).toFixed(2)} • ROI: ${a ? (((b - a) / a) * 100).toFixed(2) : 0}%${ann}`;
     }
     if (s === 'roas-calculator') return `ROAS: ${b ? (a / b).toFixed(2) : 0}x (${b ? ((a / b) * 100).toFixed(0) : 0}%)`;
-    if (s === 'cagr-calculator') return `CAGR: ${a > 0 && c > 0 ? ((Math.pow(b / a, 1 / c) - 1) * 100).toFixed(2) : 0}% per year`;
+    if (s === 'cagr-calculator') {
+      if (!Number.isFinite(a) || !Number.isFinite(b) || !Number.isFinite(c) || a <= 0 || b < 0 || c <= 0) {
+        return 'Beginning value and years must be > 0, and ending value must be ≥ 0.';
+      }
+      const cagr = (Math.pow(b / a, 1 / c) - 1) * 100;
+      if (!Number.isFinite(cagr)) return 'CAGR exceeded finite floating-point range.';
+      return `CAGR: ${cagr.toFixed(2)}% per year`;
+    }
     if (s === 'break-even-calculator') {
       const cm = b - c;
       return cm > 0 ? `Break-Even: ${Math.ceil(a / cm).toLocaleString()} units • Revenue Needed: ${(Math.ceil(a / cm) * b).toFixed(2)}` : 'Selling price must exceed variable cost.';
@@ -1196,7 +1229,12 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
         return `Error: ${e?.message || 'Enter finite safe integers.'}`;
       }
     }
-    if (s === 'exponent-calculator') return `${a}^${b} = ${Math.pow(a, b).toPrecision(10)}`;
+    if (s === 'exponent-calculator') {
+      if (!Number.isFinite(a) || !Number.isFinite(b)) return 'Base and exponent must be finite numbers.';
+      const res = Math.pow(a, b);
+      if (!Number.isFinite(res)) return `${a}^${b} is not a real finite number (overflow or complex root).`;
+      return `${a}^${b} = ${res.toPrecision(10)}`;
+    }
     if (s === 'logarithm-calculator') return `log₁₀(${a}) = ${Math.log10(Math.max(1e-12, a)).toFixed(6)} • ln(${a}) = ${Math.log(Math.max(1e-12, a)).toFixed(6)}`;
     if (s === 'modulo-calculator') return `${a} mod ${b} = ${b ? (((a % b) + b) % b) : 'undefined'}`;
     if (s === 'prime-checker') {
