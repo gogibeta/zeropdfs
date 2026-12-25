@@ -702,7 +702,8 @@ export async function pdfToExcelOrCsv(bytes: Uint8Array, format: 'xlsx' | 'csv')
     });
   });
   if (format === 'csv') {
-    const csv = rows.map((r) => r.map((c) => csvCellSafe(c)).join(',')).join('\n');
+    const safeRows = rows.length ? rows : [['Page', 'Content'], ['P1', '(No text layer found)']];
+    const csv = safeRows.map((r) => r.map((c) => csvCellSafe(c)).join(',')).join('\n');
     return new Blob([csv], { type: 'text/csv;charset=utf-8' });
   }
   const wb = XLSX.utils.book_new();

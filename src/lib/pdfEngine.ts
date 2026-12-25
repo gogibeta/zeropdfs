@@ -465,36 +465,64 @@ export async function addWatermark(
   bytes: Uint8Array,
   opts: { text: string; opacity: number; fontSize: number; angle: number; colorHex: string }
 ): Promise<Uint8Array> {
+  const wmText = (opts.text || '').trim();
+  if (!wmText) throw new Error('Watermark text cannot be empty.');
+  if (!Number.isFinite(opts.fontSize) || opts.fontSize <= 0 || opts.fontSize > 500) {
+    throw new Error('Watermark font size must be between 1 and 500 pt.');
+  }
+  if (!Number.isFinite(opts.opacity) || opts.opacity < 0 || opts.opacity > 1) {
+    throw new Error('Watermark opacity must be between 0 and 1.');
+  }
+  if (!Number.isFinite(opts.angle)) {
+    throw new Error('Watermark angle must be a finite number.');
+  }
+  const hexRaw = (opts.colorHex || '').trim().replace(/^#/, '');
+  const hex6 = /^[0-9a-f]{3}$/i.test(hexRaw)
+    ? hexRaw.split('').map((c) => c + c).join('')
+    : /^[0-9a-f]{6}$/i.test(hexRaw) ? hexRaw : null;
+  if (!hex6) throw new Error('Watermark colorHex must be #RGB or #RRGGBB.');
+  const r = parseInt(hex6.slice(0, 2), 16) / 255;
+  const g = parseInt(hex6.slice(2, 4), 16) / 255;
+  const b = parseInt(hex6.slice(4, 6), 16) / 255;
   const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
   const font = await doc.embedFont(StandardFonts.HelveticaBold);
-  const r = parseInt(opts.colorHex.slice(1, 3), 16) / 255 || 0;
-  const g = parseInt(opts.colorHex.slice(3, 5), 16) / 255 || 0;
-  const b = parseInt(opts.colorHex.slice(5, 7), 16) / 255 || 0;
   for (const page of doc.getPages()) {
-    // Draw inside the CropBox (the visible area), NOT the MediaBox:
-    // page.getSize() is the full page, so on a cropped page a watermark
-    // centred on it lands outside the visible crop and is invisible.
-    // getCropBox() equals the MediaBox when a page is uncropped, so
-    // uncropped pages are positioned exactly as before.
     const crop = page.getCropBox();
-    const angleRad = (opts.angle * Math.PI) / 180;
-    const cos = Math.abs(Math.cos(angleRad));
-    const sin = Math.abs(Math.sin(angleRad));
-    const twFull = font.widthOfTextAtSize(opts.text, opts.fontSize);
-    // Shrink only when the rotated text would overflow the crop box.
-    const rotW = twFull * cos + opts.fontSize * sin;
-    const rotH = twFull * sin + opts.fontSize * cos;
-    const scale = Math.min(1, (crop.width - 40) / rotW, (crop.height - 40) / rotH);
-    const size = Math.max(8, opts.fontSize * (Number.isFinite(scale) ? scale : 1));
-    const tw = font.widthOfTextAtSize(opts.text, size);
-    page.drawText(opts.text, {
-      x: crop.x + Math.max(20, (crop.width - tw * 0.7) / 2),
-      y: crop.y + crop.height / 2,
+    if (!Number.isFinite(crop.width) || !Number.isFinite(crop.height) || crop.width < 12 || crop.height < 12) {
+      throw new Error('Page crop box is too small to fit a watermark without clipping.');
+    }
+    const pageRot = (((page.getRotation().angle || 0) % 360) + 360) % 360;
+    const drawAngle = opts.angle + pageRot;
+    const angleRad = (drawAngle * Math.PI) / 180;
+    const cosA = Math.cos(angleRad);
+    const sinA = Math.sin(angleRad);
+    const twFull = font.widthOfTextAtSize(wmText, opts.fontSize);
+    const thFull = font.heightAtSize(opts.fontSize, { descender: true });
+    const rotW = Math.max(1e-6, twFull * Math.abs(cosA) + thFull * Math.abs(sinA));
+    const rotH = Math.max(1e-6, twFull * Math.abs(sinA) + thFull * Math.abs(cosA));
+    const padX = Math.min(20, crop.width * 0.1);
+    const padY = Math.min(20, crop.height * 0.1);
+    const availW = crop.width - padX * 2;
+    const availH = crop.height - padY * 2;
+    const scale = Math.min(1, availW / rotW, availH / rotH);
+    const size = opts.fontSize * scale;
+    if (!Number.isFinite(size) || size < 1) {
+      throw new Error('Page crop box is too small to fit this watermark text without clipping.');
+    }
+    const tw = font.widthOfTextAtSize(wmText, size);
+    const th = font.heightAtSize(size, { descender: true });
+    const cx = crop.x + crop.width / 2;
+    const cy = crop.y + crop.height / 2;
+    const offX = (tw / 2) * cosA - (th / 2) * sinA;
+    const offY = (tw / 2) * sinA + (th / 2) * cosA;
+    page.drawText(wmText, {
+      x: cx - offX,
+      y: cy - offY,
       size,
       font,
       color: rgb(r, g, b),
       opacity: opts.opacity,
-      rotate: degrees(opts.angle),
+      rotate: degrees(drawAngle),
     });
   }
   return doc.save({ useObjectStreams: true });
@@ -935,6 +963,7 @@ export async function detectBlankPages(bytes: Uint8Array, onProgress?: (p: numbe
 export async function bookletPdf(bytes: Uint8Array): Promise<Uint8Array> {
   const src = await PDFDocument.load(bytes, { ignoreEncryption: true });
   const total = src.getPageCount();
+  if (total === 0) throw new Error('Booklet layout requires a PDF with at least 1 page.');
   const padded = total % 4 === 0 ? total : total + (4 - (total % 4));
   const order: number[] = [];
   let lo = 1, hi = padded;
