@@ -381,20 +381,221 @@ export function jsonToSql(jsonText: string, table = 'data'): string {
   });
   return [create, '', ...inserts].join('\n');
 }
-export function unflattenJson(obj: Record<string, unknown>): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  for (const [flatKey, value] of Object.entries(obj)) {
-    const parts = flatKey.split('.');
-    let cur: Record<string, unknown> = out;
-    for (let i = 0; i < parts.length - 1; i++) {
-      const p = parts[i];
-      if (typeof cur[p] !== 'object' || cur[p] === null) cur[p] = {};
-      cur = cur[p] as Record<string, unknown>;
+const UNSAFE_UNFLAT_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const MAX_UNFLAT_ARRAY_INDEX = 10_000;
+
+type UnflatToken = { kind: 'key'; key: string } | { kind: 'index'; index: number };
+
+type TrieNode =
+  | { kind: 'object'; children: Map<string, TrieNode> }
+  | { kind: 'array'; children: Map<number, TrieNode> }
+  | { kind: 'leaf'; value: unknown };
+
+function consumeSeparatorAfterSegment(flatKey: string, i: number, allowBracket: boolean): number {
+  if (i >= flatKey.length) return i;
+  const ch = flatKey[i];
+  if (ch === '.') {
+    if (i + 1 >= flatKey.length) throw new Error(`Trailing unescaped "." in flattened key: "${flatKey}"`);
+    const next = flatKey[i + 1];
+    if (next === '.' || next === '[') {
+      throw new Error(`Malformed flattened key near ".${next}": "${flatKey}"`);
     }
-    cur[parts[parts.length - 1]] = value;
+    return i + 1;
+  }
+  if (allowBracket && ch === '[') return i;
+  throw new Error(`Malformed flattened key near "${ch}": "${flatKey}"`);
+}
+
+function parseFlatPath(flatKey: string): UnflatToken[] {
+  if (flatKey === '$') return [{ kind: 'key', key: '$' }];
+  if (!flatKey) throw new Error('Empty flattened key.');
+  if (flatKey[0] === '.') throw new Error(`Leading "." in flattened key: "${flatKey}"`);
+
+  const tokens: UnflatToken[] = [];
+  let i = 0;
+  while (i < flatKey.length) {
+    if (flatKey[i] === '[') {
+      const close = flatKey.indexOf(']', i + 1);
+      if (close === -1) throw new Error(`Unterminated array index in flattened key: "${flatKey}"`);
+      const idxStr = flatKey.slice(i + 1, close);
+      if (!/^(?:0|[1-9]\d*)$/.test(idxStr)) {
+        throw new Error(`Invalid array index "[${idxStr}]" in flattened key: "${flatKey}"`);
+      }
+      const idx = Number(idxStr);
+      if (!Number.isSafeInteger(idx) || idx < 0 || idx > MAX_UNFLAT_ARRAY_INDEX) {
+        throw new Error(`Array index "[${idxStr}]" exceeds safe limit (${MAX_UNFLAT_ARRAY_INDEX}).`);
+      }
+      tokens.push({ kind: 'index', index: idx });
+      i = consumeSeparatorAfterSegment(flatKey, close + 1, true);
+      continue;
+    }
+    if (flatKey[i] === '"') {
+      if (flatKey[i + 1] !== '"') {
+        throw new Error(`Bare or invalid quote in flattened key: "${flatKey}"`);
+      }
+      tokens.push({ kind: 'key', key: '' });
+      i = consumeSeparatorAfterSegment(flatKey, i + 2, true);
+      continue;
+    }
+    let seg = '';
+    while (i < flatKey.length && flatKey[i] !== '.' && flatKey[i] !== '[') {
+      const ch = flatKey[i];
+      if (ch === '\\') {
+        if (i + 1 >= flatKey.length) throw new Error(`Trailing escape in flattened key: "${flatKey}"`);
+        const esc = flatKey[++i];
+        if (esc === '$') {
+          const isRootDollarSeg =
+            tokens.length === 0 &&
+            seg.length === 0 &&
+            (i + 1 === flatKey.length || flatKey[i + 1] === '.' || flatKey[i + 1] === '[');
+          if (!isRootDollarSeg) {
+            throw new Error(`Non-canonical escape "\\$" outside exact root "$" segment in flattened key: "${flatKey}"`);
+          }
+        } else if (esc !== '\\' && esc !== '.' && esc !== '[' && esc !== ']' && esc !== '"') {
+          throw new Error(`Non-canonical escape "\\${esc}" in flattened key: "${flatKey}"`);
+        }
+        seg += esc;
+      } else if (ch === ']' || ch === '"') {
+        throw new Error(`Unescaped "${ch}" in flattened key: "${flatKey}"`);
+      } else {
+        seg += ch;
+      }
+      i++;
+    }
+    if (!seg.length) throw new Error(`Empty segment in flattened key: "${flatKey}"`);
+    if (UNSAFE_UNFLAT_KEYS.has(seg)) {
+      throw new Error(`Unsafe key "${seg}" rejected in flattened JSON.`);
+    }
+    tokens.push({ kind: 'key', key: seg });
+    i = consumeSeparatorAfterSegment(flatKey, i, true);
+  }
+  if (flatKey !== '$') {
+    const canonical = encodeCanonicalFlatPath(tokens);
+    if (canonical !== flatKey) {
+      throw new Error(`Non-canonical flattened key "${flatKey}" (expected "${canonical}").`);
+    }
+  }
+  return tokens;
+}
+
+function encodeCanonicalFlatPath(tokens: UnflatToken[]): string {
+  let out = '';
+  for (let t = 0; t < tokens.length; t++) {
+    const tok = tokens[t];
+    if (tok.kind === 'index') {
+      out += `[${tok.index}]`;
+    } else {
+      if (t > 0) out += '.';
+      if (tok.key === '') out += '""';
+      else if (t === 0 && tok.key === '$') out += '\\$';
+      else out += tok.key.replace(/[\\.[\]"]/g, '\\$&');
+    }
   }
   return out;
 }
+
+function materializeTrie(node: TrieNode): unknown {
+  if (node.kind === 'leaf') return node.value;
+  if (node.kind === 'array') {
+    const indices = Array.from(node.children.keys()).sort((a, b) => a - b);
+    const arr: unknown[] = [];
+    for (let i = 0; i < indices.length; i++) {
+      if (indices[i] !== i) {
+        throw new Error(`Sparse array index [${indices[i]}] missing index [${i}] in flattened JSON.`);
+      }
+      arr.push(materializeTrie(node.children.get(i)!));
+    }
+    return arr;
+  }
+  const out: Record<string, unknown> = Object.create(null);
+  for (const [k, child] of node.children.entries()) {
+    Object.defineProperty(out, k, {
+      value: materializeTrie(child),
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
+  }
+  return out;
+}
+
+export function unflattenJson(obj: Record<string, unknown>): unknown {
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
+    throw new Error('Expected a flat JSON object.');
+  }
+  const entries = Object.entries(obj);
+  if (entries.length === 0) return {};
+  if (entries.length === 1 && entries[0][0] === '$') {
+    return entries[0][1];
+  }
+
+  let root: TrieNode | null = null;
+  for (const [flatKey, value] of entries) {
+    if (flatKey === '$') {
+      throw new Error('Root sentinel "$" cannot be combined with other keys.');
+    }
+    const tokens = parseFlatPath(flatKey);
+    if (!tokens.length) throw new Error('Empty flattened key.');
+    const rootKind: 'object' | 'array' = tokens[0].kind === 'index' ? 'array' : 'object';
+    if (root === null) {
+      root = { kind: rootKind, children: new Map() } as TrieNode;
+    } else if (root.kind !== rootKind) {
+      throw new Error('Mixed root array and object keys are not allowed in flattened JSON.');
+    }
+
+    let cur: TrieNode = root;
+    for (let t = 0; t < tokens.length; t++) {
+      const tok = tokens[t];
+      const isLast = t === tokens.length - 1;
+      const expectedContainer: 'object' | 'array' = tok.kind === 'index' ? 'array' : 'object';
+      if (cur.kind !== expectedContainer) {
+        throw new Error(`Path conflict at "${flatKey}" (expected ${cur.kind}, got ${expectedContainer}).`);
+      }
+
+      if (cur.kind === 'array' && tok.kind === 'index') {
+        const existing = cur.children.get(tok.index);
+        if (isLast) {
+          if (existing !== undefined) {
+            throw new Error(`Path conflict or duplicate key at "${flatKey}".`);
+          }
+          cur.children.set(tok.index, { kind: 'leaf', value });
+        } else {
+          const nextKind: 'object' | 'array' = tokens[t + 1].kind === 'index' ? 'array' : 'object';
+          if (existing === undefined) {
+            const child: TrieNode = { kind: nextKind, children: new Map() } as TrieNode;
+            cur.children.set(tok.index, child);
+            cur = child;
+          } else if (existing.kind !== nextKind) {
+            throw new Error(`Path conflict at "${flatKey}" (${existing.kind} vs ${nextKind}).`);
+          } else {
+            cur = existing;
+          }
+        }
+      } else if (cur.kind === 'object' && tok.kind === 'key') {
+        const existing = cur.children.get(tok.key);
+        if (isLast) {
+          if (existing !== undefined) {
+            throw new Error(`Path conflict or duplicate key at "${flatKey}".`);
+          }
+          cur.children.set(tok.key, { kind: 'leaf', value });
+        } else {
+          const nextKind: 'object' | 'array' = tokens[t + 1].kind === 'index' ? 'array' : 'object';
+          if (existing === undefined) {
+            const child: TrieNode = { kind: nextKind, children: new Map() } as TrieNode;
+            cur.children.set(tok.key, child);
+            cur = child;
+          } else if (existing.kind !== nextKind) {
+            throw new Error(`Path conflict at "${flatKey}" (${existing.kind} vs ${nextKind}).`);
+          } else {
+            cur = existing;
+          }
+        }
+      }
+    }
+  }
+  return root ? materializeTrie(root) : {};
+}
+
 export function jsonSchemaFrom(value: unknown, name = 'Root'): Record<string, unknown> {
   if (value === null) return { type: 'null' };
   if (Array.isArray(value)) return { type: 'array', items: value.length ? jsonSchemaFrom(value[0]) : {} };
