@@ -260,7 +260,8 @@ export default function ZeroDesignCssTools({ tool }: { tool: ToolDef }) {
   }
 
   if (s === 'type-scale') {
-    const steps = typeScale(basePx, ratio);
+    const valid = Number.isFinite(basePx) && basePx > 0 && basePx <= 512 && Number.isFinite(ratio) && ratio > 1;
+    const steps = valid ? typeScale(basePx, ratio) : [];
     const css = steps.map((st) => `.text-${st.name.toLowerCase()} { font-size: ${st.clamp}; /* ${st.px}px / ${st.rem}rem */ }`).join('\n');
     return (
       <div className="space-y-4 text-xs">
@@ -276,42 +277,55 @@ export default function ZeroDesignCssTools({ tool }: { tool: ToolDef }) {
             </select>
           </label>
         </div>
-        <div className="rounded-xl border divide-y">
-          {steps.map((st) => (
-            <div key={st.name} className="flex items-center justify-between gap-3 p-2.5">
-              <span className="font-bold w-16">{st.name}</span>
-              <span style={{ fontSize: Math.min(32, st.px) }} className="flex-1 truncate">Aa</span>
-              <span className="font-mono text-neutral-500">{st.px}px / {st.rem}rem</span>
-              <span className="font-mono hidden sm:inline">{st.clamp}</span>
-            </div>
-          ))}
-        </div>
+        {!valid ? (
+          <div role="alert" className="rounded-xl border border-red-300 bg-red-50 dark:bg-red-950/30 p-4 font-mono text-red-700 dark:text-red-300">
+            Base size must be between 1px and 512px with a scale ratio above 1.
+          </div>
+        ) : (
+          <div className="rounded-xl border divide-y">
+            {steps.map((st) => (
+              <div key={st.name} className="flex items-center justify-between gap-3 p-2.5">
+                <span className="font-bold w-16">{st.name}</span>
+                <span style={{ fontSize: Math.min(32, st.px) }} className="flex-1 truncate">Aa</span>
+                <span className="font-mono text-neutral-500">{st.px}px / {st.rem}rem</span>
+                <span className="font-mono hidden sm:inline">{st.clamp}</span>
+              </div>
+            ))}
+          </div>
+        )}
         <div className="flex gap-2">
-          <button type="button" className="btn-primary" onClick={() => copy(css)}>{copied ? 'Copied!' : 'Copy scale CSS'}</button>
-          <button type="button" className="btn-secondary" onClick={() => dl(css, 'type-scale.css', 'text/css')}>Download .css</button>
+          <button type="button" className="btn-primary" disabled={!css} onClick={() => copy(css)}>{copied ? 'Copied!' : 'Copy scale CSS'}</button>
+          <button type="button" className="btn-secondary" disabled={!css} onClick={() => dl(css, 'type-scale.css', 'text/css')}>Download .css</button>
         </div>
       </div>
     );
   }
 
   if (s === 'spacing-calculator') {
-    const tokens = spacingScale(spacingBase);
-    const css = `:root {\n${tokens.map((t) => `  ${t.name}: ${t.px}px; /* ${t.rem}rem */`).join('\n')}\n}`;
+    const valid = Number.isFinite(spacingBase) && spacingBase > 0 && spacingBase <= 256;
+    const tokens = valid ? spacingScale(spacingBase) : [];
+    const css = valid ? `:root {\n${tokens.map((t) => `  ${t.name}: ${t.px}px; /* ${t.rem}rem */`).join('\n')}\n}` : '';
     return (
       <div className="space-y-4 text-xs">
         <label>Base spacing (px) <input type="number" value={spacingBase} onChange={(e) => setSpacingBase(Number(e.target.value))} className="input-field" /></label>
-        <div className="rounded-xl border divide-y">
-          {tokens.map((t) => (
-            <div key={t.name} className="flex items-center gap-3 p-2.5">
-              <span className="font-mono w-24">{t.name}</span>
-              <span className="inline-block rounded bg-indigo-500/20" style={{ width: Math.max(4, t.px), height: 12 }} />
-              <span className="font-mono text-neutral-500">{t.px}px / {t.rem}rem</span>
-            </div>
-          ))}
-        </div>
+        {!valid ? (
+          <div role="alert" className="rounded-xl border border-red-300 bg-red-50 dark:bg-red-950/30 p-4 font-mono text-red-700 dark:text-red-300">
+            Base spacing must be a finite number between 1px and 256px.
+          </div>
+        ) : (
+          <div className="rounded-xl border divide-y">
+            {tokens.map((t) => (
+              <div key={t.name} className="flex items-center gap-3 p-2.5">
+                <span className="font-mono w-24">{t.name}</span>
+                <span className="inline-block rounded bg-indigo-500/20" style={{ width: Math.min(240, Math.max(4, t.px)), height: 12 }} />
+                <span className="font-mono text-neutral-500">{t.px}px / {t.rem}rem</span>
+              </div>
+            ))}
+          </div>
+        )}
         <div className="flex gap-2">
-          <button type="button" className="btn-primary" onClick={() => copy(css)}>{copied ? 'Copied!' : 'Copy CSS variables'}</button>
-          <button type="button" className="btn-secondary" onClick={() => dl(css, 'spacing.css', 'text/css')}>Download .css</button>
+          <button type="button" className="btn-primary" disabled={!css} onClick={() => copy(css)}>{copied ? 'Copied!' : 'Copy CSS variables'}</button>
+          <button type="button" className="btn-secondary" disabled={!css} onClick={() => dl(css, 'spacing.css', 'text/css')}>Download .css</button>
         </div>
       </div>
     );
