@@ -593,9 +593,13 @@ export async function epubToPdf(file: File): Promise<Uint8Array> {
  * strip). Written by hand because no TIFF encoder is bundled — pdf-to-tiff
  * used to ship PNGs in a .tiff-named ZIP. */
 export function encodeTiff(canvas: HTMLCanvasElement): Uint8Array {
-  const ctx = canvas.getContext('2d')!;
-  const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
   const w = canvas.width, h = canvas.height;
+  if (!Number.isInteger(w) || !Number.isInteger(h) || w <= 0 || h <= 0) {
+    throw new Error('Canvas dimensions must be positive integers for TIFF encoding.');
+  }
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Unable to acquire 2D canvas context for TIFF encoding.');
+  const img = ctx.getImageData(0, 0, w, h);
   const pixels = new Uint8Array(w * h * 3);
   for (let i = 0, j = 0; i < img.data.length; i += 4, j += 3) {
     pixels[j] = img.data[i]; pixels[j + 1] = img.data[i + 1]; pixels[j + 2] = img.data[i + 2];

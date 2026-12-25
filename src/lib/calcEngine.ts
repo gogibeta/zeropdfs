@@ -239,8 +239,23 @@ export function addDaysISO(isoDate: string, days: number): string {
 export function addBusinessDaysISO(isoDate: string, days: number): string {
   const d = new Date(isoDate + 'T00:00:00');
   if (Number.isNaN(d.getTime())) throw new Error('Pick a valid start date.');
+  if (!Number.isFinite(days) || Math.abs(days) > 365000) {
+    throw new Error('Business days offset must be a finite number within ±365,000.');
+  }
   let left = Math.round(days);
-  const step = left >= 0 ? 1 : -1;
+  if (left === 0) return toISODate(d);
+  const step = left > 0 ? 1 : -1;
+  // Move off a weekend first so whole-week jumps always start and end on a weekday.
+  while (left !== 0 && (d.getDay() === 0 || d.getDay() === 6)) {
+    d.setDate(d.getDate() + step);
+    const dow = d.getDay();
+    if (dow !== 0 && dow !== 6) left -= step;
+  }
+  const fullWeeks = Math.trunc(Math.abs(left) / 5);
+  if (fullWeeks > 0) {
+    d.setDate(d.getDate() + step * fullWeeks * 7);
+    left -= step * fullWeeks * 5;
+  }
   while (left !== 0) {
     d.setDate(d.getDate() + step);
     const dow = d.getDay();

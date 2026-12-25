@@ -1149,14 +1149,15 @@ export async function compressPdfToTarget(
  * sentence by question-word overlap and returns the best passages with
  * their page numbers. */
 export function localPdfAnswer(pagesText: string[], question: string): string {
-  const qWords = question.toLowerCase().match(/[a-z]{3,}/g) || [];
+  const stop2 = new Set(['is', 'in', 'to', 'of', 'on', 'at', 'by', 'an', 'as', 'or', 'be', 'do', 'it', 'we', 'he', 'no', 'so', 'up', 'if']);
+  const qWords = (question.toLowerCase().match(/[a-z0-9]{2,}/g) || []).filter((w) => w.length >= 3 || !stop2.has(w));
   if (!qWords.length) return 'Ask a question with a few keywords (e.g. "What are the main findings?").';
   const qSet = new Set(qWords);
   const scored: Array<{ page: number; sentence: string; score: number }> = [];
   pagesText.forEach((pageText, idx) => {
-    const sentences = pageText.replace(/\s+/g, ' ').split(/(?<=[.!?])\s+/).filter((s) => s.trim().length > 20);
+    const sentences = pageText.replace(/\s+/g, ' ').split(/(?<=[.!?])\s+/).filter((s) => s.trim().length >= 8);
     for (const s of sentences) {
-      const words = s.toLowerCase().match(/[a-z]{3,}/g) || [];
+      const words = (s.toLowerCase().match(/[a-z0-9]{2,}/g) || []).filter((w) => w.length >= 3 || !stop2.has(w));
       let score = 0;
       for (const w of words) if (qSet.has(w)) score++;
       if (score > 0) scored.push({ page: idx + 1, sentence: s.trim(), score: score / Math.sqrt(words.length || 1) });
