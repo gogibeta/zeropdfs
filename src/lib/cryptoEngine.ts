@@ -65,27 +65,21 @@ export function cryptoRandomInt(max: number): number {
 }
 
 export function generateSecurePassword(length: number, opts: { upper: boolean; lower: boolean; digits: boolean; symbols: boolean }): string {
-  let chars = '';
-  if (opts.upper) chars += 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-  if (opts.lower) chars += 'abcdefghijkmnopqrstuvwxyz';
-  if (opts.digits) chars += '23456789';
-  if (opts.symbols) chars += '!@#$%^&*()-_=+[]{}';
-  if (!chars) {
-    throw new Error('Select at least one character set (A–Z, a–z, 0–9, or symbols).');
+  const pools: string[] = [];
+  if (opts.upper) pools.push('ABCDEFGHJKLMNPQRSTUVWXYZ');
+  if (opts.lower) pools.push('abcdefghijkmnopqrstuvwxyz');
+  if (opts.digits) pools.push('23456789');
+  if (opts.symbols) pools.push('!@#$%^&*()-_=+[]{}');
+  if (!pools.length) throw new Error('Select at least one character set (A–Z, a–z, 0–9, or symbols).');
+  if (!Number.isInteger(length) || length < 4 || length > 128) throw new Error('Length must be a whole number between 4 and 128.');
+  const allChars = pools.join('');
+  const chars: string[] = pools.map((pool) => pool[cryptoRandomInt(pool.length)]);
+  while (chars.length < length) chars.push(allChars[cryptoRandomInt(allChars.length)]);
+  for (let i = chars.length - 1; i > 0; i--) {
+    const j = cryptoRandomInt(i + 1);
+    const tmp = chars[i]; chars[i] = chars[j]; chars[j] = tmp;
   }
-  if (!Number.isInteger(length) || length < 4 || length > 128) {
-    throw new Error('Length must be a whole number between 4 and 128.');
-  }
-  const limit = Math.floor(0x100000000 / chars.length) * chars.length;
-  const buf = new Uint32Array(Math.max(16, length * 2));
-  let out = '';
-  while (out.length < length) {
-    crypto.getRandomValues(buf);
-    for (let i = 0; i < buf.length && out.length < length; i++) {
-      if (buf[i] < limit) out += chars[buf[i] % chars.length];
-    }
-  }
-  return out;
+  return chars.join('');
 }
 
 export function generateNanoId(length = 21): string {
