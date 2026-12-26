@@ -360,8 +360,11 @@ export async function excelOrCsvToPdf(file: File, landscape = true): Promise<Uin
   const margin = 36;
 
   for (const name of wb.SheetNames) {
-    const rows = XLSX.utils.sheet_to_json<string[]>(wb.Sheets[name], { header: 1, defval: '' });
-    if (!rows.length) continue;
+    const rows = XLSX.utils.sheet_to_json<unknown[]>(wb.Sheets[name], { header: 1, defval: '' });
+    const hasMeaningfulCell = rows.some((row) =>
+      Array.isArray(row) && row.some((cell) => cell === 0 || (cell !== null && cell !== undefined && String(cell).trim() !== ''))
+    );
+    if (!hasMeaningfulCell) continue;
     let page = doc.addPage([pw, ph]);
     let y = ph - margin;
     page.drawText(`Sheet: ${name.replace(/[^\x20-\x7E]/g, ' ')}`, { x: margin, y, size: 13, font: bold, color: rgb(0.05, 0.05, 0.05) });
@@ -391,8 +394,10 @@ export async function excelOrCsvToPdf(file: File, landscape = true): Promise<Uin
       y -= 15;
     });
   }
-  if (doc.getPageCount() === 0) doc.addPage([pw, ph]);
-  return doc.save({ useObjectStreams: true });
+  if (doc.getPageCount() === 0) {
+    throw new Error('Spreadsheet contains no non-empty cells to convert.');
+  }
+  return doc.save({ useObjectStreams: true, addDefaultPage: false });
 }
 
 export async function pptxToPdf(file: File): Promise<Uint8Array> {

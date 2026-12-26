@@ -62,9 +62,9 @@ export function sanitizeHtml(unsafeHtml: string): string {
       for (const attr of Array.from(child.attributes)) {
         const aname = attr.name.toLowerCase();
         const aval = attr.value.trim();
-        if (aname.startsWith('on') || aname === 'srcdoc' || aname === 'formaction' || aname === 'style') {
+        if (aname.startsWith('on') || aname === 'srcdoc' || aname === 'formaction' || aname === 'style' || aname === 'srcset') {
           child.removeAttribute(attr.name);
-        } else if (aname === 'href' || aname === 'src' || aname === 'xlink:href') {
+        } else if (aname === 'href' || aname === 'src' || aname === 'xlink:href' || aname === 'poster' || aname === 'background' || aname === 'action') {
           if (!isSafeHtmlUrl(aval)) child.removeAttribute(attr.name);
         }
       }

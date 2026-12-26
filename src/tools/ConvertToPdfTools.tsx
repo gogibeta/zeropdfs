@@ -152,8 +152,22 @@ export default function ConvertToPdfTools({ tool }: { tool: ToolDef }) {
       } else if (slug === 'excel-to-pdf' || slug === 'csv-to-pdf') {
         if (!files[0]) throw new Error('Upload an Excel or CSV file.');
         const wb = workbook || await parseSpreadsheet(files[0]);
+        const chosenNames = sheetSel.length ? sheetSel : wb.sheets.map((sh) => sh.name);
+        const chosenSheets = wb.sheets.filter((sh) => chosenNames.includes(sh.name));
+        const hasRealContent = chosenSheets.some((sh) => {
+          if (sh.images && sh.images.length > 0) return true;
+          for (const [key, cell] of sh.cells.entries()) {
+            const r = Number(key.split(',')[0]);
+            if (sh.hiddenRows.has(r)) continue;
+            if (cell.value === 0 || (typeof cell.text === 'string' && cell.text.trim() !== '')) return true;
+          }
+          return false;
+        });
+        if (!hasRealContent) {
+          throw new Error('Selected sheet(s) contain no non-empty cells or embedded images to export.');
+        }
         const { bytes: out, pages } = await spreadsheetToPdf(wb, {
-          sheets: sheetSel.length ? sheetSel : wb.sheets.map((sh) => sh.name),
+          sheets: chosenNames,
           paper: sheetPaper, orientation: sheetOrient, fit: sheetFit,
           margin: sheetMargin, sheetTitle, repeatHeader: sheetRepeat, gridlines: sheetGrid,
         });
