@@ -780,10 +780,12 @@ export function minifyHtml(html: string): string {
 }
 export function decodeHtmlEntities(str: string): string {
   const named: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0', copy: '©', reg: '®', trade: '™', hellip: '…', mdash: '—', ndash: '–', laquo: '«', raquo: '»', euro: '€', pound: '£', yen: '¥', cent: '¢', deg: '°', plusmn: '±', times: '×', divide: '÷', frac12: '½', frac14: '¼', frac34: '¾' };
-  return str.replace(/&(#x[0-9a-fA-F]+|#\d+|[a-zA-Z]+);/g, (_, ent: string) => {
-    if (ent.startsWith('#x')) return String.fromCodePoint(parseInt(ent.slice(2), 16));
-    if (ent.startsWith('#')) return String.fromCodePoint(parseInt(ent.slice(1), 10));
-    return named[ent] ?? `&${ent};`;
+  return str.replace(/&(#x[0-9a-fA-F]+|#\d+|[a-zA-Z]+);/g, (raw, ent: string) => {
+    if (ent.startsWith('#x') || ent.startsWith('#')) {
+      const cp = ent.startsWith('#x') ? parseInt(ent.slice(2), 16) : parseInt(ent.slice(1), 10);
+      return Number.isInteger(cp) && cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : raw;
+    }
+    return named[ent] ?? raw;
   });
 }
 
@@ -812,12 +814,13 @@ export function queryStringBuild(jsonText: string): string {
   return `?${params.toString()}`;
 }
 export function parseQueryString(qs: string): Record<string, string | string[]> {
-  const q = qs.trim();
-  const search = q.startsWith('?') ? q.slice(1) : q.includes('?') ? q.split('?')[1] : q;
+  const q = qs.trim().split('#')[0];
+  const qIdx = q.indexOf('?');
+  const search = qIdx >= 0 ? q.slice(qIdx + 1) : q;
   const params = new URLSearchParams(search);
-  const out: Record<string, string | string[]> = {};
+  const out: Record<string, string | string[]> = Object.create(null);
   for (const [k, v] of params.entries()) {
-    if (k in out) {
+    if (Object.prototype.hasOwnProperty.call(out, k)) {
       const cur = out[k];
       out[k] = Array.isArray(cur) ? [...cur, v] : [cur, v];
     } else out[k] = v;
