@@ -349,29 +349,33 @@ export async function compressPdf(
 
 export async function analyzePdfSize(bytes: Uint8Array) {
   const pdf = await loadPdfJs(bytes);
-  const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
-  const rawStr = new TextDecoder('latin1').decode(bytes);
-  const imageMatches = rawStr.match(/\/Subtype\s*\/Image/g)?.length ?? 0;
-  const fontMatches = rawStr.match(/\/Type\s*\/Font/g)?.length ?? 0;
-  const annotMatches = rawStr.match(/\/Type\s*\/Annot/g)?.length ?? 0;
-  const streamLens = Array.from(rawStr.matchAll(/\/Length\s+(\d+)/g)).map((m) => parseInt(m[1], 10) || 0);
-  const totalStreams = streamLens.reduce((a, b) => a + b, 0);
-  const metadataChars = [doc.getTitle(), doc.getAuthor(), doc.getSubject(), doc.getCreator(), doc.getProducer(), doc.getKeywords()].filter(Boolean).join(' ').length;
-  return {
-    totalBytes: bytes.byteLength,
-    pageCount: pdf.numPages,
-    avgBytesPerPage: Math.round(bytes.byteLength / Math.max(1, pdf.numPages)),
-    imageObjects: imageMatches,
-    fontObjects: fontMatches,
-    annotations: annotMatches,
-    streamBytes: Math.min(bytes.byteLength, totalStreams),
-    overheadBytes: Math.max(0, bytes.byteLength - totalStreams),
-    metadataChars,
-    recommendation:
-      imageMatches > 0
-        ? 'Embedded images dominate file size — use Compress PDF (JPEG re-encoding + DPI downsampling) for 40-80% reduction.'
-        : 'Mostly vector/font content — structural object-stream optimization and metadata stripping will give the cleanest savings.',
-  };
+  try {
+    const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+    const rawStr = new TextDecoder('latin1').decode(bytes);
+    const imageMatches = rawStr.match(/\/Subtype\s*\/Image/g)?.length ?? 0;
+    const fontMatches = rawStr.match(/\/Type\s*\/Font/g)?.length ?? 0;
+    const annotMatches = rawStr.match(/\/Type\s*\/Annot/g)?.length ?? 0;
+    const streamLens = Array.from(rawStr.matchAll(/\/Length\s+(\d+)/g)).map((m) => parseInt(m[1], 10) || 0);
+    const totalStreams = streamLens.reduce((a, b) => a + b, 0);
+    const metadataChars = [doc.getTitle(), doc.getAuthor(), doc.getSubject(), doc.getCreator(), doc.getProducer(), doc.getKeywords()].filter(Boolean).join(' ').length;
+    return {
+      totalBytes: bytes.byteLength,
+      pageCount: pdf.numPages,
+      avgBytesPerPage: pdf.numPages > 0 ? Math.round(bytes.byteLength / pdf.numPages) : 0,
+      imageObjects: imageMatches,
+      fontObjects: fontMatches,
+      annotations: annotMatches,
+      streamBytes: Math.min(bytes.byteLength, totalStreams),
+      overheadBytes: Math.max(0, bytes.byteLength - totalStreams),
+      metadataChars,
+      recommendation:
+        imageMatches > 0
+          ? 'Embedded images dominate file size — use Compress PDF (JPEG re-encoding + DPI downsampling) for 40-80% reduction.'
+          : 'Mostly vector/font content — structural object-stream optimization and metadata stripping will give the cleanest savings.',
+    };
+  } finally {
+    try { await pdf.loadingTask.destroy(); } catch { /* ignore */ }
+  }
 }
 
 export async function rotatePdf(bytes: Uint8Array, angle: 90 | 180 | 270, pages1Based?: number[]): Promise<Uint8Array> {
@@ -864,9 +868,31 @@ export async function addBatesNumbers(
 
 export async function flattenPdf(bytes: Uint8Array, rasterizeAll = false): Promise<Uint8Array> {
   if (rasterizeAll) {
-    return compressPdf(bytes, { quality: 0.95, scale: 3.0 });
+    const pdf = await loadPdfJs(bytes);
+    try {
+      if (pdf.numPages === 0) throw new Error('Cannot flatten a 0-page PDF.');
+      const out = await PDFDocument.create();
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const vp = page.getViewport({ scale: 1 });
+        const canvas = await renderPageToCanvas(pdf, i, 2.5);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+        const jpgBytes = Uint8Array.from(atob(dataUrl.split(',')[1]), (c) => c.charCodeAt(0));
+        const img = await out.embedJpg(jpgBytes);
+        const p = out.addPage([vp.width, vp.height]);
+        p.drawImage(img, { x: 0, y: 0, width: vp.width, height: vp.height });
+      }
+      out.setTitle('');
+      out.setAuthor('');
+      out.setSubject('');
+      out.setKeywords([]);
+      return out.save({ useObjectStreams: true, addDefaultPage: false });
+    } finally {
+      try { await pdf.loadingTask.destroy(); } catch { /* ignore */ }
+    }
   }
   const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+  if (doc.getPageCount() === 0) throw new Error('Cannot flatten a 0-page PDF.');
   try {
     doc.getForm().flatten();
   } catch {
@@ -876,7 +902,7 @@ export async function flattenPdf(bytes: Uint8Array, rasterizeAll = false): Promi
   doc.setAuthor('');
   doc.setSubject('');
   doc.setKeywords([]);
-  return doc.save({ useObjectStreams: true });
+  return doc.save({ useObjectStreams: true, addDefaultPage: false });
 }
 
 export async function invertPdfColors(
@@ -1432,9 +1458,13 @@ export async function compressPdfToTarget(
   if (exact && (!Number.isSafeInteger(exact.maxBytes) || exact.maxBytes < 1)) {
     throw new Error('Invalid PDF byte target.');
   }
+  if (!exact && (!Number.isFinite(targetKB) || targetKB <= 0)) {
+    throw new Error('Invalid PDF KB target.');
+  }
   const targetBytes = exact ? exact.maxBytes : Math.max(1, targetKB) * 1024;
   let lossless = await (async () => {
     const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+    if (doc.getPageCount() === 0) throw new Error('Cannot compress a 0-page PDF.');
     doc.setTitle(''); doc.setAuthor(''); doc.setSubject(''); doc.setKeywords([]);
     doc.setProducer('ZeroPDF'); doc.setCreator('ZeroPDF');
     return doc.save({ useObjectStreams: true, addDefaultPage: false });
@@ -1447,47 +1477,52 @@ export async function compressPdfToTarget(
     return { bytes: lossless, reachedTarget: false, smallestBytes: lossless.byteLength, attempts: 0 };
   }
   const pdf = await loadPdfJs(bytes);
-  const renderAt = async (scale: number, quality: number, grayscale: boolean): Promise<Uint8Array> => {
-    const out = await PDFDocument.create();
-    for (let i = 1; i <= pdf.numPages; i++) {
-      const page = await pdf.getPage(i);
-      const vp = page.getViewport({ scale: 1 });
-      const canvas = await renderPageToCanvas(pdf, i, scale);
-      if (grayscale) {
-        const ctx = canvas.getContext('2d')!;
-        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        smartInvertRGBA(imgData.data, 'grayscale');
-        ctx.putImageData(imgData, 0, 0);
+  try {
+    if (pdf.numPages === 0) throw new Error('Cannot compress a 0-page PDF.');
+    const renderAt = async (scale: number, quality: number, grayscale: boolean): Promise<Uint8Array> => {
+      const out = await PDFDocument.create();
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const vp = page.getViewport({ scale: 1 });
+        const canvas = await renderPageToCanvas(pdf, i, scale);
+        if (grayscale) {
+          const ctx = canvas.getContext('2d')!;
+          const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          smartInvertRGBA(imgData.data, 'grayscale');
+          ctx.putImageData(imgData, 0, 0);
+        }
+        const dataUrl = canvas.toDataURL('image/jpeg', quality);
+        const jpgBytes = Uint8Array.from(atob(dataUrl.split(',')[1]), (c) => c.charCodeAt(0));
+        const img = await out.embedJpg(jpgBytes);
+        const p = out.addPage([vp.width, vp.height]);
+        p.drawImage(img, { x: 0, y: 0, width: vp.width, height: vp.height });
+        onProgress?.(Math.round((i / pdf.numPages) * 100));
       }
-      const dataUrl = canvas.toDataURL('image/jpeg', quality);
-      const jpgBytes = Uint8Array.from(atob(dataUrl.split(',')[1]), (c) => c.charCodeAt(0));
-      const img = await out.embedJpg(jpgBytes);
-      const p = out.addPage([vp.width, vp.height]);
-      p.drawImage(img, { x: 0, y: 0, width: vp.width, height: vp.height });
-      onProgress?.(Math.round((i / pdf.numPages) * 100));
+      return out.save({ useObjectStreams: true, addDefaultPage: false });
+    };
+    const ladder: Array<[number, number, boolean]> = [
+      [1.35, 0.78, false],
+      [1.15, 0.65, false],
+      [1.0, 0.52, false],
+      [0.85, 0.42, false],
+      [0.72, 0.34, true],
+      [0.6, 0.25, true],
+      [0.45, 0.2, true],
+      [0.35, 0.15, true],
+    ];
+    let best = lossless;
+    let attempts = 0;
+    for (const [sc, q, gs] of ladder) {
+      attempts++;
+      // Target-size consent only permits image pages, not a grayscale conversion.
+      const res = await renderAt(sc, q, exact ? false : gs);
+      if (res.byteLength < best.byteLength) best = res;
+      if (res.byteLength <= targetBytes) return { bytes: res, reachedTarget: true, smallestBytes: res.byteLength, attempts };
     }
-    return out.save({ useObjectStreams: true });
-  };
-  const ladder: Array<[number, number, boolean]> = [
-    [1.35, 0.78, false],
-    [1.15, 0.65, false],
-    [1.0, 0.52, false],
-    [0.85, 0.42, false],
-    [0.72, 0.34, true],
-    [0.6, 0.25, true],
-    [0.45, 0.2, true],
-    [0.35, 0.15, true],
-  ];
-  let best = lossless;
-  let attempts = 0;
-  for (const [sc, q, gs] of ladder) {
-    attempts++;
-    // Target-size consent only permits image pages, not a grayscale conversion.
-    const res = await renderAt(sc, q, exact ? false : gs);
-    if (res.byteLength < best.byteLength) best = res;
-    if (res.byteLength <= targetBytes) return { bytes: res, reachedTarget: true, smallestBytes: res.byteLength, attempts };
+    return { bytes: best, reachedTarget: false, smallestBytes: best.byteLength, attempts };
+  } finally {
+    try { await pdf.loadingTask.destroy(); } catch { /* ignore */ }
   }
-  return { bytes: best, reachedTarget: false, smallestBytes: best.byteLength, attempts };
 }
 
 /** Local extractive Q&A for chat-with-pdf: no API key needed. Scores each
