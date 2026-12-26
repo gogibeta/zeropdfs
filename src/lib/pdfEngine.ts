@@ -1044,31 +1044,47 @@ export async function privacyScanPdf(bytes: Uint8Array) {
 export async function repairPdf(bytes: Uint8Array): Promise<{ bytes: Uint8Array; strategy: string }> {
   try {
     const doc = await PDFDocument.load(bytes, { ignoreEncryption: true, throwOnInvalidObject: false });
+    if (doc.getPageCount() === 0) throw new Error('Zero-page PDF cannot be repaired into a valid document.');
     const out = await PDFDocument.create();
     const copied = await out.copyPages(doc, doc.getPageIndices());
     copied.forEach((p) => out.addPage(p));
-    return { bytes: await out.save({ useObjectStreams: true }), strategy: 'XRef & Object Tree Rebuild (pdf-lib)' };
+    return { bytes: await out.save({ useObjectStreams: true, addDefaultPage: false }), strategy: 'XRef & Object Tree Rebuild (pdf-lib)' };
   } catch {
-    // Middle strategy: QPDF structural rewrite — rebuilds xref/object
-    // tree losslessly, keeps original quality and text.
+    // Middle strategy: QPDF structural rewrite — validate that recovered output has >= 1 page.
     const rewritten = await qpdfRewrite(bytes);
-    if (rewritten) return { bytes: rewritten, strategy: 'Structural Rewrite (QPDF)' };
+    if (rewritten) {
+      try {
+        const verified = await PDFDocument.load(rewritten, { ignoreEncryption: true });
+        if (verified.getPageCount() > 0) {
+          return { bytes: rewritten, strategy: 'Structural Rewrite (QPDF)' };
+        }
+      } catch {
+        // Fall through to pdf.js deep recovery if QPDF output is unreadable.
+      }
+    }
     // Fallback: slice from %PDF- header & re-render via pdf.js
     const raw = new TextDecoder('latin1').decode(bytes);
     const idx = raw.indexOf('%PDF-');
     const sliced = idx > 0 ? bytes.slice(idx) : bytes;
     const pdf = await loadPdfJs(sliced);
-    const out = await PDFDocument.create();
-    for (let i = 1; i <= pdf.numPages; i++) {
-      const page = await pdf.getPage(i);
-      const vp = page.getViewport({ scale: 1 });
-      const canvas = await renderPageToCanvas(pdf, i, 3);
-      const jpg = Uint8Array.from(atob(canvas.toDataURL('image/jpeg', 0.95).split(',')[1]), (c) => c.charCodeAt(0));
-      const img = await out.embedJpg(jpg);
-      const p = out.addPage([vp.width, vp.height]);
-      p.drawImage(img, { x: 0, y: 0, width: vp.width, height: vp.height });
+    try {
+      if (pdf.numPages === 0) {
+        throw new Error('Could not recover any pages from this PDF (0-page document).');
+      }
+      const out = await PDFDocument.create();
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const vp = page.getViewport({ scale: 1 });
+        const canvas = await renderPageToCanvas(pdf, i, 3);
+        const jpg = Uint8Array.from(atob(canvas.toDataURL('image/jpeg', 0.95).split(',')[1]), (c) => c.charCodeAt(0));
+        const img = await out.embedJpg(jpg);
+        const p = out.addPage([vp.width, vp.height]);
+        p.drawImage(img, { x: 0, y: 0, width: vp.width, height: vp.height });
+      }
+      return { bytes: await out.save({ useObjectStreams: true, addDefaultPage: false }), strategy: 'Deep Stream Recovery & Raster Reconstruction (pdf.js)' };
+    } finally {
+      try { await pdf.loadingTask.destroy(); } catch { /* ignore */ }
     }
-    return { bytes: await out.save({ useObjectStreams: true }), strategy: 'Deep Stream Recovery & Raster Reconstruction (pdf.js)' };
   }
 }
 
@@ -1102,6 +1118,7 @@ export async function analyzePdfFull(bytes: Uint8Array): Promise<PdfFullAnalysis
   const versionMatch = raw.match(/%PDF-(\d+\.\d+)/);
   const version = versionMatch ? versionMatch[1] : 'unknown';
   const pdf = await loadPdfJs(bytes);
+  try {
   const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
   const meta = {
     title: doc.getTitle() || undefined,
@@ -1232,6 +1249,9 @@ export async function analyzePdfFull(bytes: Uint8Array): Promise<PdfFullAnalysis
     fontObjects: (raw.match(/\/Type\s*\/Font/g) || []).length,
     annotations: (raw.match(/\/Type\s*\/Annot/g) || []).length,
   };
+  } finally {
+    try { await pdf.loadingTask.destroy(); } catch { /* ignore */ }
+  }
 }
 
 /** Blank-page detection: renders each page small and measures ink
