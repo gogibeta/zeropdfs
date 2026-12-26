@@ -304,14 +304,17 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
         setHashes({ sha256, sha1, md5 });
         setStatus('Cryptographic fingerprints computed locally.');
       } else if (slug === 'auto-redact-pii') {
-        const res = await scanPiiAndRedact(bytes0, true);
+        // P0 safety hotfix: disable automated redacted-PDF export until occurrence-level validation ships.
+        setPiiResults([]);
+        setDl(null);
+        setStatus('');
+        const res = await scanPiiAndRedact(bytes0, false);
         setPiiResults(res.findings);
-        if (res.redactedBytes) {
-          saveBytes(res.redactedBytes, `${base}_pii_redacted.pdf`);
-          setStatus(`Found & destructively redacted ${res.findings.length} PII match(es).`);
-        } else {
-          setStatus('No Aadhaar, PAN, card, email, or phone patterns detected in text layer.');
-        }
+        setError(
+          res.findings.length > 0
+            ? `Automated redacted-PDF export is temporarily disabled for safety (found ${res.findings.length} text-layer pattern match(es); no PDF exported). Please use manual Redact PDF (/redact-pdf/) to verify and redact every match. Pattern scanning does not detect scanned images or all PII.`
+            : 'Automated redacted-PDF export is temporarily disabled for safety (no PDF exported; 0 text-layer matches found for basic Aadhaar, PAN, card, email, or phone patterns). Use manual Redact PDF (/redact-pdf/) to inspect and redact sensitive content.'
+        );
       } else if (slug === 'privacy-scanner' || slug === 'redaction-checker') {
         const rep = await privacyScanPdf(bytes0);
         setPrivacyReport(rep);
@@ -672,9 +675,22 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
         </div>
       )}
 
+      {slug === 'auto-redact-pii' && (
+        <div role="alert" className="rounded-xl border border-amber-400 bg-amber-50 dark:border-amber-700 dark:bg-amber-950/40 p-4 text-xs space-y-2">
+          <div className="font-bold text-sm text-amber-900 dark:text-amber-200">Automated PII redaction export is temporarily unavailable</div>
+          <p className="text-amber-900 dark:text-amber-200">
+            To prevent incomplete redactions on split or rotated PDF text runs, automatic redacted-PDF export is temporarily disabled. You can still run a local text-layer pattern scan (detection only, zero file export), or redact pages directly with{' '}
+            <a href="/redact-pdf/" className="font-semibold underline">manual Redact PDF</a>.
+          </p>
+          <p className="text-amber-800 dark:text-amber-300">
+            Note: local pattern detection only checks selectable text for common email, phone, Aadhaar, PAN, and card/SSN formats; it cannot guarantee universal PII detection or inspect scanned image text.
+          </p>
+        </div>
+      )}
+
       <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-3">
         <button type="button" disabled={!files.length || busy} onClick={run} className="btn-primary">
-          {busy ? 'Running...' : slug === 'pdf-signature-checker' ? 'Re-Verify PDF Signatures' : `Run ${tool.name}`}
+          {busy ? 'Running...' : slug === 'pdf-signature-checker' ? 'Re-Verify PDF Signatures' : slug === 'auto-redact-pii' ? 'Scan Text Layer (Detection Only)' : `Run ${tool.name}`}
         </button>
         {status && <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">{status}</span>}
         {status && dl && (
@@ -835,7 +851,7 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
 
       {piiResults.length > 0 && (
         <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 text-xs space-y-1">
-          <div className="font-semibold mb-2">Detected &amp; Redacted PII ({piiResults.length})</div>
+          <div className="font-semibold mb-2">Detected Text-Layer Matches — NOT Redacted (Detection Only) ({piiResults.length})</div>
           {piiResults.slice(0, 30).map((r, i) => (
             <div key={i} className="font-mono">Page {r.page} • [{r.type}] {r.value}</div>
           ))}
