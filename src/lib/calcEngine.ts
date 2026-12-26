@@ -275,16 +275,27 @@ export function annualizedRoi(start: number, end: number, years: number): number
 
 // ------------------------------------------------------------------- Dates
 export function parseDuration(s: string): number {
-  // "1:30:00" or "90m" or "5400" (seconds) → seconds
+  // "1:30:00" or "90m" or "5400" (seconds) -> seconds
   const t = s.trim();
   if (/^\d+:\d{2}(:\d{2})?$/.test(t)) {
     const parts = t.split(':').map(Number);
-    return parts.length === 3 ? parts[0] * 3600 + parts[1] * 60 + parts[2] : parts[0] * 60 + parts[1];
+    if (parts.length === 3 && (parts[1] >= 60 || parts[2] >= 60)) {
+      throw new Error('Minutes and seconds must be below 60 in HH:MM:SS format.');
+    }
+    if (parts.length === 2 && parts[1] >= 60) {
+      throw new Error('Seconds must be below 60 in MM:SS format.');
+    }
+    const total = parts.length === 3 ? parts[0] * 3600 + parts[1] * 60 + parts[2] : parts[0] * 60 + parts[1];
+    if (!Number.isFinite(total)) throw new Error('Duration exceeds finite numeric range.');
+    return total;
   }
-  const m = t.match(/^([\d.]+)\s*(h|m|s)?$/);
+  const m = t.match(/^(\d+(?:\.\d+)?|\.\d+)\s*(h|m|s)?$/i);
   if (!m) throw new Error('Enter a duration like 1:30:00, 90m or 5400.');
   const v = Number(m[1]);
-  return m[2] === 'h' ? v * 3600 : m[2] === 'm' ? v * 60 : v;
+  const unit = (m[2] || '').toLowerCase();
+  const total = unit === 'h' ? v * 3600 : unit === 'm' ? v * 60 : v;
+  if (!Number.isFinite(total)) throw new Error('Duration exceeds finite numeric range.');
+  return total;
 }
 export function formatDuration(totalSeconds: number): string {
   const sign = totalSeconds < 0 ? '-' : '';

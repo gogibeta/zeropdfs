@@ -412,9 +412,27 @@ export async function pptxToPdf(file: File): Promise<Uint8Array> {
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
   const [pw, ph] = [PageSizes.A4[1], PageSizes.A4[0]];
 
+  const decodeXmlEntities = (s: string): string =>
+    s.replace(/&([a-zA-Z]+|#\d+|#x[0-9a-fA-F]+);/g, (full, ent: string) => {
+      if (ent === 'amp') return String.fromCharCode(38);
+      if (ent === 'lt') return '<';
+      if (ent === 'gt') return '>';
+      if (ent === 'quot') return '"';
+      if (ent === 'apos') return "'";
+      if (ent.startsWith('#x') || ent.startsWith('#X')) {
+        const cp = parseInt(ent.slice(2), 16);
+        return Number.isInteger(cp) && cp >= 0x20 && cp <= 0x10ffff ? String.fromCodePoint(cp) : full;
+      }
+      if (ent.startsWith('#')) {
+        const cp = parseInt(ent.slice(1), 10);
+        return Number.isInteger(cp) && cp >= 0x20 && cp <= 0x10ffff ? String.fromCodePoint(cp) : full;
+      }
+      return full;
+    });
+
   for (let i = 0; i < slideFiles.length; i++) {
     const xml = await zip.files[slideFiles[i]].async('string');
-    const texts = Array.from(xml.matchAll(/<a:t>([^<]*)<\/a:t>/g)).map((m) => m[1]).filter(Boolean);
+    const texts = Array.from(xml.matchAll(/<a:t>([^<]*)<\/a:t>/g)).map((m) => decodeXmlEntities(m[1])).filter(Boolean);
     const page = doc.addPage([pw, ph]);
     page.drawRectangle({ x: 24, y: 24, width: pw - 48, height: ph - 48, borderColor: rgb(0.85, 0.85, 0.85), borderWidth: 1 });
     page.drawText(`Slide ${i + 1}`, { x: 42, y: ph - 52, size: 10, font: bold, color: rgb(0.5, 0.5, 0.5) });
