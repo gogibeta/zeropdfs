@@ -420,28 +420,41 @@ export default function ZeroDesignCssTools({ tool }: { tool: ToolDef }) {
   }
 
   if (s === 'grid-calculator') {
-    const g = gridCalc(w, cols, gap);
+    const validGrid = Number.isFinite(w) && w > 0 && Number.isInteger(cols) && cols >= 1 && cols <= 64 && Number.isFinite(gap) && gap >= 0;
+    const totalGap = validGrid ? (cols - 1) * gap : 0;
+    const g = validGrid ? gridCalc(w, cols, gap) : null;
+    const previewGap = Math.min(gap, 12);
     return (
       <div className="space-y-4 text-xs">
         <div className="grid gap-3 sm:grid-cols-3">
           <label>Container width (px) <input type="number" value={w} onChange={(e) => setW(Number(e.target.value))} className="input-field" /></label>
-          <label>Columns <input type="number" value={cols} onChange={(e) => setCols(Number(e.target.value))} className="input-field" /></label>
-          <label>Gap (px) <input type="number" value={gap} onChange={(e) => setGap(Number(e.target.value))} className="input-field" /></label>
+          <label>Columns (1–64) <input type="number" min={1} max={64} value={cols} onChange={(e) => setCols(Number(e.target.value))} className="input-field" /></label>
+          <label>Gap (px) <input type="number" min={0} value={gap} onChange={(e) => setGap(Number(e.target.value))} className="input-field" /></label>
         </div>
-        <div className="rounded-xl border p-4 font-mono space-y-1">
-          <div>Column width: <strong>{g.colWidth.toFixed(1)}px</strong> each ({cols} columns, {gap}px gaps)</div>
-          <div>Total gaps: {(cols - 1) * gap}px</div>
-        </div>
-        <div className="rounded-xl border p-3 font-mono whitespace-pre-wrap">{g.css}</div>
-        <div className="flex gap-2">
-          <button type="button" className="btn-primary" onClick={() => copy(g.css)}>{copied ? 'Copied!' : 'Copy CSS'}</button>
-          <button type="button" className="btn-secondary" onClick={() => dl(g.css, 'grid.css', 'text/css')}>Download .css</button>
-        </div>
-        <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)`, gap }}>
-          {Array.from({ length: cols }).map((_, i) => (
-            <div key={i} className="rounded bg-indigo-500/30 py-3 text-center font-mono">{i + 1}</div>
-          ))}
-        </div>
+        {!validGrid || !g || !Number.isFinite(g.colWidth) ? (
+          <div role="alert" className="rounded-xl border border-red-300 bg-red-50 dark:bg-red-950/30 p-4 font-mono text-red-700 dark:text-red-300">
+            Enter a positive container width, 1–64 integer columns, and a non-negative gap.
+          </div>
+        ) : (
+          <>
+            <div className="rounded-xl border p-4 font-mono space-y-1">
+              <div>Column width: <strong>{g.colWidth.toFixed(1)}px</strong> each ({cols} columns, {gap}px gaps){g.colWidth <= 0 ? ' — gaps exceed container width' : ''}</div>
+              <div>Total gaps: {totalGap}px</div>
+            </div>
+            <div className="rounded-xl border p-3 font-mono whitespace-pre-wrap">{g.css}</div>
+            <div className="flex gap-2">
+              <button type="button" className="btn-primary" onClick={() => copy(g.css)}>{copied ? 'Copied!' : 'Copy CSS'}</button>
+              <button type="button" className="btn-secondary" onClick={() => dl(g.css, 'grid.css', 'text/css')}>Download .css</button>
+            </div>
+            <div className="w-full max-w-full overflow-x-auto rounded-xl border p-2">
+              <div className="grid" style={{ gridTemplateColumns: `repeat(${cols}, minmax(24px, 1fr))`, gap: `${previewGap}px` }}>
+                {Array.from({ length: cols }).map((_, i) => (
+                  <div key={i} className="rounded bg-indigo-500/30 py-2 text-center font-mono text-[10px]">{i + 1}</div>
+                ))}
+              </div>
+            </div>
+          </>
+        )}
       </div>
     );
   }

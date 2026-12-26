@@ -908,9 +908,19 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
 
   // Date & Timestamp tools
   if (s.includes('date') || s.includes('timestamp') || s === 'add-days' || s === 'working-days' || s === 'week-number' || s === 'iso-8601-formatter') {
-    const d1 = new Date(date1 + 'T00:00:00');
-    const d2 = new Date(date2 + 'T00:00:00');
-    if (Number.isNaN(d1.getTime()) || Number.isNaN(d2.getTime())) {
+    const parseIsoUtc = (iso: string): Date | null => {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
+      if (!m) return null;
+      const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+      const dt = new Date(0);
+      dt.setUTCFullYear(y, mo - 1, d);
+      dt.setUTCHours(0, 0, 0, 0);
+      if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+      return dt;
+    };
+    const d1 = parseIsoUtc(date1);
+    const d2 = parseIsoUtc(date2);
+    if (!d1 || !d2) {
       return (
         <div className="space-y-4 text-xs">
           <div className="grid gap-3 sm:grid-cols-2">
@@ -922,15 +932,25 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
       );
     }
     const diffDays = Math.round((d2.getTime() - d1.getTime()) / 86400000);
-    let workDays = 0;
+    const absDays = Math.abs(diffDays);
+    const fullWeeks = Math.floor(absDays / 7);
+    let workDays = fullWeeks * 5;
     const step = diffDays >= 0 ? 1 : -1;
-    for (let i = 0; i < Math.min(3650, Math.abs(diffDays)); i++) {
-      const cur = new Date(d1.getTime() + i * step * 86400000);
-      const dow = cur.getDay();
+    const rem = absDays % 7;
+    for (let i = 0; i < rem; i++) {
+      const cur = new Date(d1.getTime() + (fullWeeks * 7 + i) * step * 86400000);
+      const dow = cur.getUTCDay();
       if (dow !== 0 && dow !== 6) workDays++;
     }
-    const startOfYear = new Date(d1.getFullYear(), 0, 1);
-    const weekNum = Math.ceil((((d1.getTime() - startOfYear.getTime()) / 86400000) + startOfYear.getDay() + 1) / 7);
+    // True ISO-8601 week number (Monday=1..Sunday=7; Thursday determines ISO week-year)
+    const thu = new Date(d1.getTime());
+    const isoDow = thu.getUTCDay() || 7;
+    thu.setUTCDate(thu.getUTCDate() + 4 - isoDow);
+    const isoYear = thu.getUTCFullYear();
+    const yearStart = new Date(0);
+    yearStart.setUTCFullYear(isoYear, 0, 1);
+    yearStart.setUTCHours(0, 0, 0, 0);
+    const weekNum = Math.ceil(((thu.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
     return (
       <div className="space-y-4 text-xs">
         <div className="grid gap-3 sm:grid-cols-2">
@@ -939,7 +959,7 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
         </div>
         <div className="rounded-xl border p-4 font-mono space-y-1">
           <div>Difference: <strong>{diffDays} days</strong> ({(diffDays / 7).toFixed(1)} weeks) · Business Days: <strong>{workDays}</strong></div>
-          <div>ISO Week #: <strong>Week {weekNum}</strong> · Unix Timestamp: <strong>{Math.floor(d1.getTime() / 1000)}</strong></div>
+          <div>ISO Week #: <strong>Week {weekNum} ({String(isoYear).padStart(4, '0')}-W{String(weekNum).padStart(2, '0')})</strong> · Unix Timestamp (UTC): <strong>{Math.floor(d1.getTime() / 1000)}</strong></div>
           <div>ISO-8601: <strong>{d1.toISOString()}</strong></div>
         </div>
       </div>
@@ -1248,7 +1268,12 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
     if (s === 'volume-converter') return `${a} L = ${(a * 0.264172).toFixed(4)} US gal = ${(a * 1000).toFixed(0)} mL`;
     if (s === 'speed-converter') return `${a} km/h = ${(a * 0.621371).toFixed(2)} mph = ${(a / 3.6).toFixed(2)} m/s`;
     if (s === 'bytes-converter') return `${a} MB = ${(a / 1024).toFixed(4)} GB = ${(a * 1024).toFixed(0)} KB`;
-    if (s === 'unit-price') return `Price per unit: ${b ? (a / b).toFixed(4) : 0}`;
+    if (s === 'unit-price') {
+      if (!Number.isFinite(a) || !Number.isFinite(b) || a < 0 || b <= 0) return 'Enter a non-negative price and a positive quantity.';
+      const up = a / b;
+      if (!Number.isFinite(up)) return 'Unit price exceeded finite numeric range.';
+      return `Price per unit: ${up.toFixed(4)}`;
+    }
     if (s === 'quadratic-solver') {
       if (!Number.isFinite(a) || !Number.isFinite(b) || !Number.isFinite(c)) return 'Coefficients a, b, and c must be finite numbers.';
       if (a === 0) return 'a must be non-zero for a quadratic equation.';
