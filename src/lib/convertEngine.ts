@@ -149,9 +149,22 @@ export async function textToPdf(
     let current = '';
     for (const word of words) {
       const test = current ? `${current} ${word}` : word;
-      if (font.widthOfTextAtSize(test, fontSize) > maxW && current) {
-        wrapped.push(current);
-        current = word;
+      if (font.widthOfTextAtSize(test, fontSize) > maxW) {
+        if (current) wrapped.push(current);
+        if (font.widthOfTextAtSize(word, fontSize) > maxW) {
+          let chunk = '';
+          for (const ch of word) {
+            if (chunk && font.widthOfTextAtSize(chunk + ch, fontSize) > maxW) {
+              wrapped.push(chunk);
+              chunk = ch;
+            } else {
+              chunk += ch;
+            }
+          }
+          current = chunk;
+        } else {
+          current = word;
+        }
       } else {
         current = test;
       }
