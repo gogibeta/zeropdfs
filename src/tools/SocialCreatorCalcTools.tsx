@@ -93,7 +93,14 @@ export default function SocialCreatorCalcTools({ tool }: { tool: ToolDef }) {
           setStatus(`Converted ${files[0].name} → ${results[0].name} (${formatBytes(results[0].bytes.byteLength)}).`);
         } else {
           const zip = new JSZip();
-          results.forEach((r) => zip.file(r.name, r.bytes));
+          const seen = new Set<string>();
+          results.forEach((r) => {
+            let nm = r.name;
+            let idx = 2;
+            while (seen.has(nm)) nm = r.name.replace(/\.pdf$/i, `_${idx++}.pdf`);
+            seen.add(nm);
+            zip.file(nm, r.bytes);
+          });
           const blob = await zip.generateAsync({ type: 'blob' });
           downloadBlob(blob, `converted_${results.length}_pdfs.zip`);
           setStatus(`Batch converted ${results.length} files to PDFs in ZIP (${formatBytes(blob.size)}).`);
@@ -153,38 +160,52 @@ export default function SocialCreatorCalcTools({ tool }: { tool: ToolDef }) {
       await beginJob(); setError('');
       try {
         const zip = new JSZip();
+        const usedNames = new Set<string>();
         let singleOut: Uint8Array | null = null;
         for (const f of files) {
           const bytes = new Uint8Array(await f.arrayBuffer());
           const pdf = await loadPdfJs(bytes);
-          const out = await PDFDocument.create();
-          for (let i = 1; i <= pdf.numPages; i++) {
-            const page = await pdf.getPage(i);
-            const vp = page.getViewport({ scale: 1 });
-            const canvas = await renderPageToCanvas(pdf, i, 3);
-            const ctx = canvas.getContext('2d')!;
-            const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
-            const d = img.data;
-            // Detect dark background average luminance
-            let lumSum = 0;
-            for (let k = 0; k < d.length; k += 16) lumSum += 0.299 * d[k] + 0.587 * d[k + 1] + 0.114 * d[k + 2];
-            const isDarkBg = lumSum / (d.length / 16) < 120;
-            for (let k = 0; k < d.length; k += 4) {
-              let y = 0.299 * d[k] + 0.587 * d[k + 1] + 0.114 * d[k + 2];
-              if (isDarkBg) y = 255 - y;
-              // Snap light grays & tinted backgrounds to pure white to save toner/ink
-              const v = y > 185 ? 255 : Math.max(20, Math.round(y * 0.85));
-              d[k] = d[k + 1] = d[k + 2] = v;
+          let saved: Uint8Array;
+          try {
+            if (pdf.numPages === 0) throw new Error(`"${f.name}" has 0 pages and cannot be processed.`);
+            const out = await PDFDocument.create();
+            for (let i = 1; i <= pdf.numPages; i++) {
+              const page = await pdf.getPage(i);
+              const vp = page.getViewport({ scale: 1 });
+              const canvas = await renderPageToCanvas(pdf, i, 3);
+              const ctx = canvas.getContext('2d')!;
+              const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+              const d = img.data;
+              // Detect dark background average luminance
+              let lumSum = 0;
+              for (let k = 0; k < d.length; k += 16) lumSum += 0.299 * d[k] + 0.587 * d[k + 1] + 0.114 * d[k + 2];
+              const isDarkBg = lumSum / (d.length / 16) < 120;
+              for (let k = 0; k < d.length; k += 4) {
+                let y = 0.299 * d[k] + 0.587 * d[k + 1] + 0.114 * d[k + 2];
+                if (isDarkBg) y = 255 - y;
+                // Snap light grays & tinted backgrounds to pure white to save toner/ink
+                const v = y > 185 ? 255 : Math.max(20, Math.round(y * 0.85));
+                d[k] = d[k + 1] = d[k + 2] = v;
+              }
+              ctx.putImageData(img, 0, 0);
+              const jpg = Uint8Array.from(atob(canvas.toDataURL('image/jpeg', 0.95).split(',')[1]), (c) => c.charCodeAt(0));
+              const emb = await out.embedJpg(jpg);
+              const p = out.addPage([vp.width, vp.height]);
+              p.drawImage(emb, { x: 0, y: 0, width: vp.width, height: vp.height });
             }
-            ctx.putImageData(img, 0, 0);
-            const jpg = Uint8Array.from(atob(canvas.toDataURL('image/jpeg', 0.95).split(',')[1]), (c) => c.charCodeAt(0));
-            const emb = await out.embedJpg(jpg);
-            const p = out.addPage([vp.width, vp.height]);
-            p.drawImage(emb, { x: 0, y: 0, width: vp.width, height: vp.height });
+            saved = await out.save({ useObjectStreams: true, addDefaultPage: false });
+          } finally {
+            try { await pdf.loadingTask.destroy(); } catch { /* ignore */ }
           }
-          const saved = await out.save({ useObjectStreams: true });
           if (files.length === 1) singleOut = saved;
-          else zip.file(`${stripExt(f.name)}_zeroink.pdf`, saved);
+          else {
+            const stem = stripExt(f.name);
+            let outName = `${stem}_zeroink.pdf`;
+            let n = 2;
+            while (usedNames.has(outName)) outName = `${stem}_${n++}_zeroink.pdf`;
+            usedNames.add(outName);
+            zip.file(outName, saved);
+          }
         }
         if (singleOut) downloadBytes(singleOut, `${stripExt(files[0].name)}_zeroink.pdf`);
         else downloadBlob(await zip.generateAsync({ type: 'blob' }), `zeroink_${files.length}_pdfs.zip`);
@@ -206,7 +227,8 @@ export default function SocialCreatorCalcTools({ tool }: { tool: ToolDef }) {
 
   // 4. Discord Embed Builder
   if (s === 'discord-embed-builder') {
-    const colorInt = parseInt(dColor.replace('#', ''), 16) || 5793266;
+    const parsedColor = parseInt(dColor.replace('#', ''), 16);
+    const colorInt = Number.isInteger(parsedColor) && parsedColor >= 0 && parsedColor <= 0xffffff ? parsedColor : 5793266;
     const payload = JSON.stringify({ embeds: [{ title: dTitle, description: dDesc, color: colorInt, author: { name: dAuthor }, timestamp: new Date().toISOString() }] }, null, 2);
     return (
       <div className="grid grid-cols-1 gap-5 text-xs lg:grid-cols-2">
