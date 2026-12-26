@@ -96,12 +96,14 @@ export function generateNanoId(length = 21): string {
 }
 
 export function decodeJwt(token: string) {
-  const trimmed = token.trim();
+  const trimmed = (token || '').trim();
   const parts = trimmed.split('.');
-  if (parts.length < 2) throw new Error('Invalid JWT format (expected header.payload.signature)');
+  if (parts.length !== 3 || !parts[0] || !parts[1]) {
+    throw new Error('Invalid JWT format (expected 3 dot-separated segments: header.payload.signature).');
+  }
   const header = decodeProtectedHeader(trimmed);
   const payload = joseDecodeJwt(trimmed);
-  const expired = typeof payload.exp === 'number' ? payload.exp * 1000 < Date.now() : null;
+  const expired = typeof payload.exp === 'number' && Number.isFinite(payload.exp) ? payload.exp * 1000 < Date.now() : null;
   return { header, payload, signature: parts[2] || '', expired };
 }
 

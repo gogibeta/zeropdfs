@@ -1842,17 +1842,28 @@ Online: ${navigator.onLine}`}
         if (/^\d+$/.test(t)) setOutput(`Integer ${t} → IPv4 ${intToIp(Number(t))}`);
         else setOutput(`IPv4 ${t} → integer ${ipToInt(t)} (${ipToInt(t).toString(16).toUpperCase()} hex)`);
       } else if (s === 'subnet-calculator') setOutput(subnetInfo(input));
-      else if (s === 'cidr-splitter') setOutput(cidrSplit(input, Number(input2) || 25));
-      else if (s === 'ip-range-to-cidr') setOutput(ipRangeToCidr(input, input2));
+      else if (s === 'cidr-splitter') {
+        const pfxRaw = input2.trim();
+        const pfx = pfxRaw === '' ? 25 : Number(pfxRaw);
+        if (!Number.isInteger(pfx)) throw new Error('New prefix must be a whole number (1–32).');
+        setOutput(cidrSplit(input, pfx));
+      } else if (s === 'ip-range-to-cidr') setOutput(ipRangeToCidr(input, input2));
       else if (s === 'ipv6-calculator') {
         // Accept CIDR notation ("2001:db8::/32") — the parser works on the
         // bare address, so strip the prefix first and report it separately.
         const t = input.trim();
-        const m = t.match(/^(.+?)\/(\d{1,3})$/);
-        const addr = m ? m[1] : t;
+        const slashIdx = t.indexOf('/');
+        let addr = t;
+        let pfx: number | null = null;
+        if (slashIdx >= 0) {
+          addr = t.slice(0, slashIdx);
+          const pfxStr = t.slice(slashIdx + 1);
+          if (!/^\d{1,3}$/.test(pfxStr)) throw new Error('IPv6 prefix length must be an integer from 0 to 128.');
+          pfx = Number(pfxStr);
+          if (!Number.isInteger(pfx) || pfx < 0 || pfx > 128) throw new Error('IPv6 prefix length must be between 0 and 128.');
+        }
         let out = ipv6Info(addr);
-        if (m) {
-          const pfx = Number(m[2]);
+        if (pfx !== null) {
           out += `\nPrefix: /${pfx} (${(2n ** BigInt(128 - pfx)).toLocaleString('en-US')} addresses in this prefix)`;
         }
         setOutput(out);
@@ -1931,6 +1942,7 @@ Online: ${navigator.onLine}`}
       }
     } catch (e) {
       if (isJsonFlattenPair) retireJsonFlattenOutput();
+      else setOutput('');
       setError((e as Error).message || 'Invalid input format — please check that your text matches the expected encoding/syntax.');
     }
   };

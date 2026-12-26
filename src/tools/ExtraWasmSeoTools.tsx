@@ -1079,7 +1079,16 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
         setOutput(`User-agent: *\nAllow: /\n\nUser-agent: GPTBot\nUser-agent: OAI-SearchBot\nUser-agent: ClaudeBot\nUser-agent: PerplexityBot\nAllow: /\n\nSitemap: ${urlVal.replace(/\/$/, '')}/sitemap.xml`);
       } else if (s === 'sitemap-xml-generator') {
         const urls = input.split(/\r?\n/).map((u) => u.trim()).filter(Boolean);
-        setOutput(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${u}</loc><changefreq>weekly</changefreq></url>`).join('\n')}\n</urlset>`);
+        if (!urls.length) throw new Error('Enter at least one valid http:// or https:// URL (one per line).');
+        const validated = urls.map((u) => {
+          let parsed: URL;
+          try { parsed = new URL(u); } catch { throw new Error(`Invalid URL: ${u}`); }
+          if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+            throw new Error(`Sitemap URLs must use http:// or https:// (got ${parsed.protocol}).`);
+          }
+          return parsed.href.replace(/&/g, String.fromCharCode(38) + 'amp;').replace(/</g, String.fromCharCode(38) + 'lt;').replace(/>/g, String.fromCharCode(38) + 'gt;');
+        });
+        setOutput(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${validated.map((u) => `  <url><loc>${u}</loc><changefreq>weekly</changefreq></url>`).join('\n')}\n</urlset>`);
       } else if (s === 'schema-jsonld-generator') {
         setOutput(JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebApplication', name: title, description: desc, url: urlVal, applicationCategory: 'UtilitiesApplication', operatingSystem: 'Any', offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } }, null, 2));
       } else if (s === 'jwt-hs256-signer') {
@@ -1126,15 +1135,26 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
           : bits >= 80 ? 'Very Strong' : bits >= 60 ? 'Strong' : bits >= 40 ? 'Moderate' : 'Weak';
         setOutput(`Length: ${input.length}\nCharacter Pool: ${pool}\nEntropy: ${bits.toFixed(1)} bits\nStrength: ${verdict}\n\nEstimated crack time (brute force, full search):\n- Online attack (10 guesses/sec): ${isCommon ? 'instant (dictionary)' : fmtTime(combos / 10)}\n- Offline fast hash, one GPU (~10 billion/sec): ${isCommon ? 'instant (dictionary)' : fmtTime(combos / 1e10)}\n- Offline slow hash, bcrypt (~10 thousand/sec): ${isCommon ? 'instant (dictionary)' : fmtTime(combos / 1e4)}`);
       } else if (s === 'subnet-cidr-visualizer') {
-        const [ip, maskStr] = input.trim().split('/');
-        const bits = Math.max(0, Math.min(32, parseInt(maskStr || '24', 10)));
-        const parts = ip.split('.').map(Number);
+        const raw = input.trim();
+        const segs = raw.split('/');
+        if (segs.length > 2) throw new Error('Invalid CIDR format (expected IPv4/prefix, e.g. 192.168.10.0/24).');
+        const ip = segs[0].trim();
+        const maskStr = segs.length === 2 ? segs[1].trim() : '24';
+        if (!/^(?:[0-9]|[12][0-9]|3[0-2])$/.test(maskStr)) throw new Error('CIDR prefix must be an integer from 0 to 32.');
+        const bits = Number(maskStr);
+        const octStrs = ip.split('.');
+        if (octStrs.length !== 4 || !octStrs.every((o) => /^\d{1,3}$/.test(o) && Number(o) <= 255)) {
+          throw new Error('Invalid IPv4 address (expected four octets 0–255).');
+        }
+        const parts = octStrs.map(Number);
         const ipInt = (((parts[0] << 24) >>> 0) + (parts[1] << 16) + (parts[2] << 8) + parts[3]) >>> 0;
         const mask = bits === 0 ? 0 : (0xffffffff << (32 - bits)) >>> 0;
         const net = (ipInt & mask) >>> 0;
         const bcast = (net | (~mask >>> 0)) >>> 0;
         const fmt = (n: number) => `${(n >>> 24) & 255}.${(n >>> 16) & 255}.${(n >>> 8) & 255}.${n & 255}`;
-        setOutput(`CIDR: ${ip}/${bits}\nNetmask: ${fmt(mask)}\nNetwork: ${fmt(net)}\nBroadcast: ${fmt(bcast)}\nUsable Hosts: ${Math.max(0, Math.pow(2, 32 - bits) - 2)}`);
+        const totalHosts = Math.pow(2, 32 - bits);
+        const usableHosts = bits >= 31 ? totalHosts : Math.max(0, totalHosts - 2);
+        setOutput(`CIDR: ${ip}/${bits}\nNetmask: ${fmt(mask)}\nNetwork: ${fmt(net)}\nBroadcast: ${fmt(bcast)}\nUsable Hosts: ${usableHosts}`);
       } else if (s === 'luhn-card-validator') {
         setOutput(luhnValid(input) ? 'VALID Luhn mod-10 checksum' : 'INVALID Luhn checksum');
       } else if (s === 'iban-format-validator') {
@@ -1229,7 +1249,7 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
       } else {
         setOutput(input);
       }
-    } catch (e) { if (isYamlRoute) retireYamlOutput(); setError((e as Error).message); }
+    } catch (e) { if (isYamlRoute) retireYamlOutput(); else setOutput(''); setError((e as Error).message); }
   };
 
   return (

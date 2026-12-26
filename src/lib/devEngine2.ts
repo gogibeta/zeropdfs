@@ -223,16 +223,21 @@ export function unicodeConvert(text: string, mode: 'escapes' | 'upoints' | 'utf8
 
 // ------------------------------------------------------------------ IP ---
 export function ipToInt(ip: string): number {
-  const p = ip.trim().split('.').map(Number);
-  if (p.length !== 4 || p.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) throw new Error(`Invalid IPv4 address: ${ip}`);
+  const parts = ip.trim().split('.');
+  if (parts.length !== 4 || parts.some((s) => !/^(?:0|[1-9]\d{0,2})$/.test(s))) throw new Error(`Invalid IPv4 address: ${ip}`);
+  const p = parts.map(Number);
+  if (p.some((n) => n < 0 || n > 255)) throw new Error(`Invalid IPv4 address: ${ip}`);
   return (((p[0] << 24) >>> 0) + (p[1] << 16) + (p[2] << 8) + p[3]) >>> 0;
 }
 export function intToIp(n: number): string {
   return `${(n >>> 24) & 255}.${(n >>> 16) & 255}.${(n >>> 8) & 255}.${n & 255}`;
 }
 export function subnetInfo(cidr: string): string {
-  const [ipStr, maskStr] = cidr.trim().split('/');
-  const bits = maskStr === undefined ? 32 : parseInt(maskStr, 10);
+  const segs = cidr.trim().split('/');
+  if (segs.length > 2) throw new Error('Invalid CIDR notation (expected IP/prefix).');
+  const [ipStr, maskStr] = segs;
+  if (maskStr !== undefined && !/^\d{1,2}$/.test(maskStr)) throw new Error('CIDR mask must be an integer 0–32.');
+  const bits = maskStr === undefined ? 32 : Number(maskStr);
   if (!Number.isInteger(bits) || bits < 0 || bits > 32) throw new Error('CIDR mask must be 0–32.');
   const ip = ipToInt(ipStr);
   const mask = bits === 0 ? 0 : (0xffffffff << (32 - bits)) >>> 0;
@@ -256,9 +261,12 @@ export function subnetInfo(cidr: string): string {
   ].join('\n');
 }
 export function cidrSplit(cidr: string, newPrefix: number): string {
-  const [ipStr, maskStr] = cidr.trim().split('/');
-  const bits = parseInt(maskStr, 10);
-  if (newPrefix <= bits || newPrefix > 32) throw new Error(`New prefix must be ${bits + 1}–32.`);
+  const segs = cidr.trim().split('/');
+  if (segs.length !== 2 || !/^\d{1,2}$/.test(segs[1])) throw new Error('Enter CIDR with an explicit 0–32 mask (e.g. 192.168.1.0/24).');
+  const [ipStr, maskStr] = segs;
+  const bits = Number(maskStr);
+  if (!Number.isInteger(bits) || bits < 0 || bits > 32) throw new Error('CIDR mask must be 0–32.');
+  if (!Number.isInteger(newPrefix) || newPrefix <= bits || newPrefix > 32) throw new Error(`New prefix must be an integer ${bits + 1}–32.`);
   const net = (ipToInt(ipStr) & (bits === 0 ? 0 : (0xffffffff << (32 - bits)) >>> 0)) >>> 0;
   const count = Math.pow(2, newPrefix - bits);
   if (count > 1024) throw new Error(`That split makes ${count} subnets — too many to list (max 1024).`);
@@ -296,7 +304,7 @@ export function ipv6Info(addr: string): string {
   const right = halves.length === 2 && halves[1] ? halves[1].split(':') : [];
   if (halves.length === 1 && left.length !== 8) throw new Error('Invalid IPv6: expected 8 hextets.');
   const missing = 8 - left.length - right.length;
-  if (missing < 0) throw new Error('Invalid IPv6: too many hextets.');
+  if (missing < 0 || (halves.length === 2 && missing === 0)) throw new Error('Invalid IPv6: too many hextets.');
   const full = [...left, ...Array(missing).fill('0'), ...right].map((h) => {
     if (!/^[0-9a-fA-F]{1,4}$/.test(h)) throw new Error(`Invalid hextet: ${h}`);
     return h.toLowerCase().padStart(4, '0');
@@ -317,7 +325,9 @@ export function ipv6Info(addr: string): string {
     compressed = full.map((h) => h.replace(/^0+/, '') || '0').join(':');
   }
   const first = full[0];
-  const type = first.startsWith('ff') ? 'Multicast' : first >= 'fe80' && first < 'fec0' ? 'Link-local unicast' : first.startsWith('fc') || first.startsWith('fd') ? 'Unique local (ULA)' : first === '0000' ? 'Unspecified' : first === '0001' && full.slice(1).every((h) => h === '0000') ? 'Loopback' : 'Global unicast';
+  const allZero = full.every((h) => h === '0000');
+  const isLoopback = full.slice(0, 7).every((h) => h === '0000') && full[7] === '0001';
+  const type = allZero ? 'Unspecified' : isLoopback ? 'Loopback' : first.startsWith('ff') ? 'Multicast' : first >= 'fe80' && first < 'fec0' ? 'Link-local unicast' : first.startsWith('fc') || first.startsWith('fd') ? 'Unique local (ULA)' : 'Global unicast';
   return `Expanded: ${expanded}\nCompressed: ${compressed}\nType: ${type}\nHextets: 8 × 16-bit (128-bit address)`;
 }
 
@@ -829,6 +839,9 @@ export function parseQueryString(qs: string): Record<string, string | string[]> 
 }
 export function utmBuild(url: string, params: Record<string, string>): string {
   const u = new URL(url.trim());
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') {
+    throw new Error('UTM builder only supports http:// and https:// URLs.');
+  }
   for (const [k, v] of Object.entries(params)) if (v) u.searchParams.set(k, v);
   return u.toString();
 }
@@ -892,10 +905,18 @@ export function factFn(n: number): number {
 }
 function twoArgFn(name: string, a: number, b: number): number {
   if (name === 'nCr' || name === 'nPr') {
-    if (!Number.isInteger(a) || !Number.isInteger(b) || a < 0 || b < 0 || b > a || a > 170) throw new Error(`${name} needs integers with 0 ≤ r ≤ n ≤ 170.`);
-    const top = factFn(a);
-    if (name === 'nCr') return top / (factFn(b) * factFn(a - b));
-    return top / factFn(a - b);
+    if (!Number.isInteger(a) || !Number.isInteger(b) || a < 0 || b < 0 || b > a || a > 170) throw new Error(`${name} needs integers with 0 <= r <= n <= 170.`);
+    if (name === 'nCr') {
+      const r = Math.min(b, a - b);
+      let res = 1;
+      for (let i = 1; i <= r; i++) res = (res * (a - r + i)) / i;
+      if (!Number.isFinite(res)) throw new Error('nCr exceeded finite numeric range.');
+      return Math.round(res);
+    }
+    let res = 1;
+    for (let i = 0; i < b; i++) res *= a - i;
+    if (!Number.isFinite(res)) throw new Error('nPr exceeded finite numeric range.');
+    return res;
   }
   if (name === 'gcd' || name === 'lcm') {
     if (!Number.isInteger(a) || !Number.isInteger(b)) throw new Error(`${name} needs integers.`);
@@ -1322,10 +1343,11 @@ export function rotTransform(text: string, mode: 'rot13' | 'rot47' | 'reverse' |
 export function ulidDecode(ulid: string): string {
   const chars = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
   const u = ulid.trim().toUpperCase();
-  if (!/^[0-9A-HJKMNP-TV-Z]{26}$/.test(u)) throw new Error('Not a valid ULID (26 chars, Crockford base32).');
+  if (!/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/.test(u)) throw new Error('Not a valid ULID (26 Crockford base32 chars, first char 0–7).');
   let ms = 0;
   for (let i = 0; i < 10; i++) ms = ms * 32 + chars.indexOf(u[i]);
   const d = new Date(ms);
+  if (Number.isNaN(d.getTime())) throw new Error('ULID timestamp out of valid Date range.');
   return `Timestamp: ${ms} ms since epoch\nDate (UTC): ${d.toISOString()}\nDate (local): ${d.toString()}\nRandom part: ${u.slice(10)}`;
 }
 const FIRST_NAMES = ['Aarav', 'Maya', 'Liam', 'Sofia', 'Noah', 'Aisha', 'Ethan', 'Zoe', 'Lucas', 'Ivy', 'Arjun', 'Nora', 'Felix', 'Lena', 'Omar', 'Ruby', 'Kai', 'Elena', 'Ravi', 'Clara', 'Diego', 'Amara', 'Hugo', 'Tara', 'Jonas', 'Priya', 'Marco', 'Lila', 'Sana', 'Owen'];

@@ -578,8 +578,9 @@ export default function HandoffDataDevTools({ tool }: { tool: ToolDef }) {
         setOutput(`Authorization: Basic ${btoa(`${user}:${secret}`)}`);
       } else if (s === 'ulid-generator') {
         const trimmed = input.trim();
-        if (/^[0-9A-HJKMNP-TV-Z]{26}$/i.test(trimmed)) { setOutput(ulidDecode(trimmed)); }
-        else {
+        if (trimmed) {
+          setOutput(ulidDecode(trimmed));
+        } else {
           const chars = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
           let t = Date.now(), timePart = '';
           for (let i = 0; i < 10; i++) { timePart = chars[t % 32] + timePart; t = Math.floor(t / 32); }
@@ -693,6 +694,8 @@ export default function HandoffDataDevTools({ tool }: { tool: ToolDef }) {
       if (isYamlRoute) {
         if (!yamlMountedRef.current || yamlRunTokenRef.current !== yamlRunToken) return;
         retireYamlOutput();
+      } else {
+        setOutput('');
       }
       setError((e as Error).message);
     }
