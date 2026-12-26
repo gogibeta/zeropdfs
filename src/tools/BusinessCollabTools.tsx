@@ -43,20 +43,51 @@ export default function BusinessCollabTools({ tool }: { tool: ToolDef }) {
   // COPY at export time so the live board is never defaced.
   const [caption, setCaption] = useState<CaptionState>(defaultCaption());
   const wbWrapRef = useRef<HTMLDivElement | null>(null);
+  const wbExportOwnerRef = useRef(0);
+  const wbMountedRef = useRef(true);
+
+  useEffect(() => {
+    wbMountedRef.current = true;
+    return () => {
+      wbMountedRef.current = false;
+      wbExportOwnerRef.current += 1;
+    };
+  }, [slug]);
 
   const exportWhiteboardPng = async () => {
     const c = wbRef.current;
     if (!c) return;
-    await preloadCaptionDrawing(caption);
-    const off = document.createElement('canvas');
-    off.width = 900;
-    off.height = 460;
-    const octx = off.getContext('2d')!;
-    octx.fillStyle = '#ffffff';
-    octx.fillRect(0, 0, 900, 460);
-    octx.drawImage(c, 0, 0);
-    drawCaptionOnCanvas(octx, caption, 900, 460);
-    off.toBlob((b) => b && downloadBlob(b, 'whiteboard.png'), 'image/png');
+    const ownerRev = ++wbExportOwnerRef.current;
+    setError('');
+    setStatus('');
+    try {
+      await preloadCaptionDrawing(caption);
+      if (!wbMountedRef.current || wbExportOwnerRef.current !== ownerRev) return;
+      const off = document.createElement('canvas');
+      off.width = 900;
+      off.height = 460;
+      const octx = off.getContext('2d');
+      if (!octx) throw new Error('Could not initialize 2D canvas context for whiteboard export.');
+      octx.fillStyle = '#ffffff';
+      octx.fillRect(0, 0, 900, 460);
+      octx.drawImage(c, 0, 0);
+      drawCaptionOnCanvas(octx, caption, 900, 460);
+      off.toBlob((b) => {
+        if (!wbMountedRef.current || wbExportOwnerRef.current !== ownerRev) return;
+        if (!b || b.size === 0) {
+          setStatus('');
+          setError('Could not encode whiteboard PNG — please try exporting again.');
+          return;
+        }
+        downloadBlob(b, 'whiteboard.png');
+        setError('');
+        setStatus('Whiteboard PNG exported.');
+      }, 'image/png');
+    } catch (e) {
+      if (!wbMountedRef.current || wbExportOwnerRef.current !== ownerRev) return;
+      setStatus('');
+      setError((e as Error).message || 'Whiteboard PNG export failed.');
+    }
   };
 
   // Shared whiteboard: a #wb=<data-url> hash in the URL restores the drawing.
@@ -87,11 +118,47 @@ export default function BusinessCollabTools({ tool }: { tool: ToolDef }) {
   const subtotal = items.reduce((acc, it) => acc + it.qty * it.rate, 0);
   const totalTax = items.reduce((acc, it) => acc + (it.qty * it.rate * it.gstPct) / 100, 0);
   const grandTotal = subtotal + totalTax;
+  const fmtMoney = (n: number) => (Number.isFinite(n) ? n.toFixed(2) : '—');
 
   const exportInvoicePdf = async () => {
     await beginJob();
     setError('');
+    setStatus('');
     try {
+      if (!items.length) throw new Error('Add at least one line item before exporting.');
+      if (slug === 'packing-slip') {
+        let qSum = 0;
+        for (let idx = 0; idx < items.length; idx++) {
+          const q = items[idx].qty;
+          if (!Number.isFinite(q) || q < 0) throw new Error(`Item #${idx + 1}: quantity must be a finite non-negative number.`);
+          qSum += q;
+          if (!Number.isFinite(qSum)) throw new Error('Total quantity exceeds finite numeric range.');
+        }
+      } else if (slug === 'expense-report') {
+        let eSum = 0;
+        for (let idx = 0; idx < items.length; idx++) {
+          const { qty, rate } = items[idx];
+          if (!Number.isFinite(qty) || qty < 0 || !Number.isFinite(rate) || rate < 0) {
+            throw new Error(`Item #${idx + 1}: quantity and rate must be finite non-negative numbers.`);
+          }
+          const lineAmt = qty * rate;
+          if (!Number.isFinite(lineAmt)) throw new Error(`Item #${idx + 1}: line amount exceeds finite range.`);
+          eSum += lineAmt;
+          if (!Number.isFinite(eSum)) throw new Error('Total expenses exceed finite numeric range.');
+        }
+      } else {
+        for (let idx = 0; idx < items.length; idx++) {
+          const { qty, rate, gstPct } = items[idx];
+          if (!Number.isFinite(qty) || qty < 0 || !Number.isFinite(rate) || rate < 0 || !Number.isFinite(gstPct) || gstPct < 0 || gstPct > 100) {
+            throw new Error(`Item #${idx + 1}: quantity, rate, and GST % (0–100) must be finite non-negative numbers.`);
+          }
+          const lineTotal = qty * rate * (1 + gstPct / 100);
+          if (!Number.isFinite(lineTotal)) throw new Error(`Item #${idx + 1}: line total exceeds finite numeric range.`);
+        }
+        if (!Number.isFinite(subtotal) || !Number.isFinite(totalTax) || !Number.isFinite(grandTotal)) {
+          throw new Error('Invoice totals exceed finite numeric range.');
+        }
+      }
       const gstValid = GSTIN_REGEX.test(gstin.trim().toUpperCase());
       const dateStr = new Date().toLocaleDateString();
       const itemLines = items.map((it, i) => `${i + 1}. ${it.desc} [HSN: ${it.hsn}] | Qty ${it.qty} x ${it.rate} | GST ${it.gstPct}% = ${(it.qty * it.rate * (1 + it.gstPct / 100)).toFixed(2)}`);
@@ -297,15 +364,15 @@ export default function BusinessCollabTools({ tool }: { tool: ToolDef }) {
           ))}
           <button type="button" className="btn-secondary" onClick={() => setItems([...items, { desc: 'New Item', hsn: '998313', qty: 1, rate: 500, gstPct: 18 }])}>+ Add Line Item</button>
         </div>
-        <div className="rounded-xl bg-neutral-100 dark:bg-neutral-900 p-4 flex flex-wrap justify-between gap-3 font-mono">
+        <div className="rounded-xl bg-neutral-100 dark:bg-neutral-900 p-4 flex flex-wrap justify-between gap-3 font-mono break-all">
           {isPacking ? (
-            <><span>Items: {items.length}</span><span className="font-bold">Total quantity: {totalQty}</span></>
+            <><span>Items: {items.length}</span><span className="font-bold">Total quantity: {Number.isFinite(totalQty) ? totalQty : '—'}</span></>
           ) : isExpense ? (
-            <span className="font-bold">Total expenses: ₹{expTotal.toFixed(2)} (no GST added)</span>
+            <span className="font-bold">Total expenses: ₹{fmtMoney(expTotal)} (no GST added)</span>
           ) : slug === 'credit-note' ? (
-            <><span>Credit value: -₹{subtotal.toFixed(2)}</span><span>Tax credit: -₹{totalTax.toFixed(2)}</span><span className="font-bold">Credit Total: -₹{grandTotal.toFixed(2)}</span></>
+            <><span>Credit value: -₹{fmtMoney(subtotal)}</span><span>Tax credit: -₹{fmtMoney(totalTax)}</span><span className="font-bold">Credit Total: -₹{fmtMoney(grandTotal)}</span></>
           ) : (
-            <><span>Subtotal: ₹{subtotal.toFixed(2)}</span><span>Tax: ₹{totalTax.toFixed(2)}</span><span className="font-bold">Grand Total: ₹{grandTotal.toFixed(2)}</span></>
+            <><span>Subtotal: ₹{fmtMoney(subtotal)}</span><span>Tax: ₹{fmtMoney(totalTax)}</span><span className="font-bold">Grand Total: ₹{fmtMoney(grandTotal)}</span></>
           )}
         </div>
         <div className="flex items-center gap-3">
@@ -337,7 +404,7 @@ export default function BusinessCollabTools({ tool }: { tool: ToolDef }) {
         <div className="flex flex-wrap items-center gap-3 text-xs">
           <input type="color" value={wbColor} onChange={(e) => setWbColor(e.target.value)} className="h-8 w-10 rounded border" />
           <input type="range" min={1} max={18} value={wbSize} onChange={(e) => setWbSize(Number(e.target.value))} />
-          <button type="button" className="btn-secondary" onClick={() => wbRef.current?.getContext('2d')?.clearRect(0, 0, 900, 460)}>Clear</button>
+          <button type="button" className="btn-secondary" onClick={() => { wbExportOwnerRef.current += 1; setStatus(''); setError(''); wbRef.current?.getContext('2d')?.clearRect(0, 0, 900, 460); }}>Clear</button>
           <button type="button" className="btn-primary" onClick={exportWhiteboardPng}>Export PNG</button>
           <button type="button" className="btn-secondary" onClick={() => {
             const c = wbRef.current; if (!c) return;
