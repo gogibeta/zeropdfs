@@ -40,31 +40,36 @@ export async function extractAllPagesText(bytes: Uint8Array): Promise<string[]> 
     // Non-fatal fallback to pdf.js
   }
   const pdf = await loadPdfJs(bytes);
-  const pages: string[] = [];
-  for (let i = 1; i <= pdf.numPages; i++) {
-    const page = await pdf.getPage(i);
-    const tc = await page.getTextContent();
-    const lines: string[] = [];
-    let lastY: number | null = null;
-    let cur = '';
-    for (const item of tc.items as Array<{ str?: string; transform?: number[] }>) {
-      if (!item.str) continue;
-      const y = item.transform ? Math.round(item.transform[5]) : 0;
-      if (lastY !== null && Math.abs(y - lastY) > 6) {
-        lines.push(cur.trim());
-        cur = item.str;
-      } else {
-        cur += (cur && !cur.endsWith(' ') && !item.str.startsWith(' ') ? ' ' : '') + item.str;
+  try {
+    const pages: string[] = [];
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+      const tc = await page.getTextContent();
+      const lines: string[] = [];
+      let lastY: number | null = null;
+      let cur = '';
+      for (const item of tc.items as Array<{ str?: string; transform?: number[] }>) {
+        if (!item.str) continue;
+        const y = item.transform ? Math.round(item.transform[5]) : 0;
+        if (lastY !== null && Math.abs(y - lastY) > 6) {
+          lines.push(cur.trim());
+          cur = item.str;
+        } else {
+          cur += (cur && !cur.endsWith(' ') && !item.str.startsWith(' ') ? ' ' : '') + item.str;
+        }
+        lastY = y;
       }
-      lastY = y;
+      if (cur.trim()) lines.push(cur.trim());
+      pages.push(lines.join('\n'));
     }
-    if (cur.trim()) lines.push(cur.trim());
-    pages.push(lines.join('\n'));
+    return pages;
+  } finally {
+    try { await pdf.loadingTask.destroy(); } catch { /* ignore */ }
   }
-  return pages;
 }
 
 export async function mergePdfs(files: File[], onProgress?: (p: number) => void): Promise<Uint8Array> {
+  if (!files || files.length === 0) throw new Error('Select at least one PDF file to merge.');
   const merged = await PDFDocument.create();
   for (let i = 0; i < files.length; i++) {
     const bytes = await ensureDecrypted(new Uint8Array(await files[i].arrayBuffer()));
@@ -73,7 +78,8 @@ export async function mergePdfs(files: File[], onProgress?: (p: number) => void)
     copied.forEach((p) => merged.addPage(p));
     onProgress?.(Math.round(((i + 1) / files.length) * 100));
   }
-  return merged.save({ useObjectStreams: true });
+  if (merged.getPageCount() === 0) throw new Error('Input PDFs contain no pages to merge.');
+  return merged.save({ useObjectStreams: true, addDefaultPage: false });
 }
 
 export async function extractOrDeletePages(
@@ -139,6 +145,7 @@ export async function splitPdfBySize(
   }
   const src = await PDFDocument.load(bytes, { ignoreEncryption: true });
   const total = src.getPageCount();
+  if (total === 0) throw new Error('Cannot split a 0-page PDF by size.');
   const zip = new JSZip();
   const oversizedPages: number[] = [];
   let maxPartBytes = 0;
@@ -392,6 +399,7 @@ export async function rotatePdf(bytes: Uint8Array, angle: 90 | 180 | 270, pages1
 }
 
 export async function organizePdf(bytes: Uint8Array, order: Array<{ index: number; rotation: number }>): Promise<Uint8Array> {
+  if (!order || order.length === 0) throw new Error('Select at least one page for the organized PDF.');
   const src = await PDFDocument.load(bytes, { ignoreEncryption: true });
   const total = src.getPageCount();
   const out = await PDFDocument.create();
@@ -493,12 +501,29 @@ export async function cropOrResizePdf(
 }
 
 export async function nUpPdf(bytes: Uint8Array, pagesPerSheet: 2 | 4 | 6 | 9 | 16, landscape = true): Promise<Uint8Array> {
-  const src = await PDFDocument.load(bytes, { ignoreEncryption: true });
-  const out = await PDFDocument.create();
-  const embedded = await out.embedPdf(src, src.getPageIndices());
   const gridMap: Record<number, [number, number]> = { 2: [2, 1], 4: [2, 2], 6: [3, 2], 9: [3, 3], 16: [4, 4] };
   const grid = gridMap[pagesPerSheet];
   if (!grid) throw new Error('pagesPerSheet must be one of 2, 4, 6, 9, or 16.');
+  const src = await PDFDocument.load(bytes, { ignoreEncryption: true });
+  const srcPages = src.getPages();
+  if (srcPages.length === 0) throw new Error('Cannot create N-up layout from a 0-page PDF.');
+  const out = await PDFDocument.create();
+  const embedded: Array<{ ep: Awaited<ReturnType<PDFDocument['embedPage']>>; rot: number }> = [];
+  for (let i = 0; i < srcPages.length; i++) {
+    const sp = srcPages[i];
+    const crop = sp.getCropBox();
+    if (!Number.isFinite(crop.width) || !Number.isFinite(crop.height) || crop.width <= 0 || crop.height <= 0) {
+      throw new Error(`Page ${i + 1} has non-positive CropBox dimensions.`);
+    }
+    const ep = await out.embedPage(sp, {
+      left: crop.x,
+      bottom: crop.y,
+      right: crop.x + crop.width,
+      top: crop.y + crop.height,
+    });
+    const rot = (((sp.getRotation().angle || 0) % 360) + 360) % 360;
+    embedded.push({ ep, rot });
+  }
   const [cols, rows] = grid;
   const [pw, ph] = landscape ? [PageSizes.A4[1], PageSizes.A4[0]] : PageSizes.A4;
   const margin = 18;
@@ -507,16 +532,24 @@ export async function nUpPdf(bytes: Uint8Array, pagesPerSheet: 2 | 4 | 6 | 9 | 1
   for (let i = 0; i < embedded.length; i += pagesPerSheet) {
     const sheet = out.addPage([pw, ph]);
     for (let j = 0; j < pagesPerSheet && i + j < embedded.length; j++) {
-      const ep = embedded[i + j];
+      const { ep, rot } = embedded[i + j];
       const c = j % cols;
       const r = Math.floor(j / cols);
-      const scale = Math.min((cellW - 8) / ep.width, (cellH - 8) / ep.height);
+      const visW = rot === 90 || rot === 270 ? ep.height : ep.width;
+      const visH = rot === 90 || rot === 270 ? ep.width : ep.height;
+      const scale = Math.min((cellW - 8) / visW, (cellH - 8) / visH);
       const dw = ep.width * scale;
       const dh = ep.height * scale;
-      const x = margin + c * cellW + (cellW - dw) / 2;
-      const y = ph - margin - (r + 1) * cellH + (cellH - dh) / 2;
-      sheet.drawPage(ep, { x, y, width: dw, height: dh });
-      sheet.drawRectangle({ x: margin + c * cellW + 2, y: ph - margin - (r + 1) * cellH + 2, width: cellW - 4, height: cellH - 4, borderColor: rgb(0.85, 0.85, 0.85), borderWidth: 0.5 });
+      const cellX = margin + c * cellW;
+      const cellY = ph - margin - (r + 1) * cellH;
+      const bx = cellX + (cellW - visW * scale) / 2;
+      const by = cellY + (cellH - visH * scale) / 2;
+      let x = bx, y = by, ccw = 0;
+      if (rot === 90) { x = bx; y = by + dw; ccw = -90; }
+      else if (rot === 180) { x = bx + dw; y = by + dh; ccw = 180; }
+      else if (rot === 270) { x = bx + dh; y = by; ccw = 90; }
+      sheet.drawPage(ep, { x, y, width: dw, height: dh, rotate: degrees(ccw) });
+      sheet.drawRectangle({ x: cellX + 2, y: cellY + 2, width: cellW - 4, height: cellH - 4, borderColor: rgb(0.85, 0.85, 0.85), borderWidth: 0.5 });
     }
   }
   return out.save({ useObjectStreams: true, addDefaultPage: false });
@@ -652,36 +685,120 @@ export async function addPageNumbersOrHeaders(
     fontSize?: number;
   }
 ): Promise<Uint8Array> {
+  const reqSize = opts.fontSize === undefined ? 10 : opts.fontSize;
+  if (!Number.isFinite(reqSize) || reqSize < 4 || reqSize > 144) {
+    throw new Error('Header/footer fontSize must be a finite number between 4 and 144 pt.');
+  }
+  const start = opts.startNum ?? 1;
+  if (!Number.isSafeInteger(start)) {
+    throw new Error('Header/footer startNum must be a safe integer.');
+  }
   const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
-  const font = await doc.embedFont(StandardFonts.Helvetica);
   const pages = doc.getPages();
   const total = pages.length;
-  const size = opts.fontSize || 10;
-  const start = opts.startNum ?? 1;
+  if (total === 0) throw new Error('Cannot add headers or page numbers to a 0-page PDF.');
+  if (!Number.isSafeInteger(start + total - 1)) {
+    throw new Error('Page numbering range exceeds JavaScript safe integer limit.');
+  }
+  const WINANSI_EXTRA = new Set([0x20AC,0x201A,0x0192,0x201E,0x2026,0x2020,0x2021,0x02C6,0x2030,0x0160,0x2039,0x0152,0x017D,0x2018,0x2019,0x201C,0x201D,0x2022,0x2013,0x2014,0x02DC,0x2122,0x0161,0x203A,0x0153,0x017E,0x0178]);
+  const checkWinAnsi = (label: string, text: string) => {
+    for (const ch of text) {
+      const cp = ch.codePointAt(0)!;
+      if (!((cp >= 0x20 && cp <= 0x7e) || (cp >= 0xa0 && cp <= 0xff) || WINANSI_EXTRA.has(cp))) {
+        throw new Error(`${label} contains unsupported non-WinAnsi character "${ch}" (U+${cp.toString(16).toUpperCase().padStart(4, '0')}).`);
+      }
+    }
+  };
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const dateStr = new Date().toLocaleDateString('en-US');
   const sub = (tpl: string | undefined, idx: number) =>
-    (tpl || '').replace(/\{page\}/g, String(start + idx)).replace(/\{total\}/g, String(total)).replace(/\{date\}/g, new Date().toLocaleDateString());
+    (tpl || '').replace(/\{page\}/g, String(start + idx)).replace(/\{total\}/g, String(total)).replace(/\{date\}/g, dateStr);
+  const MIN_FONT = 6;
+  const MIN_GAP = 6;
 
   pages.forEach((page, idx) => {
-    // Positions are relative to the CropBox (the visible area), not the
-    // MediaBox — on a cropped page the old full-page coordinates put the
-    // header/footer outside the visible crop. Uncropped pages are
-    // unaffected: getCropBox() equals the MediaBox there.
     const crop = page.getCropBox();
-    const margin = 28;
-    const draw = (txt: string, x: number, y: number, align: 'left' | 'center' | 'right') => {
-      if (!txt) return;
-      const w = font.widthOfTextAtSize(txt, size);
-      const ax = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
-      page.drawText(txt, { x: ax, y, size, font, color: rgb(0.2, 0.2, 0.2) });
+    if (!Number.isFinite(crop.width) || !Number.isFinite(crop.height) || crop.width <= 0 || crop.height <= 0) {
+      throw new Error(`Page ${idx + 1} has non-positive CropBox dimensions.`);
+    }
+    const rot = (((page.getRotation().angle || 0) % 360) + 360) % 360;
+    const visW = rot === 90 || rot === 270 ? crop.height : crop.width;
+    const visH = rot === 90 || rot === 270 ? crop.width : crop.height;
+    const marginX = Math.min(28, Math.max(6, visW * 0.05));
+    const marginY = Math.min(18, Math.max(6, visH * 0.04));
+    const availW = visW - marginX * 2;
+    const drawVisual = (txt: string, vx: number, vy: number, sz: number) => {
+      let x = crop.x + vx;
+      let y = crop.y + vy;
+      if (rot === 90) { x = crop.x + crop.width - vy; y = crop.y + vx; }
+      else if (rot === 180) { x = crop.x + crop.width - vx; y = crop.y + crop.height - vy; }
+      else if (rot === 270) { x = crop.x + vy; y = crop.y + crop.height - vx; }
+      page.drawText(txt, { x, y, size: sz, font, color: rgb(0.2, 0.2, 0.2), rotate: degrees(rot) });
     };
-    draw(sub(opts.headerLeft, idx), crop.x + margin, crop.y + crop.height - 22, 'left');
-    draw(sub(opts.headerCenter, idx), crop.x + crop.width / 2, crop.y + crop.height - 22, 'center');
-    draw(sub(opts.headerRight, idx), crop.x + crop.width - margin, crop.y + crop.height - 22, 'right');
-    draw(sub(opts.footerLeft, idx), crop.x + margin, crop.y + 16, 'left');
-    draw(sub(opts.footerCenter, idx), crop.x + crop.width / 2, crop.y + 16, 'center');
-    draw(sub(opts.footerRight, idx), crop.x + crop.width - margin, crop.y + 16, 'right');
+    const fitRow = (rowName: string, leftTxt: string, centerTxt: string, rightTxt: string) => {
+      const items = [
+        { slot: 'left' as const, txt: leftTxt },
+        { slot: 'center' as const, txt: centerTxt },
+        { slot: 'right' as const, txt: rightTxt },
+      ].filter((it) => it.txt.length > 0);
+      if (!items.length) return null;
+      items.forEach((it) => checkWinAnsi(`${rowName} (${it.slot})`, it.txt));
+      if (availW < 12) {
+        throw new Error(`Page ${idx + 1} visible width (${visW.toFixed(1)} pt) is too narrow for ${rowName} labels.`);
+      }
+      const wL = leftTxt ? font.widthOfTextAtSize(leftTxt, reqSize) : 0;
+      const wC = centerTxt ? font.widthOfTextAtSize(centerTxt, reqSize) : 0;
+      const wR = rightTxt ? font.widthOfTextAtSize(rightTxt, reqSize) : 0;
+      let scale = 1;
+      if (wL > 0) scale = Math.min(scale, availW / wL);
+      if (wC > 0) scale = Math.min(scale, availW / wC);
+      if (wR > 0) scale = Math.min(scale, availW / wR);
+      if (wL > 0 && wR > 0 && wC === 0) {
+        const cap = availW - MIN_GAP;
+        if (cap <= 0) scale = 0;
+        else scale = Math.min(scale, cap / (wL + wR));
+      }
+      if (wC > 0 && wL > 0) {
+        const cap = availW / 2 - MIN_GAP;
+        if (cap <= 0) scale = 0;
+        else scale = Math.min(scale, cap / (wL + wC / 2));
+      }
+      if (wC > 0 && wR > 0) {
+        const cap = availW / 2 - MIN_GAP;
+        if (cap <= 0) scale = 0;
+        else scale = Math.min(scale, cap / (wR + wC / 2));
+      }
+      const rowSize = reqSize * scale;
+      if (!Number.isFinite(rowSize) || rowSize < Math.min(MIN_FONT, reqSize)) {
+        throw new Error(`${rowName} labels on page ${idx + 1} (${visW.toFixed(1)}x${visH.toFixed(1)} pt) cannot fit without overlapping at minimum ${Math.min(MIN_FONT, reqSize)}pt font size.`);
+      }
+      const rowH = font.heightAtSize(rowSize, { descender: true });
+      const desc = Math.max(0, rowH - font.heightAtSize(rowSize, { descender: false }));
+      return { leftTxt, centerTxt, rightTxt, rowSize, rowH, desc };
+    };
+
+    const hRow = fitRow('Header', sub(opts.headerLeft, idx), sub(opts.headerCenter, idx), sub(opts.headerRight, idx));
+    const fRow = fitRow('Footer', sub(opts.footerLeft, idx), sub(opts.footerCenter, idx), sub(opts.footerRight, idx));
+    const headerBottom = hRow ? visH - marginY - hRow.rowH : visH;
+    const footerTop = fRow ? marginY + fRow.rowH : 0;
+    if (hRow && fRow && footerTop + MIN_GAP > headerBottom) {
+      throw new Error(`Header and footer bands vertically collide on page ${idx + 1} (${visW.toFixed(1)}x${visH.toFixed(1)} pt).`);
+    }
+    const renderRow = (row: NonNullable<ReturnType<typeof fitRow>>, vy: number) => {
+      if (row.leftTxt) drawVisual(row.leftTxt, marginX, vy, row.rowSize);
+      if (row.centerTxt) {
+        const w = font.widthOfTextAtSize(row.centerTxt, row.rowSize);
+        drawVisual(row.centerTxt, (visW - w) / 2, vy, row.rowSize);
+      }
+      if (row.rightTxt) {
+        const w = font.widthOfTextAtSize(row.rightTxt, row.rowSize);
+        drawVisual(row.rightTxt, visW - marginX - w, vy, row.rowSize);
+      }
+    };
+    if (hRow) renderRow(hRow, visH - marginY - (hRow.rowH - hRow.desc));
+    if (fRow) renderRow(fRow, marginY + fRow.desc);
   });
-  return doc.save({ useObjectStreams: true });
+  return doc.save({ useObjectStreams: true, addDefaultPage: false });
 }
 
 export async function addBatesNumbers(
@@ -1135,25 +1252,47 @@ export async function bookletPdf(bytes: Uint8Array): Promise<Uint8Array> {
     lo += 2; hi -= 2;
   }
   const out = await PDFDocument.create();
-  const embedded = await out.embedPdf(src, src.getPageIndices());
+  const srcPages = src.getPages();
+  const embedded: Array<{ ep: Awaited<ReturnType<PDFDocument['embedPage']>>; rot: number }> = [];
+  for (let i = 0; i < srcPages.length; i++) {
+    const sp = srcPages[i];
+    const crop = sp.getCropBox();
+    if (!Number.isFinite(crop.width) || !Number.isFinite(crop.height) || crop.width <= 0 || crop.height <= 0) {
+      throw new Error(`Page ${i + 1} has non-positive CropBox dimensions.`);
+    }
+    const ep = await out.embedPage(sp, {
+      left: crop.x,
+      bottom: crop.y,
+      right: crop.x + crop.width,
+      top: crop.y + crop.height,
+    });
+    const rot = (((sp.getRotation().angle || 0) % 360) + 360) % 360;
+    embedded.push({ ep, rot });
+  }
   const [sw, sh] = [PageSizes.A4[1], PageSizes.A4[0]]; // landscape A4 sheet
   const half = sw / 2;
-  const blank = (w: number, h: number) => ({ width: w, height: h });
   for (let s = 0; s < order.length; s += 2) {
     const sheet = out.addPage([sw, sh]);
     for (let side = 0; side < 2; side++) {
       const pnum = order[s + side];
       if (pnum > total) continue; // padded blank
-      const ep = embedded[pnum - 1];
-      const scale = Math.min((half - 16) / ep.width, (sh - 16) / ep.height);
+      const { ep, rot } = embedded[pnum - 1];
+      const visW = rot === 90 || rot === 270 ? ep.height : ep.width;
+      const visH = rot === 90 || rot === 270 ? ep.width : ep.height;
+      const scale = Math.min((half - 16) / visW, (sh - 16) / visH);
       const dw = ep.width * scale, dh = ep.height * scale;
-      sheet.drawPage(ep, { x: side * half + (half - dw) / 2, y: (sh - dh) / 2, width: dw, height: dh });
-      void blank;
+      const bx = side * half + (half - visW * scale) / 2;
+      const by = (sh - visH * scale) / 2;
+      let x = bx, y = by, ccw = 0;
+      if (rot === 90) { x = bx; y = by + dw; ccw = -90; }
+      else if (rot === 180) { x = bx + dw; y = by + dh; ccw = 180; }
+      else if (rot === 270) { x = bx + dh; y = by; ccw = 90; }
+      sheet.drawPage(ep, { x, y, width: dw, height: dh, rotate: degrees(ccw) });
     }
     // Centre fold line.
     sheet.drawLine({ start: { x: half, y: 8 }, end: { x: half, y: sh - 8 }, thickness: 0.5, color: rgb(0.75, 0.75, 0.75), dashArray: [4, 4] });
   }
-  return out.save({ useObjectStreams: true });
+  return out.save({ useObjectStreams: true, addDefaultPage: false });
 }
 
 /** Extract the PDF's real embedded images (XObject images), not page
@@ -1273,7 +1412,7 @@ export async function splitOddEvenPdf(bytes: Uint8Array, baseName: string): Prom
     if (!idxs.length) continue;
     const copied = await out.copyPages(src, idxs);
     copied.forEach((pg) => out.addPage(pg));
-    zip.file(`${stripExt(baseName)}_${label}_pages.pdf`, await out.save({ useObjectStreams: true }));
+    zip.file(`${stripExt(baseName)}_${label}_pages.pdf`, await out.save({ useObjectStreams: true, addDefaultPage: false }));
     if (wantOdd) odd = idxs.length; else even = idxs.length;
   }
   return { zip: await zip.generateAsync({ type: 'blob' }), odd, even };
