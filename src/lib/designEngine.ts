@@ -241,8 +241,15 @@ export function inspectSvg(svg: string): SvgInspectResult {
 
 /** PPI from resolution + diagonal size; print size at 300 DPI. */
 export function ppiCalc(w: number, h: number, diagonalIn: number): { ppi: number; printWIn: number; printHIn: number } {
-  const ppi = diagonalIn > 0 ? Math.sqrt(w * w + h * h) / diagonalIn : 0;
-  return { ppi, printWIn: ppi ? w / 300 : 0, printHIn: ppi ? h / 300 : 0 };
+  if (!Number.isFinite(w) || !Number.isFinite(h) || !Number.isFinite(diagonalIn) || w <= 0 || h <= 0 || diagonalIn <= 0) {
+    return { ppi: Number.NaN, printWIn: Number.NaN, printHIn: Number.NaN };
+  }
+  const diagPx = Math.hypot(w, h);
+  const ppi = diagPx / diagonalIn;
+  if (!Number.isFinite(ppi) || ppi <= 0) {
+    return { ppi: Number.NaN, printWIn: Number.NaN, printHIn: Number.NaN };
+  }
+  return { ppi, printWIn: w / 300, printHIn: h / 300 };
 }
 
 export function gridCalc(container: number, columns: number, gap: number): { colWidth: number; css: string } {

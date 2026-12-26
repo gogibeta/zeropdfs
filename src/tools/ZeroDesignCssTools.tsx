@@ -355,23 +355,45 @@ export default function ZeroDesignCssTools({ tool }: { tool: ToolDef }) {
   }
 
   if (s === 'aspect-ratio' || s === 'resolution-calculator') {
-    const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
-    const g = gcd(Math.max(1, w), Math.max(1, h));
-    const out = `Aspect ratio ${w / g}:${h / g} • ${(w * h / 1e6).toFixed(2)} MP • ${w}×${h}px`;
+    const validRes = Number.isSafeInteger(w) && w >= 1 && Number.isSafeInteger(h) && h >= 1;
+    const gcdBig = (a: bigint, b: bigint): bigint => (b === 0n ? a : gcdBig(b, a % b));
+    let ratioText = '—';
+    let mpText = '—';
+    let totalText = '—';
+    let out = '';
+    if (validRes) {
+      const bw = BigInt(w);
+      const bh = BigInt(h);
+      const g = gcdBig(bw, bh);
+      const totalPx = bw * bh;
+      const mpScaled = (totalPx * 100n + 500000n) / 1000000n;
+      const mpWhole = mpScaled / 100n;
+      const mpFrac = String(mpScaled % 100n).padStart(2, '0');
+      ratioText = `${(bw / g).toString()}:${(bh / g).toString()}`;
+      mpText = `${mpWhole.toLocaleString('en-US')}.${mpFrac} MP`;
+      totalText = totalPx.toLocaleString('en-US');
+      out = `Aspect ratio ${ratioText} • ${mpText} • ${w}×${h}px (${totalText} px)`;
+    }
     return (
-      <div className="space-y-4 text-xs">
+      <div className="space-y-4 text-xs min-w-0">
         <div className="grid gap-3 sm:grid-cols-2">
-          <label>Width (px) <input type="number" value={w} onChange={(e) => setW(Number(e.target.value))} className="input-field" /></label>
-          <label>Height (px) <input type="number" value={h} onChange={(e) => setH(Number(e.target.value))} className="input-field" /></label>
+          <label className="min-w-0">Width (px) <input type="number" min={1} step={1} value={w} onChange={(e) => setW(Number(e.target.value))} className="input-field" /></label>
+          <label className="min-w-0">Height (px) <input type="number" min={1} step={1} value={h} onChange={(e) => setH(Number(e.target.value))} className="input-field" /></label>
         </div>
-        <div className="rounded-xl border p-4 font-mono space-y-1">
-          <div>Aspect Ratio: <strong>{w / g}:{h / g}</strong></div>
-          <div>Megapixels: <strong>{((w * h) / 1e6).toFixed(2)} MP</strong></div>
-          <div>Total pixels: <strong>{(w * h).toLocaleString()}</strong></div>
-        </div>
-        <div className="flex gap-2">
-          <button type="button" className="btn-primary" onClick={() => copy(out)}>{copied ? 'Copied!' : 'Copy result'}</button>
-          <button type="button" className="btn-secondary" onClick={() => dl(out, 'aspect-ratio.txt')}>Download report</button>
+        {validRes ? (
+          <div className="rounded-xl border p-4 font-mono space-y-1 min-w-0 overflow-x-auto break-all [overflow-wrap:anywhere]">
+            <div>Aspect Ratio: <strong>{ratioText}</strong></div>
+            <div>Megapixels: <strong>{mpText}</strong></div>
+            <div>Total pixels: <strong>{totalText}</strong></div>
+          </div>
+        ) : (
+          <div className="rounded-xl border border-red-200 bg-red-50/70 dark:border-red-900 dark:bg-red-950/30 p-3 text-red-700 dark:text-red-300">
+            Enter positive whole-number dimensions (up to {Number.MAX_SAFE_INTEGER.toLocaleString('en-US')} px).
+          </div>
+        )}
+        <div className="flex flex-wrap gap-2">
+          <button type="button" disabled={!validRes} className="btn-primary disabled:opacity-50" onClick={() => validRes && copy(out)}>{copied ? 'Copied!' : 'Copy result'}</button>
+          <button type="button" disabled={!validRes} className="btn-secondary disabled:opacity-50" onClick={() => validRes && dl(out, 'aspect-ratio.txt')}>Download report</button>
         </div>
       </div>
     );
@@ -402,19 +424,33 @@ export default function ZeroDesignCssTools({ tool }: { tool: ToolDef }) {
 
   if (s === 'dpi-calculator') {
     const r = ppiCalc(w, h, diag);
+    const diagPx = Math.hypot(w, h);
+    const validDpi =
+      Number.isFinite(w) && w > 0 &&
+      Number.isFinite(h) && h > 0 &&
+      Number.isFinite(diag) && diag > 0 &&
+      Number.isFinite(r.ppi) && r.ppi > 0 &&
+      Number.isFinite(diagPx);
+    const copyText = validDpi ? `${r.ppi.toFixed(1)} PPI — print ${r.printWIn.toFixed(2)} × ${r.printHIn.toFixed(2)} in at 300 DPI` : '';
     return (
-      <div className="space-y-4 text-xs">
+      <div className="space-y-4 text-xs min-w-0">
         <div className="grid gap-3 sm:grid-cols-3">
-          <label>Width (px) <input type="number" value={w} onChange={(e) => setW(Number(e.target.value))} className="input-field" /></label>
-          <label>Height (px) <input type="number" value={h} onChange={(e) => setH(Number(e.target.value))} className="input-field" /></label>
-          <label>Diagonal (inches) <input type="number" value={diag} onChange={(e) => setDiag(Number(e.target.value))} className="input-field" /></label>
+          <label className="min-w-0">Width (px) <input type="number" min={1} value={w} onChange={(e) => setW(Number(e.target.value))} className="input-field" /></label>
+          <label className="min-w-0">Height (px) <input type="number" min={1} value={h} onChange={(e) => setH(Number(e.target.value))} className="input-field" /></label>
+          <label className="min-w-0">Diagonal (inches) <input type="number" min={0.1} step={0.1} value={diag} onChange={(e) => setDiag(Number(e.target.value))} className="input-field" /></label>
         </div>
-        <div className="rounded-xl border p-4 font-mono space-y-1">
-          <div>Pixels per inch: <strong>{r.ppi.toFixed(1)} PPI</strong></div>
-          <div>Print size at 300 DPI: <strong>{r.printWIn.toFixed(2)} × {r.printHIn.toFixed(2)} in</strong></div>
-          <div>Diagonal pixels: <strong>{Math.round(Math.sqrt(w * w + h * h)).toLocaleString()}px</strong></div>
-        </div>
-        <button type="button" className="btn-primary" onClick={() => copy(`${r.ppi.toFixed(1)} PPI — print ${r.printWIn.toFixed(2)} × ${r.printHIn.toFixed(2)} in at 300 DPI`)}>{copied ? 'Copied!' : 'Copy result'}</button>
+        {validDpi ? (
+          <div className="rounded-xl border p-4 font-mono space-y-1 break-all [overflow-wrap:anywhere]">
+            <div>Pixels per inch: <strong>{r.ppi.toFixed(1)} PPI</strong></div>
+            <div>Print size at 300 DPI: <strong>{r.printWIn.toFixed(2)} × {r.printHIn.toFixed(2)} in</strong></div>
+            <div>Diagonal pixels: <strong>{Math.round(diagPx).toLocaleString('en-US')}px</strong></div>
+          </div>
+        ) : (
+          <div className="rounded-xl border border-red-200 bg-red-50/70 dark:border-red-900 dark:bg-red-950/30 p-3 text-red-700 dark:text-red-300">
+            Enter positive finite values for width, height, and screen diagonal (inches).
+          </div>
+        )}
+        <button type="button" disabled={!validDpi} className="btn-primary disabled:opacity-50" onClick={() => validDpi && copy(copyText)}>{copied ? 'Copied!' : 'Copy result'}</button>
       </div>
     );
   }
