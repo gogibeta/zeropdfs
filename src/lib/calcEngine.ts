@@ -298,6 +298,7 @@ export function parseDuration(s: string): number {
   return total;
 }
 export function formatDuration(totalSeconds: number): string {
+  if (!Number.isFinite(totalSeconds)) throw new Error('Duration must be a finite number of seconds.');
   const sign = totalSeconds < 0 ? '-' : '';
   const s = Math.abs(Math.round(totalSeconds));
   const h = Math.floor(s / 3600);
@@ -305,19 +306,38 @@ export function formatDuration(totalSeconds: number): string {
   const sec = s % 60;
   return `${sign}${h > 0 ? `${h}h ` : ''}${m}m ${sec}s`;
 }
+function parseStrictIsoUtc(isoDate: string): Date {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec((isoDate || '').trim());
+  if (!m) throw new Error('Pick a valid YYYY-MM-DD date (years 0001–9999).');
+  const y = Number(m[1]), mo = Number(m[2]), day = Number(m[3]);
+  if (y < 1 || y > 9999 || mo < 1 || mo > 12 || day < 1 || day > 31) {
+    throw new Error('Date is outside supported 0001–9999 calendar range.');
+  }
+  const d = new Date(0);
+  d.setUTCFullYear(y, mo - 1, day);
+  d.setUTCHours(0, 0, 0, 0);
+  if (d.getUTCFullYear() !== y || d.getUTCMonth() !== mo - 1 || d.getUTCDate() !== day) {
+    throw new Error('Pick a valid calendar date.');
+  }
+  return d;
+}
 function toISODate(d: Date): string {
-  // Local date, NOT toISOString() (UTC) — that shifts the day for IST users.
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const y = d.getUTCFullYear();
+  if (!Number.isFinite(d.getTime()) || y < 1 || y > 9999) {
+    throw new Error('Resulting date is outside supported 0001–9999 calendar range.');
+  }
+  return `${String(y).padStart(4, '0')}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
 }
 export function addDaysISO(isoDate: string, days: number): string {
-  const d = new Date(isoDate + 'T00:00:00');
-  if (Number.isNaN(d.getTime())) throw new Error('Pick a valid start date.');
-  d.setDate(d.getDate() + Math.round(days));
+  if (!Number.isFinite(days) || Math.abs(days) > 3652425) {
+    throw new Error('Day offset must be a finite number within supported calendar bounds.');
+  }
+  const d = parseStrictIsoUtc(isoDate);
+  d.setUTCDate(d.getUTCDate() + Math.round(days));
   return toISODate(d);
 }
 export function addBusinessDaysISO(isoDate: string, days: number): string {
-  const d = new Date(isoDate + 'T00:00:00');
-  if (Number.isNaN(d.getTime())) throw new Error('Pick a valid start date.');
+  const d = parseStrictIsoUtc(isoDate);
   if (!Number.isFinite(days) || Math.abs(days) > 365000) {
     throw new Error('Business days offset must be a finite number within ±365,000.');
   }
@@ -325,32 +345,43 @@ export function addBusinessDaysISO(isoDate: string, days: number): string {
   if (left === 0) return toISODate(d);
   const step = left > 0 ? 1 : -1;
   // Move off a weekend first so whole-week jumps always start and end on a weekday.
-  while (left !== 0 && (d.getDay() === 0 || d.getDay() === 6)) {
-    d.setDate(d.getDate() + step);
-    const dow = d.getDay();
+  while (left !== 0 && (d.getUTCDay() === 0 || d.getUTCDay() === 6)) {
+    d.setUTCDate(d.getUTCDate() + step);
+    const dow = d.getUTCDay();
     if (dow !== 0 && dow !== 6) left -= step;
   }
   const fullWeeks = Math.trunc(Math.abs(left) / 5);
   if (fullWeeks > 0) {
-    d.setDate(d.getDate() + step * fullWeeks * 7);
+    d.setUTCDate(d.getUTCDate() + step * fullWeeks * 7);
     left -= step * fullWeeks * 5;
   }
   while (left !== 0) {
-    d.setDate(d.getDate() + step);
-    const dow = d.getDay();
+    d.setUTCDate(d.getUTCDate() + step);
+    const dow = d.getUTCDay();
     if (dow !== 0 && dow !== 6) left -= step;
   }
   return toISODate(d);
 }
+export function calendarDaysBetweenISO(fromISO: string, toISO: string): number {
+  const parseDay = (iso: string): number => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec((iso || '').trim());
+    if (!m) throw new Error('Pick valid YYYY-MM-DD dates.');
+    const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+    const dt = new Date(0);
+    dt.setUTCFullYear(y, mo - 1, d);
+    dt.setUTCHours(0, 0, 0, 0);
+    if (y < 1 || y > 9999 || dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) {
+      throw new Error('Pick valid calendar dates.');
+    }
+    return Math.round(dt.getTime() / 86400000);
+  };
+  return parseDay(toISO) - parseDay(fromISO);
+}
 export function relativePhrase(fromISO: string, toISO: string): string {
-  const from = new Date(fromISO + 'T00:00:00').getTime();
-  const to = new Date(toISO + 'T00:00:00').getTime();
-  if (Number.isNaN(from) || Number.isNaN(to)) throw new Error('Pick valid dates.');
-  const days = Math.round((to - from) / 86400000);
+  const days = calendarDaysBetweenISO(fromISO, toISO);
   const abs = Math.abs(days);
-  const when = days > 0 ? 'in' : days < 0 ? 'ago' : 'today';
   if (days === 0) return 'today (same day)';
-  const unit = abs === 1 ? 'day' : abs < 30 ? `${abs} days` : abs < 365 ? `${(abs / 30).toFixed(1)} months` : `${(abs / 365).toFixed(1)} years`;
+  const unit = abs === 1 ? '1 day' : abs < 30 ? `${abs} days` : abs < 365 ? `${(abs / 30).toFixed(1)} months` : `${(abs / 365).toFixed(1)} years`;
   return days > 0 ? `in ${unit}` : `${unit} ago`;
 }
 export function convertTimezone(dateISO: string, timeHHMM: string, fromTz: string, toTz: string): { out: string; offset: string } {

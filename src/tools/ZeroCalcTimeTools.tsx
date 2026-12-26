@@ -5,7 +5,7 @@ import {
   parseFraction, fracOp, fracToString, percentile, weightedMean,
   simplifyRatio, gcdN, lcmN, savingsMonths, annualizedRoi,
   parseDuration, formatDuration, addDaysISO, addBusinessDaysISO,
-  relativePhrase, convertTimezone, TIMEZONES,
+  calendarDaysBetweenISO, relativePhrase, convertTimezone, TIMEZONES,
 } from '../lib/calcEngine';
 import { evaluateMath } from '../lib/devEngine2';
 import NumField from '../components/NumField';
@@ -668,8 +668,12 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
     let out = '';
     let err = '';
     try {
+      if (!Number.isFinite(addN)) throw new Error('Enter a finite number of days.');
       const d = addBiz ? addBusinessDaysISO(addDate, addN) : addDaysISO(addDate, addN);
-      const wd = new Date(d + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'long' });
+      const [yy, mm, dd] = d.split('-').map(Number);
+      const utc = new Date(0);
+      utc.setUTCFullYear(yy, mm - 1, dd);
+      const wd = utc.toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' });
       out = `${addDate} ${addN >= 0 ? '+' : ''}${addN} day${Math.abs(addN) === 1 ? '' : 's'}${addBiz ? ' (business days)' : ''} = ${d} (${wd})`;
     } catch (e: any) { err = e.message; }
     return (
@@ -691,8 +695,8 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
     let out = '';
     let err = '';
     try {
-      const diffDays = Math.round((new Date(relDate2 + 'T00:00:00').getTime() - new Date(relDate1 + 'T00:00:00').getTime()) / 86400000);
-      out = `${relDate2} is ${relativePhrase(relDate1, relDate2)} from ${relDate1} (${diffDays} days)`;
+      const diffDays = calendarDaysBetweenISO(relDate1, relDate2);
+      out = `${relDate2} is ${relativePhrase(relDate1, relDate2)} from ${relDate1} (${diffDays} ${Math.abs(diffDays) === 1 ? 'day' : 'days'})`;
     } catch (e: any) { err = e.message; }
     return (
       <div className="space-y-4 text-xs">
